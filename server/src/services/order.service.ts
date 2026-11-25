@@ -1,0 +1,950 @@
+import {
+  LedgerReferenceType,
+  LedgerType,
+  NotificationType,
+  OrderMode,
+  OrderStatus,
+  Prisma,
+  Role,
+  TimeSlot,
+} from '@prisma/client';
+import { prisma } from '../config/prisma';
+import { emitToUser } from './sse.service';
+import { AppError } from '../utils/appError';
+import { calculateHaversineKm, computeOccupancy } from '../utils/haversine';
+import { assertValidOrderTransition, generateBookingCode } from '../utils/orderFsm';
+import {
+  CreateOrderInput,
+  ListAdminOrdersQuery,
+  ListMyOrdersQuery,
+  VerifyOrderPayload,
+} from '../validators/order.validator';
+
+const orderDetailInclude = {
+  user: { select: { id: true, fullName: true, email: true, phone: true } },
+  collector: { select: { id: true, fullName: true, email: true, phone: true } },
+  dropPoint: { select: { id: true, name: true, address: true, lat: true, lng: true, operatingHours: true } },
+  items: {
+    include: {
+      wasteCategory: { select: { id: true, name: true, slug: true } },
+    },
+  },
+  statusHistory: {
+    orderBy: { createdAt: 'asc' as const },
+    include: {
+      changedBy: { select: { id: true, fullName: true, role: true } },
+    },
+  },
+} satisfies Prisma.OrderInclude;
+
+type OrderWithDetail = Prisma.OrderGetPayload<{ include: typeof orderDetailInclude }>;
+
+function serializeOrder(order: OrderWithDetail) {
+  return {
+    id: order.id,
+    bookingCode: order.bookingCode,
+    mode: order.mode,
+    status: order.status,
+    scheduledDate: order.scheduledDate,
+    timeSlot: order.timeSlot,
+    pickupAddress: order.pickupAddress,
+    pickupLat: order.pickupLat,
+    pickupLng: order.pickupLng,
+    userNotes: order.userNotes,
+    collectorNotes: order.collectorNotes,
+    cancellationReason: order.cancellationReason,
+    proofImageUrl: order.proofImageUrl,
+    totalEstimatedWeightKg: Number(order.totalEstimatedWeightKg),
+    totalActualWeightKg: order.totalActualWeightKg !== null ? Number(order.totalActualWeightKg) : null,
+    totalPointsEarned: order.totalPointsEarned,
+    totalCo2SavedKg: order.totalCo2SavedKg !== null ? Number(order.totalCo2SavedKg) : null,
+    completedAt: order.completedAt,
+    createdAt: order.createdAt,
+    updatedAt: order.updatedAt,
+    user: order.user,
+    collector: order.collector,
+    dropPoint: order.dropPoint,
+    items: order.items.map((item) => ({
+      id: item.id,
+      wasteCategoryId: item.wasteCategoryId,
+      wasteCategory: item.wasteCategory,
+      estimatedWeightKg: Number(item.estimatedWeightKg),
+      actualWeightKg: item.actualWeightKg !== null ? Number(item.actualWeightKg) : null,
+      pointsPerKgSnapshot: item.pointsPerKgSnapshot,
+      co2FactorSnapshot: Number(item.co2FactorSnapshot),
+      pointsAwarded: item.pointsAwarded,
+      co2SavedKg: item.co2SavedKg !== null ? Number(item.co2SavedKg) : null,
+    })),
+    statusHistories: order.statusHistory.map((h) => ({
+      id: h.id,
+      fromStatus: h.fromStatus,
+      toStatus: h.toStatus,
+      note: h.note,
+      createdAt: h.createdAt,
+      changedBy: h.changedBy,
+    })),
+  };
+}
+
+async function createUniqueBookingCode(tx: Prisma.TransactionClient): Promise<string> {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const code = generateBookingCode();
+    const exists = await tx.order.findUnique({ where: { bookingCode: code }, select: { id: true } });
+    if (!exists) return code;
+  }
+  throw new AppError(500, 'BOOKING_CODE_ERROR', 'Gagal membuat kode booking unik');
+}
+
+export async function createOrder(userId: string, input: CreateOrderInput) {
+  const categoryIds = input.items.map((i) => i.wasteCategoryId);
+  const activeCategories = await prisma.wasteCategory.findMany({
+    where: { id: { in: categoryIds }, isActive: true },
+  });
+
+  if (activeCategories.length !== categoryIds.length) {
+    throw new AppError(400, 'INVALID_WASTE_CATEGORY', 'Satu atau lebih kategori limbah tidak aktif atau tidak ditemukan');
+  }
+  const catMap = new Map(activeCategories.map((c) => [c.id, c]));
+
+  if (input.mode === OrderMode.SELF_DROPOFF && input.dropPointId) {
+    const dp = await prisma.dropPoint.findUnique({
+      where: { id: input.dropPointId },
+      include: { categories: { select: { wasteCategoryId: true } } },
+    });
+    if (!dp || !dp.isActive) {
+      throw new AppError(400, 'DROP_POINT_UNAVAILABLE', 'Drop-point tujuan tidak aktif atau tidak ditemukan');
+    }
+
+    const { capacityStatus } = computeOccupancy(Number(dp.currentLoadKg), Number(dp.maxCapacityKg));
+    if (capacityStatus === 'FULL') {
+      throw new AppError(409, 'DROP_POINT_FULL', 'Kapasitas drop-point tujuan saat ini sudah penuh (>95%)');
+    }
+
+    const acceptedSet = new Set(dp.categories.map((c) => c.wasteCategoryId));
+    for (const catId of categoryIds) {
+      if (!acceptedSet.has(catId)) {
+        const cat = catMap.get(catId);
+        throw new AppError(
+          400,
+          'CATEGORY_NOT_ACCEPTED',
+          `Drop-point ${dp.name} tidak menerima kategori ${cat?.name ?? catId}`
+        );
+      }
+    }
+  }
+
+  const totalEstimatedWeightKg =
+    Math.round(input.items.reduce((sum, i) => sum + i.estimatedWeightKg, 0) * 100) / 100;
+
+  const created = await prisma.$transaction(async (tx) => {
+    const bookingCode = await createUniqueBookingCode(tx);
+
+    const order = await tx.order.create({
+      data: {
+        bookingCode,
+        mode: input.mode,
+        status: OrderStatus.PENDING,
+        userId,
+        dropPointId: input.mode === OrderMode.SELF_DROPOFF ? input.dropPointId : null,
+        scheduledDate: new Date(input.scheduledDate),
+        timeSlot: input.timeSlot,
+        pickupAddress: input.mode === OrderMode.PICKUP ? input.pickupAddress : null,
+        pickupLat: input.mode === OrderMode.PICKUP ? input.pickupLat : null,
+        pickupLng: input.mode === OrderMode.PICKUP ? input.pickupLng : null,
+        userNotes: input.userNotes || null,
+        totalEstimatedWeightKg,
+        items: {
+          create: input.items.map((item) => {
+            const cat = catMap.get(item.wasteCategoryId)!;
+            return {
+              wasteCategoryId: item.wasteCategoryId,
+              estimatedWeightKg: item.estimatedWeightKg,
+              pointsPerKgSnapshot: cat.pointsPerKg,
+              co2FactorSnapshot: cat.co2FactorPerKg,
+            };
+          }),
+        },
+        statusHistory: {
+          create: {
+            fromStatus: null,
+            toStatus: OrderStatus.PENDING,
+            changedById: userId,
+            note:
+              input.mode === OrderMode.PICKUP
+                ? 'Pesanan penjemputan dibuat oleh warga'
+                : 'Booking setor mandiri dibuat oleh warga',
+          },
+        },
+      },
+      include: orderDetailInclude,
+    });
+
+    await tx.notification.create({
+      data: {
+        userId,
+        type: NotificationType.ORDER_CREATED,
+        title: `Pesanan ${bookingCode} Berhasil Dibuat`,
+        message:
+          input.mode === OrderMode.PICKUP
+            ? 'Pesanan penjemputan Anda sedang menunggu penugasan kurir.'
+            : `Tunjukkan kode ${bookingCode} kepada petugas saat tiba di drop-point.`,
+        referenceId: order.id,
+      },
+    });
+
+    return order;
+  });
+
+  return serializeOrder(created);
+}
+
+export async function listMyOrders(userId: string, query: ListMyOrdersQuery) {
+  const where: Prisma.OrderWhereInput = {
+    userId,
+    ...(query.status ? { status: query.status } : {}),
+    ...(query.mode ? { mode: query.mode } : {}),
+  };
+
+  const skip = (query.page - 1) * query.limit;
+  const [total, rows] = await Promise.all([
+    prisma.order.count({ where }),
+    prisma.order.findMany({
+      where,
+      include: orderDetailInclude,
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take: query.limit,
+    }),
+  ]);
+
+  return {
+    items: rows.map(serializeOrder),
+    meta: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / query.limit)),
+    },
+  };
+}
+
+export async function getOrderDetail(orderId: string, requester: { id: string; role: Role }) {
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    include: orderDetailInclude,
+  });
+
+  if (!order) {
+    throw new AppError(404, 'ORDER_NOT_FOUND', 'Pesanan tidak ditemukan');
+  }
+
+  if (requester.role === Role.USER && order.userId !== requester.id) {
+    throw new AppError(403, 'FORBIDDEN', 'Anda tidak memiliki akses ke pesanan ini');
+  }
+
+  if (
+    requester.role === Role.COLLECTOR &&
+    order.mode === OrderMode.PICKUP &&
+    order.collectorId !== requester.id
+  ) {
+    throw new AppError(403, 'FORBIDDEN', 'Pesanan penjemputan ini bukan tugas Anda');
+  }
+
+  return serializeOrder(order);
+}
+
+export async function cancelOrderByUser(orderId: string, userId: string) {
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order) {
+    throw new AppError(404, 'ORDER_NOT_FOUND', 'Pesanan tidak ditemukan');
+  }
+  if (order.userId !== userId) {
+    throw new AppError(403, 'FORBIDDEN', 'Anda hanya dapat membatalkan pesanan milik sendiri');
+  }
+
+  assertValidOrderTransition({
+    mode: order.mode,
+    from: order.status,
+    to: OrderStatus.CANCELLED,
+    actorRole: Role.USER,
+  });
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const next = await tx.order.update({
+      where: { id: orderId },
+      data: {
+        status: OrderStatus.CANCELLED,
+        cancellationReason: 'Dibatalkan oleh warga',
+        statusHistory: {
+          create: {
+            fromStatus: order.status,
+            toStatus: OrderStatus.CANCELLED,
+            changedById: userId,
+            note: 'Dibatalkan mandiri oleh warga',
+          },
+        },
+      },
+      include: orderDetailInclude,
+    });
+
+    await tx.notification.create({
+      data: {
+        userId,
+        type: NotificationType.ORDER_CANCELLED,
+        title: `Pesanan ${order.bookingCode} Dibatalkan`,
+        message: 'Pesanan Anda telah dibatalkan sesuai permintaan.',
+        referenceId: order.id,
+      },
+    });
+
+    return next;
+  });
+
+  return serializeOrder(updated);
+}
+
+export async function listAdminOrders(query: ListAdminOrdersQuery) {
+  const where: Prisma.OrderWhereInput = {
+    ...(query.status ? { status: query.status } : {}),
+    ...(query.mode ? { mode: query.mode } : {}),
+    ...(query.dropPointId ? { dropPointId: query.dropPointId } : {}),
+    ...(query.search
+      ? {
+          OR: [
+            { bookingCode: { contains: query.search, mode: 'insensitive' } },
+            { user: { fullName: { contains: query.search, mode: 'insensitive' } } },
+            { pickupAddress: { contains: query.search, mode: 'insensitive' } },
+          ],
+        }
+      : {}),
+  };
+
+  const skip = (query.page - 1) * query.limit;
+  const [total, rows] = await Promise.all([
+    prisma.order.count({ where }),
+    prisma.order.findMany({
+      where,
+      include: orderDetailInclude,
+      orderBy: [{ createdAt: 'desc' }],
+      skip,
+      take: query.limit,
+    }),
+  ]);
+
+  return {
+    items: rows.map(serializeOrder),
+    meta: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / query.limit)),
+    },
+  };
+}
+
+export async function getRecommendedCollectors(orderId: string) {
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order) {
+    throw new AppError(404, 'ORDER_NOT_FOUND', 'Pesanan tidak ditemukan');
+  }
+
+  const dayStart = new Date(order.scheduledDate);
+  dayStart.setHours(0, 0, 0, 0);
+  const dayEnd = new Date(order.scheduledDate);
+  dayEnd.setHours(23, 59, 59, 999);
+
+  const collectors = await prisma.user.findMany({
+    where: { role: Role.COLLECTOR },
+    select: {
+      id: true,
+      fullName: true,
+      email: true,
+      phone: true,
+      defaultLat: true,
+      defaultLng: true,
+      baseDropPointId: true,
+      baseDropPoint: { select: { id: true, name: true, lat: true, lng: true } },
+    },
+  });
+
+  const activeCounts = await prisma.order.groupBy({
+    by: ['collectorId'],
+    where: {
+      collectorId: { in: collectors.map((c) => c.id) },
+      status: { in: [OrderStatus.ASSIGNED, OrderStatus.ON_THE_WAY] },
+      scheduledDate: { gte: dayStart, lte: dayEnd },
+    },
+    _count: { _all: true },
+  });
+  const loadMap = new Map(activeCounts.map((row) => [row.collectorId, row._count._all]));
+
+  const D_MAX = 20;
+  const L_MAX = 8;
+
+  const scored = collectors.map((c) => {
+    const activeTasksToday = loadMap.get(c.id) ?? 0;
+    const baseLat = c.baseDropPoint?.lat ?? c.defaultLat;
+    const baseLng = c.baseDropPoint?.lng ?? c.defaultLng;
+
+    let distanceKm: number | null = null;
+    let distScore = 50;
+    if (
+      baseLat !== null &&
+      baseLng !== null &&
+      order.pickupLat !== null &&
+      order.pickupLng !== null
+    ) {
+      distanceKm = calculateHaversineKm(baseLat, baseLng, order.pickupLat, order.pickupLng);
+      distScore = Math.max(0, 100 * (1 - distanceKm / D_MAX));
+    }
+
+    const loadScore = Math.max(0, 100 * (1 - activeTasksToday / L_MAX));
+    const score = Math.round((0.55 * distScore + 0.45 * loadScore) * 10) / 10;
+
+    return {
+      collectorId: c.id,
+      fullName: c.fullName,
+      email: c.email,
+      phone: c.phone,
+      baseDropPoint: c.baseDropPoint,
+      activeTasksToday,
+      distanceKm,
+      score,
+      isRecommended: false,
+    };
+  });
+
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    if (a.activeTasksToday !== b.activeTasksToday) return a.activeTasksToday - b.activeTasksToday;
+    const distA = a.distanceKm ?? Number.MAX_SAFE_INTEGER;
+    const distB = b.distanceKm ?? Number.MAX_SAFE_INTEGER;
+    if (distA !== distB) return distA - distB;
+    return a.fullName.localeCompare(b.fullName);
+  });
+
+  if (scored.length > 0) {
+    scored[0].isRecommended = true;
+  }
+
+  return scored;
+}
+
+export async function assignOrderToCollector(
+  orderId: string,
+  adminId: string,
+  payload: { collectorId: string; dropPointId?: string }
+) {
+  const [order, collector] = await Promise.all([
+    prisma.order.findUnique({ where: { id: orderId } }),
+    prisma.user.findUnique({
+      where: { id: payload.collectorId },
+      select: { id: true, fullName: true, role: true, baseDropPointId: true },
+    }),
+  ]);
+
+  if (!order) {
+    throw new AppError(404, 'ORDER_NOT_FOUND', 'Pesanan tidak ditemukan');
+  }
+  if (!collector || collector.role !== Role.COLLECTOR) {
+    throw new AppError(400, 'INVALID_COLLECTOR', 'Kurir yang dipilih tidak valid');
+  }
+
+  assertValidOrderTransition({
+    mode: order.mode,
+    from: order.status,
+    to: OrderStatus.ASSIGNED,
+    actorRole: Role.ADMIN,
+  });
+
+  const targetDropPointId = payload.dropPointId ?? order.dropPointId ?? collector.baseDropPointId;
+  if (!targetDropPointId) {
+    throw new AppError(
+      400,
+      'DROP_POINT_REQUIRED',
+      'Drop-point tujuan penampungan wajib dipilih karena kurir belum memiliki drop-point basis'
+    );
+  }
+
+  const dp = await prisma.dropPoint.findUnique({ where: { id: targetDropPointId } });
+  if (!dp || !dp.isActive) {
+    throw new AppError(400, 'INVALID_DROP_POINT', 'Drop-point tujuan tidak aktif atau tidak ditemukan');
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const next = await tx.order.update({
+      where: { id: orderId },
+      data: {
+        status: OrderStatus.ASSIGNED,
+        collectorId: collector.id,
+        dropPointId: targetDropPointId,
+        statusHistory: {
+          create: {
+            fromStatus: order.status,
+            toStatus: OrderStatus.ASSIGNED,
+            changedById: adminId,
+            note: `Ditugaskan ke kurir ${collector.fullName} (tujuan ${dp.name})`,
+          },
+        },
+      },
+      include: orderDetailInclude,
+    });
+
+    await tx.notification.createMany({
+      data: [
+        {
+          userId: order.userId,
+          type: NotificationType.ORDER_ASSIGNED,
+          title: `Kurir Ditugaskan untuk ${order.bookingCode}`,
+          message: `Kurir ${collector.fullName} akan menjemput pesanan Anda sesuai jadwal.`,
+          referenceId: order.id,
+        },
+        {
+          userId: collector.id,
+          type: NotificationType.ORDER_ASSIGNED,
+          title: `Tugas Baru: ${order.bookingCode}`,
+          message: `Penjemputan baru dijadwalkan di ${order.pickupAddress ?? 'lokasi warga'}.`,
+          referenceId: order.id,
+        },
+      ],
+    });
+
+    return next;
+  });
+
+  const serialized = serializeOrder(updated);
+  const nowIso = new Date().toISOString();
+  emitToUser(order.userId, 'order:updated', {
+    orderId: order.id,
+    bookingCode: order.bookingCode,
+    status: OrderStatus.ASSIGNED,
+    updatedAt: nowIso,
+  });
+  emitToUser(order.userId, 'notification:new', {
+    type: NotificationType.ORDER_ASSIGNED,
+    title: `Kurir Ditugaskan untuk ${order.bookingCode}`,
+    message: `Kurir ${collector.fullName} akan menjemput pesanan Anda sesuai jadwal.`,
+    referenceId: order.id,
+    createdAt: nowIso,
+  });
+  emitToUser(collector.id, 'order:updated', {
+    orderId: order.id,
+    bookingCode: order.bookingCode,
+    status: OrderStatus.ASSIGNED,
+    updatedAt: nowIso,
+  });
+  emitToUser(collector.id, 'notification:new', {
+    type: NotificationType.ORDER_ASSIGNED,
+    title: `Tugas Baru: ${order.bookingCode}`,
+    message: `Penjemputan baru dijadwalkan di ${order.pickupAddress ?? 'lokasi warga'}.`,
+    referenceId: order.id,
+    createdAt: nowIso,
+  });
+
+  return serialized;
+}
+
+export async function cancelOrderByAdmin(orderId: string, adminId: string, reason: string) {
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order) {
+    throw new AppError(404, 'ORDER_NOT_FOUND', 'Pesanan tidak ditemukan');
+  }
+
+  assertValidOrderTransition({
+    mode: order.mode,
+    from: order.status,
+    to: OrderStatus.CANCELLED,
+    actorRole: Role.ADMIN,
+  });
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const next = await tx.order.update({
+      where: { id: orderId },
+      data: {
+        status: OrderStatus.CANCELLED,
+        cancellationReason: reason,
+        statusHistory: {
+          create: {
+            fromStatus: order.status,
+            toStatus: OrderStatus.CANCELLED,
+            changedById: adminId,
+            note: `Dibatalkan oleh admin: ${reason}`,
+          },
+        },
+      },
+      include: orderDetailInclude,
+    });
+
+    await tx.notification.create({
+      data: {
+        userId: order.userId,
+        type: NotificationType.ORDER_CANCELLED,
+        title: `Pesanan ${order.bookingCode} Dibatalkan Admin`,
+        message: `Alasan: ${reason}`,
+        referenceId: order.id,
+      },
+    });
+
+    return next;
+  });
+
+  const serialized = serializeOrder(updated);
+  const nowIso = new Date().toISOString();
+  emitToUser(order.userId, 'order:updated', {
+    orderId: order.id,
+    bookingCode: order.bookingCode,
+    status: OrderStatus.CANCELLED,
+    updatedAt: nowIso,
+  });
+  emitToUser(order.userId, 'notification:new', {
+    type: NotificationType.ORDER_CANCELLED,
+    title: `Pesanan ${order.bookingCode} Dibatalkan Admin`,
+    message: `Alasan: ${reason}`,
+    referenceId: order.id,
+    createdAt: nowIso,
+  });
+
+  return serialized;
+}
+
+const STATUS_PRIORITY: Record<OrderStatus, number> = {
+  ON_THE_WAY: 0,
+  ASSIGNED: 1,
+  PENDING: 2,
+  COMPLETED: 3,
+  CANCELLED: 4,
+};
+
+const SLOT_PRIORITY: Record<TimeSlot, number> = {
+  MORNING: 0,
+  AFTERNOON: 1,
+  EVENING: 2,
+};
+
+export async function listCollectorOrders(collectorId: string, filters: { status?: OrderStatus; date?: string }) {
+  const where: Prisma.OrderWhereInput = {
+    collectorId,
+    mode: OrderMode.PICKUP,
+    ...(filters.status ? { status: filters.status } : {}),
+  };
+
+  if (filters.date) {
+    const target = new Date(filters.date);
+    if (!Number.isNaN(target.getTime())) {
+      const start = new Date(target);
+      start.setHours(0, 0, 0, 0);
+      const end = new Date(target);
+      end.setHours(23, 59, 59, 999);
+      where.scheduledDate = { gte: start, lte: end };
+    }
+  }
+
+  const rows = await prisma.order.findMany({
+    where,
+    include: orderDetailInclude,
+  });
+
+  rows.sort((a, b) => {
+    const statusDiff = STATUS_PRIORITY[a.status] - STATUS_PRIORITY[b.status];
+    if (statusDiff !== 0) return statusDiff;
+    const dateDiff = a.scheduledDate.getTime() - b.scheduledDate.getTime();
+    if (dateDiff !== 0) return dateDiff;
+    return SLOT_PRIORITY[a.timeSlot] - SLOT_PRIORITY[b.timeSlot];
+  });
+
+  return rows.map(serializeOrder);
+}
+
+export async function lookupSelfDropOffByCode(bookingCode: string) {
+  const normalized = bookingCode.trim().toUpperCase();
+  const order = await prisma.order.findUnique({
+    where: { bookingCode: normalized },
+    include: orderDetailInclude,
+  });
+
+  if (!order || order.mode !== OrderMode.SELF_DROPOFF) {
+    throw new AppError(404, 'DROPOFF_NOT_FOUND', `Order setor mandiri dengan kode ${normalized} tidak ditemukan`);
+  }
+
+  return serializeOrder(order);
+}
+
+export async function markOrderOnTheWay(orderId: string, collectorId: string) {
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order) {
+    throw new AppError(404, 'ORDER_NOT_FOUND', 'Pesanan tidak ditemukan');
+  }
+  if (order.collectorId !== collectorId) {
+    throw new AppError(403, 'FORBIDDEN', 'Anda tidak ditugaskan pada pesanan ini');
+  }
+
+  assertValidOrderTransition({
+    mode: order.mode,
+    from: order.status,
+    to: OrderStatus.ON_THE_WAY,
+    actorRole: Role.COLLECTOR,
+  });
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const next = await tx.order.update({
+      where: { id: orderId },
+      data: {
+        status: OrderStatus.ON_THE_WAY,
+        statusHistory: {
+          create: {
+            fromStatus: order.status,
+            toStatus: OrderStatus.ON_THE_WAY,
+            changedById: collectorId,
+            note: 'Kurir sedang menuju lokasi penjemputan',
+          },
+        },
+      },
+      include: orderDetailInclude,
+    });
+
+    await tx.notification.create({
+      data: {
+        userId: order.userId,
+        type: NotificationType.ORDER_ON_THE_WAY,
+        title: `Kurir Menuju Lokasi (${order.bookingCode})`,
+        message: 'Kurir sedang dalam perjalanan menuju alamat penjemputan Anda.',
+        referenceId: order.id,
+      },
+    });
+
+    return next;
+  });
+
+  const serialized = serializeOrder(updated);
+  const nowIso = new Date().toISOString();
+  emitToUser(order.userId, 'order:updated', {
+    orderId: order.id,
+    bookingCode: order.bookingCode,
+    status: OrderStatus.ON_THE_WAY,
+    updatedAt: nowIso,
+  });
+  emitToUser(order.userId, 'notification:new', {
+    type: NotificationType.ORDER_ON_THE_WAY,
+    title: `Kurir Menuju Lokasi (${order.bookingCode})`,
+    message: 'Kurir sedang dalam perjalanan menuju alamat penjemputan Anda.',
+    referenceId: order.id,
+    createdAt: nowIso,
+  });
+
+  return serialized;
+}
+
+export async function verifyAndCompleteOrder(
+  orderId: string,
+  collectorId: string,
+  payload: VerifyOrderPayload,
+  proofImageUrl?: string
+) {
+  return prisma.$transaction(async (tx) => {
+    // Lock order row first to prevent duplicate completion races.
+    const lockedOrder = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT "id" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE
+    `;
+    if (lockedOrder.length === 0) {
+      throw new AppError(404, 'ORDER_NOT_FOUND', 'Pesanan tidak ditemukan');
+    }
+
+    const order = await tx.order.findUnique({
+      where: { id: orderId },
+      include: { items: true },
+    });
+    if (!order) {
+      throw new AppError(404, 'ORDER_NOT_FOUND', 'Pesanan tidak ditemukan');
+    }
+
+    if (order.mode === OrderMode.PICKUP && order.collectorId !== collectorId) {
+      throw new AppError(403, 'FORBIDDEN', 'Anda tidak ditugaskan pada pesanan penjemputan ini');
+    }
+
+    assertValidOrderTransition({
+      mode: order.mode,
+      from: order.status,
+      to: OrderStatus.COMPLETED,
+      actorRole: Role.COLLECTOR,
+    });
+
+    const inputMap = new Map(payload.items.map((i) => [i.orderItemId, i.actualWeightKg]));
+    if (inputMap.size !== order.items.length) {
+      throw new AppError(400, 'INCOMPLETE_WEIGHING_ITEMS', 'Semua item pesanan wajib dimasukkan berat aktualnya');
+    }
+
+    let totalEstimated = 0;
+    let totalActual = 0;
+    let totalPoints = 0;
+    let totalCo2 = 0;
+    let hasDiscrepancyOver20 = false;
+
+    const itemUpdates: Array<{
+      id: string;
+      actualWeightKg: number;
+      pointsAwarded: number;
+      co2SavedKg: number;
+    }> = [];
+
+    for (const item of order.items) {
+      const actualWeight = inputMap.get(item.id);
+      if (actualWeight === undefined) {
+        throw new AppError(400, 'MISSING_ITEM_WEIGHT', `Berat aktual untuk item ${item.id} belum diisi`);
+      }
+
+      const estimated = Number(item.estimatedWeightKg);
+      totalEstimated += estimated;
+      totalActual += actualWeight;
+
+      if (estimated > 0 && Math.abs(actualWeight - estimated) / estimated > 0.2) {
+        hasDiscrepancyOver20 = true;
+      }
+
+      const pointsAwarded = Math.round(actualWeight * item.pointsPerKgSnapshot);
+      const co2SavedKg = Math.round(actualWeight * Number(item.co2FactorSnapshot) * 1000) / 1000;
+      totalPoints += pointsAwarded;
+      totalCo2 += co2SavedKg;
+
+      itemUpdates.push({ id: item.id, actualWeightKg: actualWeight, pointsAwarded, co2SavedKg });
+    }
+
+    if (totalActual <= 0) {
+      throw new AppError(
+        400,
+        'ZERO_TOTAL_WEIGHT',
+        'Total berat aktual harus lebih dari 0 kg. Jika tidak ada limbah, minta admin membatalkan order.'
+      );
+    }
+
+    if (totalEstimated > 0 && Math.abs(totalActual - totalEstimated) / totalEstimated > 0.2) {
+      hasDiscrepancyOver20 = true;
+    }
+
+    const trimmedNotes = payload.collectorNotes?.trim() ?? '';
+    if (hasDiscrepancyOver20 && trimmedNotes.length < 5) {
+      throw new AppError(
+        400,
+        'DISCREPANCY_NOTES_REQUIRED',
+        'Selisih berat aktual vs estimasi melebihi 20%. Catatan selisih (collectorNotes) wajib diisi minimal 5 karakter.'
+      );
+    }
+
+    const targetDropPointId = payload.dropPointId ?? order.dropPointId;
+    if (!targetDropPointId) {
+      throw new AppError(400, 'DROP_POINT_REQUIRED', 'Drop-point tujuan tidak ditemukan pada pesanan');
+    }
+
+    for (const upd of itemUpdates) {
+      await tx.orderItem.update({
+        where: { id: upd.id },
+        data: {
+          actualWeightKg: upd.actualWeightKg,
+          pointsAwarded: upd.pointsAwarded,
+          co2SavedKg: upd.co2SavedKg,
+        },
+      });
+    }
+
+    // Lock user row before reading and appending to PointLedger.
+    await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${order.userId} FOR UPDATE`;
+    const balanceAgg = await tx.pointLedger.aggregate({
+      where: { userId: order.userId },
+      _sum: { amount: true },
+    });
+    const nextBalance = (balanceAgg._sum.amount ?? 0) + totalPoints;
+
+    const totalActualRounded = Math.round(totalActual * 100) / 100;
+    const totalCo2Rounded = Math.round(totalCo2 * 1000) / 1000;
+
+    const completedOrder = await tx.order.update({
+      where: { id: orderId },
+      data: {
+        status: OrderStatus.COMPLETED,
+        collectorId,
+        dropPointId: targetDropPointId,
+        collectorNotes: trimmedNotes || null,
+        proofImageUrl: proofImageUrl ?? order.proofImageUrl,
+        totalActualWeightKg: totalActualRounded,
+        totalPointsEarned: totalPoints,
+        totalCo2SavedKg: totalCo2Rounded,
+        completedAt: new Date(),
+        statusHistory: {
+          create: {
+            fromStatus: order.status,
+            toStatus: OrderStatus.COMPLETED,
+            changedById: collectorId,
+            note: trimmedNotes
+              ? `Timbangan selesai (${totalActualRounded} kg). Catatan: ${trimmedNotes}`
+              : `Timbangan selesai (${totalActualRounded} kg, +${totalPoints} PTS)`,
+          },
+        },
+      },
+      include: orderDetailInclude,
+    });
+
+    await tx.pointLedger.create({
+      data: {
+        userId: order.userId,
+        type: LedgerType.CREDIT,
+        amount: totalPoints,
+        balanceAfter: nextBalance,
+        referenceType: LedgerReferenceType.ORDER,
+        referenceId: order.id,
+        description: `Poin dari penyelesaian order ${order.bookingCode}`,
+      },
+    });
+
+    await tx.dropPoint.update({
+      where: { id: targetDropPointId },
+      data: {
+        currentLoadKg: { increment: totalActualRounded },
+      },
+    });
+
+    await tx.notification.create({
+      data: {
+        userId: order.userId,
+        type: NotificationType.ORDER_COMPLETED,
+        title: `Order ${order.bookingCode} Selesai Ditimbang`,
+        message: `${totalPoints} PTS telah masuk ke Eco-Wallet Anda (${totalActualRounded} kg, hemat ${totalCo2Rounded} kg CO₂e).`,
+        referenceId: order.id,
+      },
+    });
+
+    return {
+      order: serializeOrder(completedOrder),
+      newPointsBalance: nextBalance,
+      userId: order.userId,
+      bookingCode: order.bookingCode,
+      totalPoints,
+      totalActualRounded,
+      totalCo2Rounded,
+    };
+  }).then((result) => {
+    const nowIso = new Date().toISOString();
+    emitToUser(result.userId, 'order:updated', {
+      orderId: result.order.id,
+      bookingCode: result.bookingCode,
+      status: OrderStatus.COMPLETED,
+      updatedAt: nowIso,
+    });
+    emitToUser(result.userId, 'wallet:updated', {
+      balance: result.newPointsBalance,
+      delta: result.totalPoints,
+      ledgerType: LedgerType.CREDIT,
+      referenceId: result.order.id,
+    });
+    emitToUser(result.userId, 'notification:new', {
+      type: NotificationType.ORDER_COMPLETED,
+      title: `Order ${result.bookingCode} Selesai Ditimbang`,
+      message: `${result.totalPoints} PTS telah masuk ke Eco-Wallet Anda (${result.totalActualRounded} kg, hemat ${result.totalCo2Rounded} kg CO₂e).`,
+      referenceId: result.order.id,
+      createdAt: nowIso,
+    });
+
+    return {
+      order: result.order,
+      newPointsBalance: result.newPointsBalance,
+    };
+  });
+}
