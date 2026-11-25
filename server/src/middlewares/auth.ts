@@ -1,0 +1,54 @@
+import { NextFunction, Request, Response } from 'express';
+import { Role } from '@prisma/client';
+import { AppError } from '../utils/appError';
+import { verifyAccessToken } from '../utils/jwt';
+
+declare global {
+  namespace Express {
+    interface Request {
+      user?: {
+        id: string;
+        role: Role;
+        email: string;
+      };
+    }
+  }
+}
+
+export function authenticate(req: Request, _res: Response, next: NextFunction): void {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    next(new AppError(401, 'UNAUTHORIZED', 'Autentikasi diperlukan untuk mengakses rute ini'));
+    return;
+  }
+
+  const token = authHeader.slice(7).trim();
+  if (!token) {
+    next(new AppError(401, 'UNAUTHORIZED', 'Token akses tidak ditemukan'));
+    return;
+  }
+
+  try {
+    const payload = verifyAccessToken(token);
+    req.user = { id: payload.sub, role: payload.role, email: payload.email };
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
+
+export function authorize(...allowedRoles: Role[]) {
+  return (req: Request, _res: Response, next: NextFunction): void => {
+    if (!req.user) {
+      next(new AppError(401, 'UNAUTHORIZED', 'Autentikasi diperlukan'));
+      return;
+    }
+
+    if (!allowedRoles.includes(req.user.role)) {
+      next(new AppError(403, 'FORBIDDEN', 'Anda tidak memiliki izin untuk mengakses sumber daya ini'));
+      return;
+    }
+
+    next();
+  };
+}
