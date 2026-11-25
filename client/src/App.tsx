@@ -5,6 +5,7 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AdminShell } from '@/components/layout/AdminShell';
 import { CollectorShell } from '@/components/layout/CollectorShell';
 import { UserShell } from '@/components/layout/UserShell';
+import { AdminAnalyticsPage } from '@/pages/admin/AdminAnalyticsPage';
 import { AdminDispatchPage } from '@/pages/admin/AdminDispatchPage';
 import { AdminDropPointsPage } from '@/pages/admin/AdminDropPointsPage';
 import { AdminPayoutsPage } from '@/pages/admin/AdminPayoutsPage';
@@ -19,7 +20,7 @@ import { OrderDetailPage } from '@/pages/orders/OrderDetailPage';
 import { UserOrdersPage } from '@/pages/orders/UserOrdersPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { RegisterPage } from '@/pages/RegisterPage';
-import { RolePlaceholderPage } from '@/pages/RolePlaceholderPage';
+import { UserDashboardPage } from '@/pages/UserDashboardPage';
 import { RewardsPage } from '@/pages/wallet/RewardsPage';
 import { WalletPage } from '@/pages/wallet/WalletPage';
 import { getHomePathForRole, useAuthStore } from '@/stores/auth.store';
@@ -85,7 +86,7 @@ export default function App() {
         {/* USER (Warga / Contributor) */}
         <Route element={<ProtectedRoute allowedRoles={['USER']} />}>
           <Route element={<UserShell />}>
-            <Route path="/dashboard" element={<WalletPage defaultTab="ledger" />} />
+            <Route path="/dashboard" element={<UserDashboardPage />} />
             <Route path="/explore" element={<ExploreDropPointsPage embeddedInShell />} />
             <Route path="/orders" element={<UserOrdersPage />} />
             <Route path="/orders/new" element={<CreateOrderPage />} />
@@ -100,6 +101,7 @@ export default function App() {
         {/* COLLECTOR (Kurir / Petugas Lapangan) */}
         <Route element={<ProtectedRoute allowedRoles={['COLLECTOR']} />}>
           <Route element={<CollectorShell />}>
+            <Route path="/collector" element={<Navigate to="/collector/manifest" replace />} />
             <Route path="/collector/manifest" element={<CollectorTasksPage />} />
             <Route path="/collector/tasks" element={<Navigate to="/collector/manifest" replace />} />
             <Route path="/collector/dropoff" element={<CollectorDropOffPage />} />
@@ -110,22 +112,9 @@ export default function App() {
         {/* ADMIN (Pengelola / Dispatcher) */}
         <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
           <Route element={<AdminShell />}>
-            <Route
-              path="/admin/analytics"
-              element={
-                <RolePlaceholderPage
-                  title="Dashboard Analitik & Laporan"
-                  description="Pantau tonase bulanan, reduksi CO₂e, okupansi kritis, dan ekspor CSV."
-                  targetPhase="Fase 5"
-                  highlights={[
-                    '4 KPI utama termasuk indikator drop-point kritis > 80%',
-                    'Grafik Recharts tren tonase per kategori limbah',
-                    'Grafik rasio mode Pickup vs Self Drop-Off',
-                    'Ekspor CSV transaksi selesai dengan sanitasi formula',
-                  ]}
-                />
-              }
-            />
+            <Route path="/admin" element={<Navigate to="/admin/analytics" replace />} />
+            <Route path="/admin/dashboard" element={<AdminAnalyticsPage />} />
+            <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
             <Route path="/admin/dispatch" element={<AdminDispatchPage defaultStatus="PENDING" />} />
             <Route path="/admin/orders" element={<AdminDispatchPage defaultStatus="" />} />
             <Route path="/admin/drop-points" element={<AdminDropPointsPage />} />
