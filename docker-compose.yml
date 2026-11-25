@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ecodrop_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ecodrop_user
+      POSTGRES_PASSWORD: ecodrop_dev_password
+      POSTGRES_DB: ecodrop_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - ecodrop_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ecodrop_user -d ecodrop_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  ecodrop_pgdata:
