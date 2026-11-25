@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Build outputs
+dist/
+client/dist/
+server/dist/
+
+# Environment files
+.env
+.env.*
+!.env.example
+!client/.env.example
+!server/.env.example
+
+# Uploaded files (keep directory markers)
+server/uploads/*
+!server/uploads/.gitkeep
+!server/uploads/proofs/
+server/uploads/proofs/*
+!server/uploads/proofs/.gitkeep
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.log
+.gemini/
+.impeccable/
