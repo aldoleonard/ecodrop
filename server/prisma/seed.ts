@@ -696,7 +696,128 @@ async function main() {
     },
   });
 
-  // 7. Historical EvacuationLog & sample Notifications
+  // 7. Multi-month historical COMPLETED orders for Admin Recharts analytics (idempotent by bookingCode)
+  const monthAgo = (m: number) => new Date(today.getFullYear(), today.getMonth() - m, 14, 10, 0, 0);
+  const historicalSpecs = [
+    {
+      code: 'ECO-0901',
+      monthsBack: 4,
+      mode: OrderMode.PICKUP,
+      userId: wargaUser2.id,
+      collectorId: collector1.id,
+      dpName: 'Hub Kemang Selatan',
+      items: [
+        { slug: 'plastik-pet', kg: 14.5 },
+        { slug: 'kardus-kertas', kg: 18.0 },
+      ],
+    },
+    {
+      code: 'ECO-0902',
+      monthsBack: 3,
+      mode: OrderMode.SELF_DROPOFF,
+      userId: wargaUser2.id,
+      collectorId: collector2.id,
+      dpName: 'Sentra Daur Ulang Bintaro',
+      items: [
+        { slug: 'minyak-jelantah', kg: 9.0 },
+        { slug: 'logam-kaleng', kg: 11.5 },
+      ],
+    },
+    {
+      code: 'ECO-0903',
+      monthsBack: 2,
+      mode: OrderMode.PICKUP,
+      userId: wargaUser2.id,
+      collectorId: collector1.id,
+      dpName: 'Drop Point Tebet Eco Park',
+      items: [
+        { slug: 'plastik-pet', kg: 22.0 },
+        { slug: 'e-waste-kecil', kg: 6.5 },
+        { slug: 'kardus-kertas', kg: 15.0 },
+      ],
+    },
+    {
+      code: 'ECO-0904',
+      monthsBack: 1,
+      mode: OrderMode.SELF_DROPOFF,
+      userId: wargaUser2.id,
+      collectorId: collector2.id,
+      dpName: 'Drop Point Kuningan Timur',
+      items: [
+        { slug: 'kardus-kertas', kg: 26.0 },
+        { slug: 'minyak-jelantah', kg: 12.0 },
+        { slug: 'logam-kaleng', kg: 8.5 },
+      ],
+    },
+  ];
+
+  for (const spec of historicalSpecs) {
+    const dt = monthAgo(spec.monthsBack);
+    const totalKg = Math.round(spec.items.reduce((s, i) => s + i.kg, 0) * 100) / 100;
+    const totalPts = spec.items.reduce((s, i) => s + Math.round(i.kg * categories[i.slug].pointsPerKg), 0);
+    const totalCo2 =
+      Math.round(spec.items.reduce((s, i) => s + i.kg * categories[i.slug].co2FactorPerKg, 0) * 1000) / 1000;
+
+    await prisma.order.upsert({
+      where: { bookingCode: spec.code },
+      update: {},
+      create: {
+        bookingCode: spec.code,
+        mode: spec.mode,
+        status: OrderStatus.COMPLETED,
+        userId: spec.userId,
+        collectorId: spec.collectorId,
+        dropPointId: dropPoints[spec.dpName],
+        scheduledDate: dt,
+        timeSlot: TimeSlot.MORNING,
+        pickupAddress: spec.mode === OrderMode.PICKUP ? 'Jl. Cipete Raya No. 24, Jakarta Selatan' : null,
+        pickupLat: spec.mode === OrderMode.PICKUP ? -6.2741 : null,
+        pickupLng: spec.mode === OrderMode.PICKUP ? 106.8035 : null,
+        totalEstimatedWeightKg: totalKg,
+        totalActualWeightKg: totalKg,
+        totalPointsEarned: totalPts,
+        totalCo2SavedKg: totalCo2,
+        completedAt: dt,
+        createdAt: dt,
+        items: {
+          create: spec.items.map((i) => ({
+            wasteCategoryId: categories[i.slug].id,
+            estimatedWeightKg: i.kg,
+            actualWeightKg: i.kg,
+            pointsPerKgSnapshot: categories[i.slug].pointsPerKg,
+            co2FactorSnapshot: categories[i.slug].co2FactorPerKg,
+            pointsAwarded: Math.round(i.kg * categories[i.slug].pointsPerKg),
+            co2SavedKg: Math.round(i.kg * categories[i.slug].co2FactorPerKg * 1000) / 1000,
+          })),
+        },
+        statusHistory: {
+          create: [
+            { fromStatus: null, toStatus: OrderStatus.PENDING, changedById: spec.userId, note: 'Order historis', createdAt: dt },
+            { fromStatus: OrderStatus.PENDING, toStatus: OrderStatus.COMPLETED, changedById: spec.collectorId, note: 'Selesai ditimbang', createdAt: dt },
+          ],
+        },
+      },
+    });
+  }
+
+  // Pending RewardRedemption for Admin Fulfillment queue demo
+  const mangroveReward = await prisma.reward.findUnique({
+    where: { name: 'Donasi 1 Bibit Mangrove Pesisir Utara' },
+  });
+  if (mangroveReward) {
+    await prisma.rewardRedemption.upsert({
+      where: { claimCode: 'RWD-DEMO01' },
+      update: {},
+      create: {
+        userId: wargaUser2.id,
+        rewardId: mangroveReward.id,
+        pointsSpent: mangroveReward.pointsCost,
+        claimCode: 'RWD-DEMO01',
+      },
+    });
+  }
+
+  // 8. Historical EvacuationLog & sample Notifications
   await prisma.evacuationLog.upsert({
     where: { id: SEED_IDS.evacuationLog1 },
     update: {},
