@@ -2,6 +2,7 @@ import { FormEvent, useState } from 'react';
 import { KeyRound, Loader2, MapPin, Save, UserCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { CoordinatePickerMap } from '@/components/shared/CoordinatePickerMap';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -213,11 +214,20 @@ export function ProfilePage() {
                 />
               </div>
 
-              <div className="rounded-xl border border-border bg-muted/70 p-3.5">
-                <div className="mb-2.5 flex items-center gap-1.5 text-xs font-medium text-foreground">
+              <div className="space-y-3 rounded-xl border border-border bg-muted/70 p-3.5">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
                   <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                  <span>Koordinat Pin Rumah (Opsional, pemilih peta tersedia di Fase 2)</span>
+                  <span>Klik pada peta untuk menaruh pin koordinat rumah Anda</span>
                 </div>
+                <CoordinatePickerMap
+                  lat={defaultLat !== '' && !Number.isNaN(Number(defaultLat)) ? Number(defaultLat) : null}
+                  lng={defaultLng !== '' && !Number.isNaN(Number(defaultLng)) ? Number(defaultLng) : null}
+                  onChange={(lat, lng) => {
+                    setDefaultLat(String(lat));
+                    setDefaultLng(String(lng));
+                  }}
+                  heightClass="h-48"
+                />
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-1">
                     <Label htmlFor="prof-lat" className="text-xs">
