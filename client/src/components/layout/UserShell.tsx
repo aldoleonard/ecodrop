@@ -1,6 +1,7 @@
 import {
   ClipboardList,
   Compass,
+  Gift,
   LayoutDashboard,
   LogOut,
   Recycle,
@@ -9,6 +10,7 @@ import {
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { NotificationBell } from '@/components/shared/NotificationBell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn, formatPoints } from '@/lib/utils';
@@ -18,7 +20,8 @@ const USER_NAV = [
   { to: '/explore', label: 'Peta', icon: Compass },
   { to: '/dashboard', label: 'Beranda', icon: LayoutDashboard },
   { to: '/orders', label: 'Pesanan', icon: ClipboardList },
-  { to: '/wallet', label: 'Eco-Wallet', icon: Wallet },
+  { to: '/wallet', label: 'Wallet', icon: Wallet },
+  { to: '/rewards', label: 'Reward', icon: Gift },
 ];
 
 export function UserShell() {
@@ -73,6 +76,7 @@ export function UserShell() {
                 {formatPoints(user.pointsBalance)}
               </Badge>
             )}
+            <NotificationBell />
             <NavLink
               to="/profile"
               className={({ isActive }) =>
@@ -102,7 +106,7 @@ export function UserShell() {
         aria-label="Navigasi Bawah Warga"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card lg:hidden"
       >
-        <div className="grid h-16 grid-cols-4">
+        <div className="grid h-16 grid-cols-5">
           {USER_NAV.map((item) => {
             const Icon = item.icon;
             return (

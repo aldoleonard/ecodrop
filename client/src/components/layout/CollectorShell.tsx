@@ -1,6 +1,7 @@
 import { ClipboardCheck, LogOut, QrCode, Truck, User } from 'lucide-react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { NotificationBell } from '@/components/shared/NotificationBell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -64,6 +65,7 @@ export function CollectorShell() {
           </div>
 
           <div className="flex items-center gap-2.5">
+            <NotificationBell />
             <Badge variant="primary" className="hidden sm:inline-flex">
               COLLECTOR
             </Badge>

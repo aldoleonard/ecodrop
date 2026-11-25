@@ -5,16 +5,33 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AdminShell } from '@/components/layout/AdminShell';
 import { CollectorShell } from '@/components/layout/CollectorShell';
 import { UserShell } from '@/components/layout/UserShell';
+import { AdminDispatchPage } from '@/pages/admin/AdminDispatchPage';
+import { AdminDropPointsPage } from '@/pages/admin/AdminDropPointsPage';
+import { AdminPayoutsPage } from '@/pages/admin/AdminPayoutsPage';
+import { AdminRewardsPage } from '@/pages/admin/AdminRewardsPage';
+import { AdminWasteCategoriesPage } from '@/pages/admin/AdminWasteCategoriesPage';
+import { CollectorDropOffPage } from '@/pages/collector/CollectorDropOffPage';
+import { CollectorTasksPage } from '@/pages/collector/CollectorTasksPage';
+import { ExploreDropPointsPage } from '@/pages/ExploreDropPointsPage';
 import { LoginPage } from '@/pages/LoginPage';
+import { CreateOrderPage } from '@/pages/orders/CreateOrderPage';
+import { OrderDetailPage } from '@/pages/orders/OrderDetailPage';
+import { UserOrdersPage } from '@/pages/orders/UserOrdersPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { RegisterPage } from '@/pages/RegisterPage';
 import { RolePlaceholderPage } from '@/pages/RolePlaceholderPage';
+import { RewardsPage } from '@/pages/wallet/RewardsPage';
+import { WalletPage } from '@/pages/wallet/WalletPage';
 import { getHomePathForRole, useAuthStore } from '@/stores/auth.store';
+import { useRealtimeStore } from '@/stores/realtime.store';
 
-function RootRedirect() {
+function PublicHome() {
   const { user, isInitialized } = useAuthStore();
   if (!isInitialized) return null;
-  return <Navigate to={user ? getHomePathForRole(user.role) : '/login'} replace />;
+  if (user && (user.role === 'ADMIN' || user.role === 'COLLECTOR')) {
+    return <Navigate to={getHomePathForRole(user.role)} replace />;
+  }
+  return <ExploreDropPointsPage />;
 }
 
 function GuestOnly({ children }: { children: React.ReactNode }) {
@@ -26,16 +43,28 @@ function GuestOnly({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   const refreshSession = useAuthStore((s) => s.refreshSession);
+  const userId = useAuthStore((s) => s.user?.id ?? null);
+  const connectSse = useRealtimeStore((s) => s.connect);
+  const disconnectSse = useRealtimeStore((s) => s.disconnect);
 
   useEffect(() => {
     void refreshSession();
   }, [refreshSession]);
 
+  useEffect(() => {
+    if (userId) {
+      void connectSse();
+    } else {
+      disconnectSse();
+    }
+    return () => disconnectSse();
+  }, [userId, connectSse, disconnectSse]);
+
   return (
     <BrowserRouter>
       <Toaster position="top-right" richColors={false} toastOptions={{ duration: 4500 }} />
       <Routes>
-        <Route path="/" element={<RootRedirect />} />
+        <Route path="/" element={<PublicHome />} />
         <Route
           path="/login"
           element={
@@ -56,70 +85,14 @@ export default function App() {
         {/* USER (Warga / Contributor) */}
         <Route element={<ProtectedRoute allowedRoles={['USER']} />}>
           <Route element={<UserShell />}>
-            <Route
-              path="/dashboard"
-              element={
-                <RolePlaceholderPage
-                  title="Beranda Warga"
-                  description="Ringkasan Eco-Wallet, dampak reduksi karbon, dan status pesanan aktif Anda."
-                  targetPhase="Fase 2–4"
-                  highlights={[
-                    'Kartu saldo Eco-Points & ringkasan CO₂e',
-                    'Order aktif dengan pembaruan status SSE real-time',
-                    'Daftar drop-point terdekat berbasis jarak Haversine',
-                    'Akses cepat form booking jemput & setor mandiri',
-                  ]}
-                />
-              }
-            />
-            <Route
-              path="/explore"
-              element={
-                <RolePlaceholderPage
-                  title="Peta Drop-Point Interaktif"
-                  description="Eksplorasi titik setor terdekat lengkap dengan indikator okupansi live."
-                  targetPhase="Fase 2"
-                  highlights={[
-                    'Peta Leaflet CartoDB Positron dengan pin kapasitas',
-                    'Pengurutan jarak otomatis menggunakan rumus Haversine',
-                    'Filter kategori limbah & ketersediaan kapasitas',
-                    'Detail Drawer kapasitas dan tombol cepat Setor ke Sini',
-                  ]}
-                />
-              }
-            />
-            <Route
-              path="/orders"
-              element={
-                <RolePlaceholderPage
-                  title="Pesanan & Booking Setor"
-                  description="Buat pesanan jemput rumah atau setor mandiri, lalu pantau riwayat statusnya."
-                  targetPhase="Fase 3"
-                  highlights={[
-                    'Form booking mode PICKUP dan SELF_DROPOFF',
-                    'Kalkulator estimasi poin & CO₂e instan',
-                    'Timeline OrderStatusHistory & kode QR ECO-XXXX',
-                    'Pembatalan mandiri khusus status PENDING',
-                  ]}
-                />
-              }
-            />
-            <Route
-              path="/wallet"
-              element={
-                <RolePlaceholderPage
-                  title="Eco-Wallet, Reward & Payout"
-                  description="Buku besar mutasi Eco-Points append-only, katalog reward, dan penarikan saldo simulasi."
-                  targetPhase="Fase 4"
-                  highlights={[
-                    'Riwayat PointLedger (CREDIT, DEBIT, HOLD, REFUND)',
-                    'Penukaran katalog reward atomik anti double-spend',
-                    'Pengajuan Simulated Payout dengan mekanisme HOLD',
-                    'Pembaruan saldo otomatis via Server-Sent Events',
-                  ]}
-                />
-              }
-            />
+            <Route path="/dashboard" element={<WalletPage defaultTab="ledger" />} />
+            <Route path="/explore" element={<ExploreDropPointsPage embeddedInShell />} />
+            <Route path="/orders" element={<UserOrdersPage />} />
+            <Route path="/orders/new" element={<CreateOrderPage />} />
+            <Route path="/orders/:id" element={<OrderDetailPage />} />
+            <Route path="/wallet" element={<WalletPage defaultTab="ledger" />} />
+            <Route path="/wallet/payout" element={<WalletPage defaultTab="payout" />} />
+            <Route path="/rewards" element={<RewardsPage />} />
             <Route path="/profile" element={<ProfilePage />} />
           </Route>
         </Route>
@@ -127,38 +100,9 @@ export default function App() {
         {/* COLLECTOR (Kurir / Petugas Lapangan) */}
         <Route element={<ProtectedRoute allowedRoles={['COLLECTOR']} />}>
           <Route element={<CollectorShell />}>
-            <Route
-              path="/collector/manifest"
-              element={
-                <RolePlaceholderPage
-                  title="Manifest Tugas Harian"
-                  description="Daftar penjemputan terjadwal dengan navigasi cepat dan verifikasi timbangan."
-                  targetPhase="Fase 3"
-                  highlights={[
-                    'Prioritas tugas ON_THE_WAY dan ASSIGNED berdasarkan slot',
-                    'Tautan navigasi langsung ke Google Maps',
-                    'Form timbangan aktual dengan aturan catatan selisih > 20%',
-                    'Upload foto bukti timbangan maksimal 2 MB',
-                  ]}
-                />
-              }
-            />
-            <Route
-              path="/collector/dropoff"
-              element={
-                <RolePlaceholderPage
-                  title="Verifikasi Self Drop-Off"
-                  description="Cari kode booking ECO-XXXX atau hasil pindai QR untuk menimbang setor mandiri."
-                  targetPhase="Fase 3"
-                  highlights={[
-                    'Lookup cepat order SELF_DROPOFF berstatus PENDING',
-                    'Input berat aktual per kategori limbah',
-                    'Penyelesaian atomik (poin, ledger, kapasitas drop-point)',
-                    'Pembaruan otomatis ke layar warga via SSE',
-                  ]}
-                />
-              }
-            />
+            <Route path="/collector/manifest" element={<CollectorTasksPage />} />
+            <Route path="/collector/tasks" element={<Navigate to="/collector/manifest" replace />} />
+            <Route path="/collector/dropoff" element={<CollectorDropOffPage />} />
             <Route path="/collector/profile" element={<ProfilePage />} />
           </Route>
         </Route>
@@ -182,85 +126,19 @@ export default function App() {
                 />
               }
             />
-            <Route
-              path="/admin/dispatch"
-              element={
-                <RolePlaceholderPage
-                  title="Smart Dispatch Board"
-                  description="Tugaskan kurir optimal menggunakan weighted scoring jarak Haversine dan beban tugas."
-                  targetPhase="Fase 3"
-                  highlights={[
-                    'Antrean order PICKUP berstatus PENDING',
-                    'Rekomendasi kurir terbaik berdasarkan skor jarak & beban',
-                    'Penugasan kurir yang langsung memicu notifikasi SSE',
-                    'Pembatalan order bermasalah dengan catatan wajib',
-                  ]}
-                />
-              }
-            />
-            <Route
-              path="/admin/orders"
-              element={
-                <RolePlaceholderPage
-                  title="Manajemen Semua Order"
-                  description="Pemantauan seluruh pesanan lintas warga, kurir, dan drop-point."
-                  targetPhase="Fase 3"
-                  highlights={[
-                    'Filter status FSM, mode order, dan rentang tanggal',
-                    'Audit lengkap OrderStatusHistory dan bukti timbangan',
-                  ]}
-                />
-              }
-            />
-            <Route
-              path="/admin/drop-points"
-              element={
-                <RolePlaceholderPage
-                  title="Manajemen Drop-Point & Evakuasi"
-                  description="Kelola titik setor, kapasitas maksimal, dan catat pengosongan truk mitra."
-                  targetPhase="Fase 2"
-                  highlights={[
-                    'CRUD Drop-Point dengan pemilih koordinat peta',
-                    'Pengaturan kategori limbah yang diterima per titik',
-                    'Aksi Catat Pengosongan (EvacuationLog) reset beban ke 0 kg',
-                  ]}
-                />
-              }
-            />
-            <Route
-              path="/admin/categories"
-              element={
-                <RolePlaceholderPage
-                  title="Master Kategori Limbah & Tarif"
-                  description="Atur tarif Eco-Points/kg dan koefisien reduksi CO₂e tanpa mengubah transaksi lama."
-                  targetPhase="Fase 2"
-                  highlights={[
-                    'CRUD kategori limbah & status aktif',
-                    'Perlindungan histori lewat snapshot tarif di OrderItem',
-                  ]}
-                />
-              }
-            />
-            <Route
-              path="/admin/fulfillment"
-              element={
-                <RolePlaceholderPage
-                  title="Fulfillment Reward & Payout"
-                  description="Kelola katalog reward, klaim warga, dan verifikasi penarikan saldo simulasi."
-                  targetPhase="Fase 4"
-                  highlights={[
-                    'CRUD katalog reward & pengelolaan stok',
-                    'Fulfillment klaim reward PENDING ke FULFILLED',
-                    'Verifikasi Payout PROCESSED atau REJECTED dengan refund otomatis',
-                  ]}
-                />
-              }
-            />
+            <Route path="/admin/dispatch" element={<AdminDispatchPage defaultStatus="PENDING" />} />
+            <Route path="/admin/orders" element={<AdminDispatchPage defaultStatus="" />} />
+            <Route path="/admin/drop-points" element={<AdminDropPointsPage />} />
+            <Route path="/admin/waste-categories" element={<AdminWasteCategoriesPage />} />
+            <Route path="/admin/categories" element={<Navigate to="/admin/waste-categories" replace />} />
+            <Route path="/admin/rewards" element={<AdminRewardsPage />} />
+            <Route path="/admin/payouts" element={<AdminPayoutsPage />} />
+            <Route path="/admin/fulfillment" element={<Navigate to="/admin/rewards" replace />} />
             <Route path="/admin/profile" element={<ProfilePage />} />
           </Route>
         </Route>
 
-        <Route path="*" element={<RootRedirect />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

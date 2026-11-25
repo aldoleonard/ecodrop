@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  Banknote,
   BarChart3,
   ClipboardList,
   Gift,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { NotificationBell } from '@/components/shared/NotificationBell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -34,13 +36,14 @@ const ADMIN_GROUPS = [
     label: 'Infrastruktur',
     items: [
       { to: '/admin/drop-points', label: 'Drop-Point & Evakuasi', icon: MapPin },
-      { to: '/admin/categories', label: 'Kategori Limbah', icon: Layers },
+      { to: '/admin/waste-categories', label: 'Kategori Limbah', icon: Layers },
     ],
   },
   {
     label: 'Insentif & Akun',
     items: [
-      { to: '/admin/fulfillment', label: 'Reward & Payout', icon: Gift },
+      { to: '/admin/rewards', label: 'Reward & Klaim', icon: Gift },
+      { to: '/admin/payouts', label: 'Verifikasi Payout', icon: Banknote },
       { to: '/admin/profile', label: 'Profil Admin', icon: User },
     ],
   },
@@ -227,9 +230,12 @@ export function AdminShell() {
             <Badge variant="primary">ADMIN</Badge>
             <span className="text-sm font-medium text-foreground">{user?.fullName}</span>
           </div>
-          <span className="tabular-data hidden text-xs text-muted-foreground sm:inline">
-            {user?.email}
-          </span>
+          <div className="flex items-center gap-3">
+            <NotificationBell />
+            <span className="tabular-data hidden text-xs text-muted-foreground sm:inline">
+              {user?.email}
+            </span>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 lg:px-6 lg:py-6">
