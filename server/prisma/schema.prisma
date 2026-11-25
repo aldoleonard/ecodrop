@@ -1,0 +1,335 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  COLLECTOR
+  ADMIN
+}
+
+enum OrderMode {
+  PICKUP
+  SELF_DROPOFF
+}
+
+enum OrderStatus {
+  PENDING
+  ASSIGNED
+  ON_THE_WAY
+  COMPLETED
+  CANCELLED
+}
+
+enum TimeSlot {
+  MORNING
+  AFTERNOON
+  EVENING
+}
+
+enum LedgerType {
+  CREDIT
+  DEBIT
+  HOLD
+  REFUND
+}
+
+enum LedgerReferenceType {
+  ORDER
+  REWARD_REDEMPTION
+  PAYOUT_REQUEST
+}
+
+enum RedemptionStatus {
+  PENDING
+  FULFILLED
+}
+
+enum PayoutStatus {
+  PENDING
+  PROCESSED
+  REJECTED
+}
+
+enum NotificationType {
+  ORDER_CREATED
+  ORDER_ASSIGNED
+  ORDER_ON_THE_WAY
+  ORDER_COMPLETED
+  ORDER_CANCELLED
+  REWARD_REDEEMED
+  REWARD_FULFILLED
+  PAYOUT_REQUESTED
+  PAYOUT_PROCESSED
+  PAYOUT_REJECTED
+}
+
+model User {
+  id              String   @id @default(uuid())
+  email           String   @unique
+  passwordHash    String
+  fullName        String
+  phone           String
+  role            Role     @default(USER)
+  defaultAddress  String?
+  defaultLat      Float?
+  defaultLng      Float?
+  baseDropPointId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  baseDropPoint        DropPoint?           @relation("CollectorBaseDropPoint", fields: [baseDropPointId], references: [id], onDelete: SetNull)
+  refreshTokens        RefreshToken[]
+  contributorOrders    Order[]              @relation("ContributorOrders")
+  collectorOrders      Order[]              @relation("CollectorOrders")
+  statusChanges        OrderStatusHistory[]
+  ledgerEntries        PointLedger[]
+  rewardRedemptions    RewardRedemption[]   @relation("UserRedemptions")
+  fulfilledRedemptions RewardRedemption[]   @relation("AdminFulfilledRedemptions")
+  payoutRequests       PayoutRequest[]      @relation("UserPayouts")
+  processedPayouts     PayoutRequest[]      @relation("AdminProcessedPayouts")
+  evacuationLogs       EvacuationLog[]
+  notifications        Notification[]
+
+  @@index([role])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  userId    String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+}
+
+model WasteCategory {
+  id             String   @id @default(uuid())
+  name           String   @unique
+  slug           String   @unique
+  description    String?
+  pointsPerKg    Int
+  co2FactorPerKg Decimal  @db.Decimal(6, 3)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  dropPoints DropPointCategory[]
+  orderItems OrderItem[]
+
+  @@index([isActive])
+}
+
+model DropPoint {
+  id             String   @id @default(uuid())
+  name           String   @unique
+  address        String
+  lat            Float
+  lng            Float
+  operatingHours String
+  maxCapacityKg  Decimal  @db.Decimal(10, 2)
+  currentLoadKg  Decimal  @default(0) @db.Decimal(10, 2)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  categories     DropPointCategory[]
+  orders         Order[]
+  collectors     User[]              @relation("CollectorBaseDropPoint")
+  evacuationLogs EvacuationLog[]
+
+  @@index([isActive])
+}
+
+model DropPointCategory {
+  dropPointId     String
+  wasteCategoryId String
+
+  dropPoint     DropPoint     @relation(fields: [dropPointId], references: [id], onDelete: Cascade)
+  wasteCategory WasteCategory @relation(fields: [wasteCategoryId], references: [id], onDelete: Cascade)
+
+  @@id([dropPointId, wasteCategoryId])
+  @@index([wasteCategoryId])
+}
+
+model Order {
+  id                     String      @id @default(uuid())
+  bookingCode            String      @unique
+  mode                   OrderMode
+  status                 OrderStatus @default(PENDING)
+  userId                 String
+  collectorId            String?
+  dropPointId            String?
+  scheduledDate          DateTime
+  timeSlot               TimeSlot
+  pickupAddress          String?
+  pickupLat              Float?
+  pickupLng              Float?
+  userNotes              String?
+  collectorNotes         String?
+  cancellationReason     String?
+  proofImageUrl          String?
+  totalEstimatedWeightKg Decimal     @db.Decimal(10, 2)
+  totalActualWeightKg    Decimal?    @db.Decimal(10, 2)
+  totalPointsEarned      Int?
+  totalCo2SavedKg        Decimal?    @db.Decimal(10, 3)
+  completedAt            DateTime?
+  createdAt              DateTime    @default(now())
+  updatedAt              DateTime    @updatedAt
+
+  user          User                 @relation("ContributorOrders", fields: [userId], references: [id], onDelete: Restrict)
+  collector     User?                @relation("CollectorOrders", fields: [collectorId], references: [id], onDelete: SetNull)
+  dropPoint     DropPoint?           @relation(fields: [dropPointId], references: [id], onDelete: SetNull)
+  items         OrderItem[]
+  statusHistory OrderStatusHistory[]
+
+  @@index([userId, createdAt])
+  @@index([collectorId, status, scheduledDate])
+  @@index([status, mode, scheduledDate])
+}
+
+model OrderItem {
+  id                  String   @id @default(uuid())
+  orderId             String
+  wasteCategoryId     String
+  estimatedWeightKg   Decimal  @db.Decimal(10, 2)
+  actualWeightKg      Decimal? @db.Decimal(10, 2)
+  pointsPerKgSnapshot Int
+  co2FactorSnapshot   Decimal  @db.Decimal(6, 3)
+  pointsAwarded       Int?
+  co2SavedKg          Decimal? @db.Decimal(10, 3)
+
+  order         Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  wasteCategory WasteCategory @relation(fields: [wasteCategoryId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, wasteCategoryId])
+  @@index([wasteCategoryId])
+}
+
+model OrderStatusHistory {
+  id          String       @id @default(uuid())
+  orderId     String
+  fromStatus  OrderStatus?
+  toStatus    OrderStatus
+  changedById String
+  note        String?
+  createdAt   DateTime     @default(now())
+
+  order     Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  changedBy User  @relation(fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt])
+}
+
+model PointLedger {
+  id            String              @id @default(uuid())
+  userId        String
+  type          LedgerType
+  amount        Int
+  balanceAfter  Int
+  referenceType LedgerReferenceType
+  referenceId   String
+  description   String
+  createdAt     DateTime            @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([referenceType, referenceId])
+}
+
+model Reward {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String
+  category    String
+  pointsCost  Int
+  stock       Int
+  imageUrl    String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  redemptions RewardRedemption[]
+
+  @@index([isActive, stock])
+}
+
+model RewardRedemption {
+  id            String           @id @default(uuid())
+  userId        String
+  rewardId      String
+  pointsSpent   Int
+  claimCode     String           @unique
+  status        RedemptionStatus @default(PENDING)
+  fulfilledById String?
+  fulfilledAt   DateTime?
+  createdAt     DateTime         @default(now())
+
+  user        User   @relation("UserRedemptions", fields: [userId], references: [id], onDelete: Restrict)
+  reward      Reward @relation(fields: [rewardId], references: [id], onDelete: Restrict)
+  fulfilledBy User?  @relation("AdminFulfilledRedemptions", fields: [fulfilledById], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+model PayoutRequest {
+  id                String       @id @default(uuid())
+  userId            String
+  pointsAmount      Int
+  rupiahEquivalent  Int
+  destinationType   String
+  providerName      String
+  accountNumber     String
+  accountHolderName String
+  status            PayoutStatus @default(PENDING)
+  adminNotes        String?
+  processedById     String?
+  processedAt       DateTime?
+  createdAt         DateTime     @default(now())
+
+  user        User  @relation("UserPayouts", fields: [userId], references: [id], onDelete: Restrict)
+  processedBy User? @relation("AdminProcessedPayouts", fields: [processedById], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model EvacuationLog {
+  id                String   @id @default(uuid())
+  dropPointId       String
+  adminId           String
+  evacuatedWeightKg Decimal  @db.Decimal(10, 2)
+  notes             String?
+  evacuatedAt       DateTime @default(now())
+
+  dropPoint DropPoint @relation(fields: [dropPointId], references: [id], onDelete: Restrict)
+  admin     User      @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([dropPointId, evacuatedAt])
+}
+
+model Notification {
+  id          String           @id @default(uuid())
+  userId      String
+  type        NotificationType
+  title       String
+  message     String
+  referenceId String?
+  isRead      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+}
