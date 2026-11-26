@@ -53,6 +53,7 @@ export function LandingPage() {
 
   const [simCategoryId, setSimCategoryId] = useState('');
   const [simWeightKg, setSimWeightKg] = useState(5);
+  const [stepMode, setStepMode] = useState<'pickup' | 'dropoff'>('pickup');
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSectionId | null>(null);
 
@@ -284,74 +285,143 @@ export function LandingPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-              {/* Step 01 (7 cols): Warm Paper Bento Tile with 2 Concrete Service Modes */}
-              <article className="ios-card flex flex-col justify-between gap-7 bg-background p-6 sm:p-8 lg:col-span-7">
-                <div>
-                  <span className="tabular-data font-display text-3xl font-extrabold leading-none tracking-tight text-foreground sm:text-4xl">
-                    01
-                  </span>
-                  <h3 className="mt-3 font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                    Pilih cara setor
-                  </h3>
+              {/* Step 01 (7 cols): Interactive Mode Switcher (Jemput Rumah slots / Setor Mandiri QR) */}
+              <article className="ios-card flex flex-col justify-between gap-6 bg-background p-6 sm:p-8 lg:col-span-7">
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+                  <div>
+                    <span className="tabular-data font-display text-3xl font-extrabold leading-none tracking-tight text-foreground sm:text-4xl">
+                      01
+                    </span>
+                    <h3 className="mt-3 font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                      Pilih cara setor
+                    </h3>
+                  </div>
+
+                  <div
+                    role="tablist"
+                    aria-label="Mode penyetoran"
+                    className="inline-flex w-full rounded-full bg-[#E8E5DF] p-1 sm:w-auto"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={stepMode === 'pickup'}
+                      onClick={() => setStepMode('pickup')}
+                      className={cn(
+                        'inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors sm:flex-none',
+                        stepMode === 'pickup'
+                          ? 'bg-card text-foreground shadow-sm'
+                          : 'text-muted-foreground hover:text-foreground'
+                      )}
+                    >
+                      <Truck className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Jemput Rumah</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={stepMode === 'dropoff'}
+                      onClick={() => setStepMode('dropoff')}
+                      className={cn(
+                        'inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors sm:flex-none',
+                        stepMode === 'dropoff'
+                          ? 'bg-card text-foreground shadow-sm'
+                          : 'text-muted-foreground hover:text-foreground'
+                      )}
+                    >
+                      <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Setor Mandiri</span>
+                    </button>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="ios-subcard flex items-start gap-3.5 bg-card p-4">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-background text-foreground">
-                      <Truck className="h-4 w-4" aria-hidden="true" />
+                {stepMode === 'pickup' ? (
+                  <div className="ios-subcard bg-card p-4 sm:p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-muted-foreground">
+                        Slot penjemputan kurir
+                      </p>
+                      <span className="text-xs font-semibold text-[#155E63]">Bandung</span>
                     </div>
+                    <div className="mt-3 grid grid-cols-3 gap-2">
+                      <div className="rounded-[14px] bg-[#18181B] px-3 py-2.5 text-white">
+                        <p className="text-xs font-bold">Pagi</p>
+                        <p className="tabular-data mt-0.5 text-[11px] text-zinc-300">08:00-12:00</p>
+                      </div>
+                      <div className="rounded-[14px] bg-background px-3 py-2.5">
+                        <p className="text-xs font-bold text-foreground">Siang</p>
+                        <p className="tabular-data mt-0.5 text-[11px] text-muted-foreground">
+                          12:00-15:00
+                        </p>
+                      </div>
+                      <div className="rounded-[14px] bg-background px-3 py-2.5">
+                        <p className="text-xs font-bold text-foreground">Sore</p>
+                        <p className="tabular-data mt-0.5 text-[11px] text-muted-foreground">
+                          15:00-18:00
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="ios-subcard flex items-center justify-between gap-4 bg-card p-4 sm:p-5">
                     <div className="min-w-0">
-                      <p className="font-display text-sm font-bold text-foreground">Jemput Rumah</p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Kurir datang sesuai slot Pagi, Siang, atau Sore.
+                      <p className="text-xs font-semibold text-muted-foreground">
+                        Tiket QR Setor Mandiri
+                      </p>
+                      <p className="code-mono mt-1 text-base font-bold text-foreground">
+                        ECO-DROP-BDG
+                      </p>
+                      <p className="mt-1 text-xs text-[#155E63]">
+                        Antar langsung &amp; pindai di Drop-Point aktif
+                      </p>
+                    </div>
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[16px] bg-[#E9F4F4] text-[#155E63]">
+                      <QrCode className="h-7 w-7" aria-hidden="true" />
+                    </div>
+                  </div>
+                )}
+              </article>
+
+              {/* Step 02 (5 cols): Soft Petrol Bento Tile with Concrete Weighing & 20% Guard Artifact */}
+              <article className="ios-card flex flex-col justify-between gap-6 bg-[#E9F4F4] p-6 sm:p-8 lg:col-span-5">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <span className="tabular-data font-display text-3xl font-extrabold leading-none tracking-tight text-[#155E63] sm:text-4xl">
+                      02
+                    </span>
+                    <h3 className="mt-3 font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                      Timbang di tempat
+                    </h3>
+                  </div>
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-card/85 text-[#155E63]">
+                    <Scale className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                </div>
+
+                <div className="ios-subcard bg-card p-4 sm:p-5">
+                  <div className="grid grid-cols-2 gap-3 border-b border-border/70 pb-3">
+                    <div>
+                      <p className="text-[11px] font-medium text-muted-foreground">Estimasi awal</p>
+                      <p className="tabular-data mt-0.5 font-display text-lg font-bold text-foreground">
+                        5,0 kg
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-medium text-muted-foreground">Aktual kurir</p>
+                      <p className="tabular-data mt-0.5 font-display text-lg font-bold text-[#155E63]">
+                        5,2 kg
                       </p>
                     </div>
                   </div>
-                  <div className="ios-subcard flex items-start gap-3.5 bg-card p-4">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#E9F4F4] text-[#155E63]">
-                      <QrCode className="h-4 w-4" aria-hidden="true" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-display text-sm font-bold text-foreground">
-                        Setor Mandiri QR
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Antar langsung &amp; pindai QR di Drop-Point.
-                      </p>
-                    </div>
-                  </div>
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    Tarif terkunci saat booking · Selisih &gt;20% wajib catatan kurir.
+                  </p>
                 </div>
               </article>
 
-              {/* Step 02 (5 cols): Soft Petrol Bento Tile for Transparent On-Site Weighing */}
-              <article className="ios-card flex flex-col justify-between gap-7 bg-[#E9F4F4] p-6 sm:p-8 lg:col-span-5">
-                <div>
-                  <span className="tabular-data font-display text-3xl font-extrabold leading-none tracking-tight text-[#155E63] sm:text-4xl">
-                    02
-                  </span>
-                  <h3 className="mt-3 font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                    Timbang di tempat
-                  </h3>
-                </div>
-
-                <div className="ios-subcard flex items-start gap-3.5 bg-card/90 p-4">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#E9F4F4] text-[#155E63]">
-                    <Scale className="h-4 w-4" aria-hidden="true" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-display text-sm font-bold text-[#155E63]">
-                      Tarif terkunci saat booking
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Selisih berat di atas 20% wajib disertai catatan kurir.
-                    </p>
-                  </div>
-                </div>
-              </article>
-
-              {/* Step 03 (12 cols): Deep Charcoal Anchor Bento Tile for Automated Points & CO2e */}
+              {/* Step 03 (12 cols): Deep Charcoal Anchor Bento Tile with Concrete Output Preview */}
               <article className="ios-card dark-surface grid grid-cols-1 items-center gap-6 bg-[#18181B] p-6 text-white sm:p-8 lg:col-span-12 lg:grid-cols-12 lg:gap-10">
-                <div className="lg:col-span-7">
+                <div className="lg:col-span-5">
                   <span className="tabular-data font-display text-3xl font-extrabold leading-none tracking-tight text-white sm:text-4xl">
                     03
                   </span>
@@ -360,27 +430,29 @@ export function LandingPage() {
                   </h3>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-5">
-                  <div className="ios-subcard flex items-start gap-3.5 bg-white/[0.07] p-4">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-white/10 text-white">
-                      <Wallet className="h-4 w-4" aria-hidden="true" />
-                    </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-7">
+                  <div className="ios-subcard flex items-center justify-between gap-4 bg-white/[0.07] p-4 sm:p-5">
                     <div className="min-w-0">
-                      <p className="font-display text-sm font-bold text-white">Eco-Wallet</p>
-                      <p className="mt-1 text-xs text-zinc-300">
-                        Tukar reward atau cairkan ke e-wallet &amp; bank.
+                      <p className="text-xs font-medium text-zinc-400">Eco-Wallet</p>
+                      <p className="tabular-data mt-1 font-display text-2xl font-extrabold tracking-tight text-white">
+                        +1.300 PTS
                       </p>
+                      <p className="mt-1 text-xs text-zinc-300">Tukar reward atau cairkan</p>
+                    </div>
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-white/10 text-white">
+                      <Wallet className="h-5 w-5" aria-hidden="true" />
                     </div>
                   </div>
-                  <div className="ios-subcard flex items-start gap-3.5 bg-white/[0.07] p-4">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-white/10 text-[#94D2D6]">
-                      <Leaf className="h-4 w-4" aria-hidden="true" />
-                    </div>
+                  <div className="ios-subcard flex items-center justify-between gap-4 bg-white/[0.07] p-4 sm:p-5">
                     <div className="min-w-0">
-                      <p className="font-display text-sm font-bold text-white">Jejak CO₂e</p>
-                      <p className="mt-1 text-xs text-zinc-300">
-                        Rekap pengurangan karbon tercatat tiap transaksi.
+                      <p className="text-xs font-medium text-zinc-400">Jejak CO₂e</p>
+                      <p className="tabular-data mt-1 font-display text-2xl font-extrabold tracking-tight text-[#94D2D6]">
+                        12,4 kg
                       </p>
+                      <p className="mt-1 text-xs text-zinc-300">Tercatat tiap transaksi</p>
+                    </div>
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-white/10 text-[#94D2D6]">
+                      <Leaf className="h-5 w-5" aria-hidden="true" />
                     </div>
                   </div>
                 </div>
