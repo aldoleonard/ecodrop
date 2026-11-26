@@ -60,31 +60,46 @@ export function CollectorTasksPage() {
   const completedCount = orders.filter((o) => o.status === 'COMPLETED').length;
 
   return (
-    <div className="space-y-5">
-      {/* Compact Shift Header */}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground">Tugas Aktif</p>
-            <p className="tabular-data mt-1 text-2xl font-bold text-primary">{activeCount}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground">Selesai Ditimbang</p>
-            <p className="tabular-data mt-1 text-2xl font-bold text-[#0E7490]">{completedCount}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex h-full items-center p-4">
-            <Button asChild variant="secondary" size="lg" className="w-full">
-              <Link to="/collector/dropoff">
-                <QrCode className="h-4 w-4" aria-hidden="true" />
-                <span>Verifikasi Self Drop-Off</span>
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
+    <div className="space-y-6">
+      {/* Editorial Shift Header + Inline KPIs + Dark Obsidian CTA */}
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+            Manifest Lapangan Bandung
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            Rute Penjemputan Hari Ini
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-6">
+          <div className="flex items-center gap-6">
+            <div>
+              <p className="text-xs text-muted-foreground">Tugas Aktif</p>
+              <p className="tabular-data mt-0.5 font-display text-2xl font-bold text-primary">
+                {activeCount}
+              </p>
+            </div>
+            <div className="h-8 w-px bg-border" aria-hidden="true" />
+            <div>
+              <p className="text-xs text-muted-foreground">Selesai Ditimbang</p>
+              <p className="tabular-data mt-0.5 font-display text-2xl font-bold text-[#0B7285]">
+                {completedCount}
+              </p>
+            </div>
+          </div>
+
+          <Button
+            asChild
+            size="lg"
+            className="min-h-[48px] rounded-full bg-[#14171F] px-5 text-white hover:bg-[#1E2330]"
+          >
+            <Link to="/collector/dropoff">
+              <QrCode className="h-4 w-4" aria-hidden="true" />
+              <span>Verifikasi Self Drop-Off</span>
+            </Link>
+          </Button>
+        </div>
       </div>
 
       {loading ? (

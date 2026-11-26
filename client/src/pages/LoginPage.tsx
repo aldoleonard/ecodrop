@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { Loader2, Recycle } from 'lucide-react';
+import { ArrowLeft, Loader2, MapPin, Recycle, ShieldCheck, Wallet } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -84,34 +84,76 @@ export function LoginPage() {
   const busy = isSubmitting || demoLoadingRole !== null;
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
-      <div className="w-full max-w-lg space-y-4">
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <Recycle className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div>
-            <h1 className="font-display text-xl font-bold tracking-tight text-foreground">
-              EcoDrop Suite
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              Platform logistik daur ulang & buku besar Eco-Points
-            </p>
+    <div className="flex min-h-[100dvh] items-center justify-center bg-background px-4 py-8">
+      <div className="grid w-full max-w-5xl grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Left Obsidian Bento Panel */}
+        <div className="hidden flex-col justify-between rounded-[28px] bg-[#14171F] p-8 text-white lg:col-span-5 lg:flex">
+          <div className="space-y-6">
+            <Link to="/" className="inline-flex items-center gap-2.5 text-white">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary text-white">
+                <Recycle className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="font-display text-xl font-extrabold tracking-tight">EcoDrop.</span>
+            </Link>
+
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Reverse Logistics • Bandung
+              </p>
+              <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight">
+                Setor limbah terpilah, pantau setiap gram secara transparan.
+              </h1>
+            </div>
+
+            <div className="space-y-3 pt-2 text-sm text-slate-300">
+              <div className="flex items-start gap-3 rounded-2xl bg-white/5 p-3.5">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" aria-hidden="true" />
+                <span>Peta 8 drop-point Bandung dengan pengurutan jarak Haversine &amp; kapasitas live.</span>
+              </div>
+              <div className="flex items-start gap-3 rounded-2xl bg-white/5 p-3.5">
+                <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-[#A78BFA]" aria-hidden="true" />
+                <span>Buku besar Eco-Points append-only dengan penukaran reward &amp; payout atomik.</span>
+              </div>
+              <div className="flex items-start gap-3 rounded-2xl bg-white/5 p-3.5">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+                <span>Pembaruan status order real-time via Server-Sent Events untuk 3 peran.</span>
+              </div>
+            </div>
           </div>
+
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Kembali ke Peta Publik</span>
+          </Link>
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Masuk ke Akun</CardTitle>
+        {/* Right Crisp White Login Bento */}
+        <Card className="rounded-[28px] lg:col-span-7">
+          <CardHeader className="p-6 pb-2 sm:p-8 sm:pb-3">
+            <div className="mb-3 flex items-center justify-between lg:hidden">
+              <Link to="/" className="inline-flex items-center gap-2 text-foreground">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary text-white">
+                  <Recycle className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="font-display text-lg font-extrabold">EcoDrop.</span>
+              </Link>
+              <Link to="/" className="text-xs font-medium text-primary hover:underline">
+                Peta Publik
+              </Link>
+            </div>
+            <CardTitle className="text-2xl">Masuk ke Akun</CardTitle>
             <CardDescription>
-              Gunakan akun terdaftar Anda atau pilih salah satu akun demo di bawah.
+              Gunakan akun terdaftar Anda atau klik salah satu akun demo di bawah untuk uji langsung.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-5">
+          <CardContent className="space-y-5 p-6 pt-3 sm:p-8 sm:pt-3">
             {formError && (
               <div
                 role="alert"
-                className="rounded-xl border border-rose-300 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-ink"
+                className="rounded-2xl border border-rose-300 bg-destructive-soft px-4 py-3 text-sm text-destructive-ink"
               >
                 {formError}
               </div>
@@ -158,7 +200,7 @@ export function LoginPage() {
                 )}
               </div>
 
-              <Button type="submit" size="lg" className="w-full" disabled={busy}>
+              <Button type="submit" size="lg" className="w-full rounded-full" disabled={busy}>
                 {isSubmitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

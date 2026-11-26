@@ -185,31 +185,31 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
   return (
     <div className={cn(!embeddedInShell && 'min-h-screen bg-background')}>
       {!embeddedInShell && (
-        <header className="sticky top-0 z-30 border-b border-border bg-card">
-          <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-4 lg:px-6">
+        <header className="sticky top-0 z-30 bg-background/85 px-4 pt-3 pb-2 backdrop-blur-md lg:px-6">
+          <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between rounded-full border border-border/80 bg-card/95 px-4 shadow-sm">
             <Link to="/" className="flex items-center gap-2.5 text-foreground">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Recycle className="h-5 w-5" aria-hidden="true" />
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#14171F] text-white">
+                <Recycle className="h-4 w-4" aria-hidden="true" />
               </span>
-              <div>
-                <span className="font-display text-base font-bold tracking-tight">EcoDrop Suite</span>
-                <span className="ml-2 hidden text-xs text-muted-foreground sm:inline">
-                  Peta Titik Setor Daur Ulang
-                </span>
-              </div>
+              <span className="font-display text-base font-bold tracking-tight">
+                EcoDrop<span className="text-primary">.</span>
+              </span>
+              <span className="ml-1 hidden text-xs text-muted-foreground sm:inline">
+                Peta Titik Setor Bandung
+              </span>
             </Link>
 
             <div className="flex items-center gap-2">
               {user ? (
-                <Button asChild size="sm">
+                <Button asChild size="sm" className="rounded-full px-4">
                   <Link to="/dashboard">Buka Dashboard</Link>
                 </Button>
               ) : (
                 <>
-                  <Button asChild variant="outline" size="sm">
+                  <Button asChild variant="outline" size="sm" className="rounded-full px-4">
                     <Link to="/login">Masuk</Link>
                   </Button>
-                  <Button asChild size="sm">
+                  <Button asChild size="sm" className="rounded-full px-4">
                     <Link to="/register">Daftar Warga</Link>
                   </Button>
                 </>
@@ -226,7 +226,7 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
         )}
       >
         {/* Filter Bar */}
-        <div className="rounded-2xl border border-border bg-card p-3.5">
+        <div className="rounded-[24px] border border-border/80 bg-card p-4 shadow-sm">
           <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
             <div className="relative flex-1">
               <Search
@@ -342,13 +342,13 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
         </div>
 
         {/* Mobile View Toggle */}
-        <div className="flex rounded-xl border border-border bg-card p-1 lg:hidden">
+        <div className="flex rounded-full border border-border bg-card p-1 shadow-sm lg:hidden">
           <button
             type="button"
             onClick={() => setMobileView('map')}
             className={cn(
-              'flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-colors',
-              mobileView === 'map' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
+              'flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full text-sm font-medium transition-colors',
+              mobileView === 'map' ? 'bg-[#14171F] text-white' : 'text-muted-foreground'
             )}
           >
             <MapIcon className="h-4 w-4" aria-hidden="true" />
@@ -358,8 +358,8 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
             type="button"
             onClick={() => setMobileView('list')}
             className={cn(
-              'flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-colors',
-              mobileView === 'list' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
+              'flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full text-sm font-medium transition-colors',
+              mobileView === 'list' ? 'bg-[#14171F] text-white' : 'text-muted-foreground'
             )}
           >
             <List className="h-4 w-4" aria-hidden="true" />
@@ -430,7 +430,7 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
           {/* Right Panel: Interactive Leaflet Map + Slide-Over Detail Drawer */}
           <div
             className={cn(
-              'relative overflow-hidden rounded-2xl border border-border bg-card lg:col-span-8',
+              'relative overflow-hidden rounded-[28px] border border-border/80 bg-card shadow-sm lg:col-span-8',
               mobileView === 'list' ? 'hidden lg:block' : 'block h-[520px] lg:h-full'
             )}
           >
