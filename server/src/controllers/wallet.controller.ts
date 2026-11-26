@@ -1,6 +1,11 @@
 import { NextFunction, Request, Response } from 'express';
 import { LedgerType } from '@prisma/client';
-import { getWalletSummary, listWalletLedger } from '../services/wallet.service';
+import {
+  claimMonthlyChallenge,
+  getWalletAchievements,
+  getWalletSummary,
+  listWalletLedger,
+} from '../services/wallet.service';
 import { sendSuccess } from '../utils/apiResponse';
 
 export async function getMyWalletSummary(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -30,6 +35,39 @@ export async function getMyWalletLedger(req: Request, res: Response, next: NextF
       message: 'Riwayat mutasi PointLedger berhasil dimuat',
       data: result.items,
       meta: result.meta,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getMyWalletAchievements(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const data = await getWalletAchievements(req.user!.id);
+    sendSuccess(res, {
+      message: 'Data lencana dan tantangan bulanan berhasil dimuat',
+      data,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function postClaimMonthlyChallenge(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const data = await claimMonthlyChallenge(req.user!.id);
+    sendSuccess(res, {
+      statusCode: 201,
+      message: 'Selamat! Bonus +150 PTS Tantangan Bulanan telah masuk ke Eco-Wallet Anda',
+      data,
     });
   } catch (err) {
     next(err);
