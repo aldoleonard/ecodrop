@@ -53,33 +53,33 @@ export function UserDashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Editorial Hero Greeting + Borderless Inline KPI Strip (Threadly style) */}
-      <div className="flex flex-col justify-between gap-6 pt-2 lg:flex-row lg:items-end">
+      {/* Editorial Hero Greeting + Borderless Inline KPI Strip */}
+      <div className="flex flex-col justify-between gap-5 pt-1 lg:flex-row lg:items-end">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
             Ruang Warga • Kota Bandung
           </p>
-          <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-4xl">
             Selamat datang, {user?.fullName}
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+        <div className="grid grid-cols-3 gap-4 sm:flex sm:flex-wrap sm:items-center sm:gap-x-8">
           <div>
             <p className="text-xs text-muted-foreground">Total Limbah</p>
-            <p className="tabular-data mt-0.5 text-2xl font-bold text-foreground">
+            <p className="tabular-data mt-0.5 font-display text-xl font-bold text-foreground sm:text-2xl">
               {formatKg(summary?.totalWeightKg ?? 0, 1)}
             </p>
           </div>
           <div>
             <p className="text-xs text-muted-foreground">CO₂e Dicegah</p>
-            <p className="tabular-data mt-0.5 text-2xl font-bold text-[#0B7285]">
+            <p className="tabular-data mt-0.5 font-display text-xl font-bold text-[#0D6E8A] sm:text-2xl">
               {(summary?.totalCo2Kg ?? 0).toFixed(1)} kg
             </p>
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Order Selesai</p>
-            <p className="tabular-data mt-0.5 text-2xl font-bold text-foreground">
+            <p className="tabular-data mt-0.5 font-display text-xl font-bold text-foreground sm:text-2xl">
               {summary?.completedOrdersCount ?? 0}
             </p>
           </div>
@@ -88,31 +88,30 @@ export function UserDashboardPage() {
 
       {loading && !summary ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12" aria-busy="true">
-          <Skeleton className="h-56 rounded-[24px] lg:col-span-5" />
-          <Skeleton className="h-56 rounded-[24px] lg:col-span-7" />
-          <Skeleton className="h-64 rounded-[24px] lg:col-span-8" />
-          <Skeleton className="h-64 rounded-[24px] lg:col-span-4" />
+          <Skeleton className="h-56 rounded-[28px] lg:col-span-5" />
+          <Skeleton className="h-56 rounded-[28px] lg:col-span-7" />
+          <Skeleton className="h-64 rounded-[28px] lg:col-span-12" />
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          {/* Dark Obsidian Anchor Bento: Eco-Wallet Balance */}
-          <div className="flex flex-col justify-between rounded-[28px] bg-[#14171F] p-6 text-white lg:col-span-5">
+          {/* Single Dark Anchor Bento: Eco-Wallet Balance */}
+          <div className="flex flex-col justify-between rounded-[28px] bg-secondary p-6 text-white lg:col-span-5">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-xs font-medium text-slate-400">Saldo Eco-Points Aktif</p>
-                <p className="tabular-data mt-2 text-4xl font-bold tracking-tight text-white">
+                <p className="text-xs font-medium text-white/60">Saldo Eco-Points Aktif</p>
+                <p className="tabular-data mt-2 font-display text-4xl font-bold tracking-tight text-white">
                   {formatPoints(user?.pointsBalance ?? summary?.pointsBalance ?? 0)}
                 </p>
               </div>
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 text-[#A78BFA]">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white">
                 <Wallet className="h-5 w-5" aria-hidden="true" />
               </span>
             </div>
 
             <div className="mt-6 space-y-4">
-              <div className="flex items-center justify-between rounded-2xl bg-white/5 px-4 py-3 text-xs">
-                <span className="inline-flex items-center gap-1.5 text-slate-300">
-                  <Lock className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+              <div className="flex items-center justify-between rounded-[20px] bg-white/10 px-4 py-3 text-xs">
+                <span className="inline-flex items-center gap-1.5 text-white/75">
+                  <Lock className="h-3.5 w-3.5 text-white/70" aria-hidden="true" />
                   Poin tertahan (Payout HOLD)
                 </span>
                 <span className="tabular-data font-semibold text-white">
@@ -121,11 +120,7 @@ export function UserDashboardPage() {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <Button
-                  asChild
-                  variant="accent"
-                  className="rounded-full px-5"
-                >
+                <Button asChild variant="primary">
                   <Link to="/rewards">
                     <Gift className="h-4 w-4" aria-hidden="true" />
                     <span>Tukar Reward</span>
@@ -134,7 +129,7 @@ export function UserDashboardPage() {
                 <Button
                   asChild
                   variant="ghost"
-                  className="rounded-full border border-white/15 bg-white/5 px-5 text-white hover:bg-white/15 hover:text-white"
+                  className="border border-white/15 bg-white/5 text-white hover:bg-white/15 hover:text-white"
                 >
                   <Link to="/wallet">Buka Eco-Wallet</Link>
                 </Button>
@@ -144,7 +139,7 @@ export function UserDashboardPage() {
 
           {/* Right Bento: Active Order + Quick Actions */}
           <div className="grid grid-cols-1 gap-4 lg:col-span-7">
-            <Card className="rounded-[28px]">
+            <Card>
               <CardHeader className="flex flex-row items-start justify-between gap-2">
                 <div>
                   <CardTitle>Pesanan Aktif Saat Ini</CardTitle>
@@ -152,7 +147,7 @@ export function UserDashboardPage() {
                     Timeline diperbarui otomatis lewat Server-Sent Events tanpa reload.
                   </CardDescription>
                 </div>
-                <Button asChild size="sm" variant="primary" className="rounded-full">
+                <Button asChild size="sm" variant="default">
                   <Link to="/orders/new">
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Setor Limbah</span>
@@ -161,10 +156,10 @@ export function UserDashboardPage() {
               </CardHeader>
               <CardContent>
                 {activeOrder ? (
-                  <div className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-muted/60 p-4 sm:flex-row sm:items-center">
+                  <div className="flex flex-col justify-between gap-4 rounded-[20px] border border-border bg-muted/60 p-4 sm:flex-row sm:items-center">
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="tabular-data rounded-lg bg-card px-2.5 py-1 text-xs font-bold text-foreground">
+                        <span className="tabular-data rounded-full bg-card px-3 py-1 text-xs font-bold text-foreground">
                           {activeOrder.bookingCode}
                         </span>
                         <OrderStatusBadge status={activeOrder.status} />
@@ -180,7 +175,7 @@ export function UserDashboardPage() {
                         {formatKg(activeOrder.totalEstimatedWeightKg, 1)}
                       </p>
                     </div>
-                    <Button asChild size="sm" variant="outline" className="shrink-0 rounded-full">
+                    <Button asChild size="sm" variant="outline" className="shrink-0">
                       <Link to={`/orders/${activeOrder.id}`}>
                         <span>Detail</span>
                         <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -188,11 +183,11 @@ export function UserDashboardPage() {
                     </Button>
                   </div>
                 ) : (
-                  <div className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-dashed border-border p-4 sm:flex-row sm:items-center">
+                  <div className="flex flex-col items-start justify-between gap-3 rounded-[20px] border border-dashed border-border p-4 sm:flex-row sm:items-center">
                     <p className="text-sm text-muted-foreground">
                       Belum ada pesanan aktif. Jadwalkan penjemputan atau setor mandiri ke drop-point terdekat.
                     </p>
-                    <Button asChild size="sm" variant="outline" className="shrink-0 rounded-full">
+                    <Button asChild size="sm" variant="outline" className="shrink-0">
                       <Link to="/explore">Lihat Peta</Link>
                     </Button>
                   </div>
@@ -200,18 +195,18 @@ export function UserDashboardPage() {
               </CardContent>
             </Card>
 
-            {/* Two compact Bento shortcut tiles */}
+            {/* Two compact Bento shortcut tiles (Unified Cobalt Indigo accent) */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Link
                 to="/explore"
-                className="group flex items-center justify-between rounded-[24px] border border-border bg-card p-5 transition-colors hover:border-foreground/30"
+                className="group flex items-center justify-between rounded-[24px] border border-border bg-card p-5 transition-colors hover:border-foreground/25"
               >
                 <div className="flex items-center gap-3.5">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-primary">
                     <Compass className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div>
-                    <p className="font-display text-sm font-bold text-foreground">Peta Drop-Point</p>
+                    <p className="font-display text-sm font-semibold text-foreground">Peta Drop-Point</p>
                     <p className="text-xs text-muted-foreground">Urutkan terdekat di Bandung</p>
                   </div>
                 </div>
@@ -223,14 +218,14 @@ export function UserDashboardPage() {
 
               <Link
                 to="/wallet/payout"
-                className="group flex items-center justify-between rounded-[24px] border border-border bg-card p-5 transition-colors hover:border-foreground/30"
+                className="group flex items-center justify-between rounded-[24px] border border-border bg-card p-5 transition-colors hover:border-foreground/25"
               >
                 <div className="flex items-center gap-3.5">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-muted text-foreground">
                     <Truck className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div>
-                    <p className="font-display text-sm font-bold text-foreground">Tarik Poin Simulasi</p>
+                    <p className="font-display text-sm font-semibold text-foreground">Tarik Poin Simulasi</p>
                     <p className="text-xs text-muted-foreground">Cairkan ke Bank / E-Wallet</p>
                   </div>
                 </div>
