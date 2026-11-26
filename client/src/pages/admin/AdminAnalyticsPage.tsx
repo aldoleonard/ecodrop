@@ -15,7 +15,7 @@ import { CapacityProgressBar } from '@/components/shared/CapacityProgressBar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
 import { SelectDropdown } from '@/components/ui/select-dropdown';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -386,24 +386,24 @@ export function AdminAnalyticsPage() {
                 <Label htmlFor="csv-start" className="text-xs">
                   Dari Tanggal
                 </Label>
-                <Input
+                <DatePicker
                   id="csv-start"
-                  type="date"
-                  className="tabular-data"
                   value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
+                  onChange={setStartDate}
+                  placeholder="Semua tanggal"
+                  clearable
                 />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="csv-end" className="text-xs">
                   Sampai Tanggal
                 </Label>
-                <Input
+                <DatePicker
                   id="csv-end"
-                  type="date"
-                  className="tabular-data"
                   value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
+                  onChange={setEndDate}
+                  placeholder="Semua tanggal"
+                  clearable
                 />
               </div>
             </div>

@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import { CoordinatePickerMap } from '@/components/shared/CoordinatePickerMap';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SelectDropdown } from '@/components/ui/select-dropdown';
@@ -379,12 +380,11 @@ export function CreateOrderPage() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="order-date">Tanggal</Label>
-                  <Input
+                  <DatePicker
                     id="order-date"
-                    type="date"
                     value={scheduledDate}
-                    onChange={(e) => setScheduledDate(e.target.value)}
-                    className="tabular-data"
+                    onChange={setScheduledDate}
+                    minDate={new Date().toISOString().slice(0, 10)}
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -431,7 +431,7 @@ export function CreateOrderPage() {
               {items.map((row, idx) => (
                 <div
                   key={idx}
-                  className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-muted/40 p-3 sm:grid-cols-12 sm:items-end"
+                  className="ios-subcard grid grid-cols-1 gap-3 border border-border bg-muted/45 p-4 sm:grid-cols-12 sm:items-end"
                 >
                   <div className="space-y-1 sm:col-span-7">
                     <Label htmlFor={`item-cat-${idx}`} className="text-xs">
@@ -497,66 +497,72 @@ export function CreateOrderPage() {
           </Card>
         </div>
 
-        {/* Sticky Deep Charcoal Instant Estimator Anchor Card */}
+        {/* Sticky Light Sidecart Summary (Pure White, Apple Checkout style) */}
         <div className="lg:sticky lg:top-20 lg:col-span-4">
-          <div className="ios-card relative overflow-hidden border border-[#27272A] bg-primary p-6 text-white selection:bg-white selection:text-foreground">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 420 300"
-              fill="none"
-              className="pointer-events-none absolute inset-0 h-full w-full"
-              preserveAspectRatio="xMaxYMax slice"
-            >
-              <circle cx="380" cy="280" r="105" stroke="#27272A" strokeWidth="1" />
-              <circle cx="380" cy="280" r="170" stroke="#232327" strokeWidth="1" />
-              <circle cx="380" cy="280" r="240" stroke="#1F1F23" strokeWidth="1" />
-            </svg>
+          <Card>
+            <CardHeader className="flex flex-row items-start justify-between gap-2 pb-4">
+              <div>
+                <CardTitle>Ringkasan Pesanan</CardTitle>
+                <CardDescription>
+                  {mode === 'PICKUP' ? 'Layanan Jemput Rumah' : 'Layanan Setor Mandiri'}
+                </CardDescription>
+              </div>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-[#67676F]">
+                <Calculator className="h-[18px] w-[18px]" aria-hidden="true" />
+              </span>
+            </CardHeader>
 
-            <div className="relative z-10 space-y-5">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-xs font-medium text-[#A1A1AA]">Estimasi Eco-Points</p>
-                  <p className="tabular-data mt-1.5 font-display text-4xl font-bold leading-none tracking-tight text-white">
+            <CardContent className="space-y-4">
+              {/* Itemized Sidecart Breakdown */}
+              <div className="space-y-2 border-t border-border/80 pt-3.5 text-xs">
+                {items.map((row, idx) => {
+                  const cat = categories.find((c) => c.id === row.wasteCategoryId);
+                  const kg = Number(row.estimatedWeightKg) || 0;
+                  const pts = cat ? Math.round(kg * cat.pointsPerKg) : 0;
+                  return (
+                    <div key={idx} className="flex items-center justify-between gap-2">
+                      <span className="truncate text-muted-foreground">
+                        {cat ? cat.name : 'Kategori belum dipilih'}{' '}
+                        {kg > 0 && <span className="tabular-data">({formatKg(kg, 1)})</span>}
+                      </span>
+                      <span className="tabular-data shrink-0 font-semibold text-foreground">
+                        {cat && kg > 0 ? `+${formatPoints(pts)}` : '—'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Total Highlight Box */}
+              <div className="ios-subcard space-y-3 bg-muted/65 p-4">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-xs font-medium text-muted-foreground">Estimasi Eco-Points</span>
+                  <span className="tabular-data font-display text-2xl font-bold text-foreground">
                     {formatPoints(estimate.totalPts)}
-                  </p>
+                  </span>
                 </div>
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#2E2E33] bg-[#222226] text-[#E4E4E7]">
-                  <Calculator className="h-[18px] w-[18px]" aria-hidden="true" />
-                </span>
-              </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="ios-subcard border border-[#27272A] bg-[#202024] px-4 py-3">
-                  <p className="text-[11px] text-[#A1A1AA]">Estimasi berat</p>
-                  <p className="tabular-data mt-1 font-display text-base font-bold text-white">
-                    {formatKg(estimate.totalKg, 1)}
-                  </p>
-                </div>
-                <div className="ios-subcard border border-[#27272A] bg-[#202024] px-4 py-3">
-                  <p className="text-[11px] text-[#A1A1AA]">Estimasi CO₂e</p>
-                  <p className="tabular-data mt-1 font-display text-base font-bold text-white">
-                    {estimate.totalCo2.toFixed(1)} kg
-                  </p>
+                <div className="grid grid-cols-2 gap-2 border-t border-border/80 pt-3 text-xs">
+                  <div>
+                    <p className="text-muted-foreground">Total berat</p>
+                    <p className="tabular-data mt-0.5 font-semibold text-foreground">
+                      {formatKg(estimate.totalKg, 1)}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-muted-foreground">CO₂e dicegah</p>
+                    <p className="tabular-data mt-0.5 font-semibold text-[#155E63]">
+                      {estimate.totalCo2.toFixed(1)} kg
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between rounded-full border border-[#27272A] bg-[#202024] px-4 py-2.5 text-xs">
-                <span className="text-[#A1A1AA]">Mode layanan</span>
-                <span className="font-semibold text-white">
-                  {mode === 'PICKUP' ? 'Jemput Rumah' : 'Setor Mandiri'}
-                </span>
-              </div>
-
-              <p className="text-[11px] leading-relaxed text-[#A1A1AA]">
+              <p className="text-[11px] leading-relaxed text-muted-foreground">
                 Tarif poin di-snapshot saat pesanan dibuat. Poin final dihitung dari hasil timbangan aktual kurir.
               </p>
 
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full bg-white text-foreground hover:bg-white/90"
-                disabled={submitting || loadingMaster}
-              >
+              <Button type="submit" size="lg" className="w-full" disabled={submitting || loadingMaster}>
                 {submitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -566,8 +572,8 @@ export function CreateOrderPage() {
                   <span>{mode === 'PICKUP' ? 'Pesan Penjemputan' : 'Buat Booking & QR Code'}</span>
                 )}
               </Button>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         </div>
       </form>
     </div>

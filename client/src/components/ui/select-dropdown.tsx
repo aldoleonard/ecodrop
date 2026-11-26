@@ -41,13 +41,15 @@ export function SelectDropdown({
   const listboxId = useId();
 
   const selectedOption = options.find((opt) => opt.value === value);
+  const hasDescriptions = options.some((opt) => Boolean(opt.description));
 
   function computeDirection() {
     const rect = rootRef.current?.getBoundingClientRect();
     if (!rect) return;
+    const menuHeight = hasDescriptions ? 200 : 164;
     const spaceBelow = window.innerHeight - rect.bottom;
     const spaceAbove = rect.top;
-    setOpenUpward(spaceBelow < 270 && spaceAbove > spaceBelow);
+    setOpenUpward(spaceBelow < menuHeight && spaceAbove > spaceBelow);
   }
 
   useEffect(() => {
@@ -151,7 +153,9 @@ export function SelectDropdown({
           id={listboxId}
           role="listbox"
           className={cn(
-            'animate-popover-in absolute z-[700] max-h-64 min-w-[200px] w-full overflow-y-auto rounded-[20px] border border-border bg-card p-1.5 shadow-[0_14px_36px_rgba(24,24,27,0.12)]',
+            'animate-popover-in absolute z-[700] min-w-[200px] w-full space-y-0.5 overflow-y-auto rounded-[20px] border border-border bg-card p-1.5 shadow-[0_14px_36px_rgba(24,24,27,0.12)]',
+            // Exact 3 full items visible without slicing the 4th item in half
+            hasDescriptions ? 'max-h-[184px]' : 'max-h-[148px]',
             openUpward ? 'bottom-full mb-2' : 'top-full mt-2',
             menuAlign === 'right' ? 'right-0' : 'left-0'
           )}
@@ -174,7 +178,8 @@ export function SelectDropdown({
                     setOpen(false);
                   }}
                   className={cn(
-                    'flex min-h-[40px] w-full items-center justify-between gap-2 rounded-2xl px-3.5 py-2 text-left text-sm transition-colors',
+                    'flex w-full items-center justify-between gap-2 rounded-[14px] px-3.5 text-left text-sm transition-colors',
+                    hasDescriptions ? 'h-[56px]' : 'h-[44px]',
                     isSelected
                       ? 'bg-secondary font-medium text-secondary-foreground'
                       : isHighlighted
