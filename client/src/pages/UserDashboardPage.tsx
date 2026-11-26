@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowUpRight,
+  Award,
   Banknote,
   Compass,
   Gift,
@@ -15,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
+import { getCitizenEcoTier } from '@/lib/gamification';
 import { cn, formatKg, formatKm, formatPoints } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
 import { useRealtimeStore } from '@/stores/realtime.store';
@@ -63,6 +65,11 @@ export function UserDashboardPage() {
     (o) => o.status === 'PENDING' || o.status === 'ASSIGNED' || o.status === 'ON_THE_WAY'
   );
 
+  const ecoTier = useMemo(
+    () => getCitizenEcoTier(summary?.totalWeightKg ?? 0),
+    [summary?.totalWeightKg]
+  );
+
   return (
     <div className="space-y-6">
       {/* Editorial Greeting + Inline Metrics */}
@@ -95,6 +102,47 @@ export function UserDashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Compact Eco-Tier Progress Bar (Citizen Gamification) */}
+      {(!loading || summary) && (
+        <div className="ios-card flex flex-col gap-4 border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
+              <Award className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-display text-sm font-bold text-foreground">
+                  Eco-Tier: {ecoTier.name}
+                </p>
+                <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground">
+                  Level {ecoTier.level}/{ecoTier.totalLevels}
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {ecoTier.nextTierName
+                  ? `${formatKg(ecoTier.remainingKg, 1)} lagi untuk naik ke tier ${ecoTier.nextTierName}`
+                  : 'Tier tertinggi kontributor daur ulang Bandung tercapai'}
+              </p>
+            </div>
+          </div>
+
+          <div className="w-full space-y-1.5 sm:w-64">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-muted-foreground">
+                {ecoTier.nextTierName ? `Menuju ${ecoTier.nextTierName}` : 'Progres tier'}
+              </span>
+              <span className="tabular-data font-bold text-[#155E63]">{ecoTier.progressPercent}%</span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full rounded-full bg-[#155E63] transition-all duration-300"
+                style={{ width: `${ecoTier.progressPercent}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {loading && !summary ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12" aria-busy="true">
