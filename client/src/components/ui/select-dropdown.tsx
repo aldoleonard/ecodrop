@@ -117,9 +117,9 @@ export function SelectDropdown({
         onClick={toggleOpen}
         onKeyDown={handleKeyDown}
         className={cn(
-          'flex w-full items-center justify-between gap-2.5 border border-border bg-card text-left text-sm text-foreground transition-[border-color,background-color,box-shadow] duration-150 hover:border-foreground/25 focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50',
+          'flex w-full items-center justify-between gap-2.5 border bg-card text-left text-sm text-foreground transition-colors duration-150 focus-visible:border-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50',
           shape === 'pill' ? 'h-10 rounded-full px-4' : 'h-11 rounded-2xl px-4',
-          open && 'border-primary ring-2 ring-ring/20'
+          open ? 'border-[1.5px] border-primary' : 'border-border hover:border-foreground/30'
         )}
       >
         <span className={cn('truncate', !selectedOption && 'text-muted-foreground')}>
@@ -139,7 +139,7 @@ export function SelectDropdown({
           id={listboxId}
           role="listbox"
           className={cn(
-            'animate-popover-in absolute z-50 mt-2 max-h-64 min-w-[200px] w-full overflow-y-auto rounded-[22px] border border-border bg-card p-1.5 shadow-[0_14px_36px_rgba(17,19,24,0.12)]',
+            'animate-popover-in absolute z-[700] mt-2 max-h-64 min-w-[200px] w-full overflow-y-auto rounded-[20px] border border-border bg-card p-1.5 shadow-[0_14px_36px_rgba(24,24,27,0.12)]',
             menuAlign === 'right' ? 'right-0' : 'left-0'
           )}
         >

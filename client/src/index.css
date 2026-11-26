@@ -101,15 +101,13 @@
   @apply font-mono tabular-nums;
 }
 
-/* Smooth iOS continuous squircle corners (gentler 20px outer / 14px inner concentric) */
+/* Smooth iOS card radii (concentric 24px outer / 16px inner) */
 .ios-card {
-  border-radius: 20px;
-  corner-shape: squircle;
+  border-radius: 24px;
 }
 
 .ios-subcard {
-  border-radius: 14px;
-  corner-shape: squircle;
+  border-radius: 16px;
 }
 
 @keyframes popover-in {

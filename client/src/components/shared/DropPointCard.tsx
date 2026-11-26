@@ -19,10 +19,10 @@ export function DropPointCard({ dropPoint, selected = false, onSelect }: DropPoi
       type="button"
       onClick={() => onSelect(dropPoint)}
       className={cn(
-        'ios-card w-full border bg-card p-4 text-left transition-[border-color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'ios-card w-full bg-card p-4 text-left transition-colors duration-150 focus-visible:border-primary focus-visible:outline-none',
         selected
-          ? 'border-primary bg-card ring-1 ring-primary'
-          : 'border-border hover:border-foreground/25 hover:bg-card'
+          ? 'border-[1.5px] border-primary'
+          : 'border border-border hover:border-foreground/30'
       )}
     >
       <div className="flex items-start justify-between gap-2.5">

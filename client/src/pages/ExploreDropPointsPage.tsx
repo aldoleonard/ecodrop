@@ -228,23 +228,33 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
           !embeddedInShell && 'mx-auto w-full max-w-[1360px] px-4 py-3 lg:px-8 lg:py-4'
         )}
       >
-        {/* Compact Filter Toolbar */}
-        <div className="ios-card shrink-0 border border-border bg-card p-3">
+        {/* Compact Filter Toolbar (z-[600] keeps custom dropdowns above Leaflet z-[400]) */}
+        <div className="ios-card relative z-[600] shrink-0 border border-border bg-card p-3">
           <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-            {/* Search Pill */}
+            {/* Search Pill with Custom Clear Button & Solid Focus Border */}
             <div className="relative flex-1">
               <Search
                 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
               />
               <input
-                type="search"
+                type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari nama drop-point atau jalan di Bandung..."
                 aria-label="Cari drop-point"
-                className="flex h-10 w-full rounded-full border border-border bg-background/70 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground transition-[border-color,background-color] focus-visible:border-primary focus-visible:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
+                className="flex h-10 w-full rounded-full border border-border bg-background/70 pl-10 pr-10 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus-visible:border-[1.5px] focus-visible:border-primary focus-visible:bg-card focus-visible:outline-none"
               />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label="Hapus kata pencarian"
+                  className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
             </div>
 
             {/* Filter Controls */}
@@ -301,6 +311,18 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
                 <Crosshair className="h-4 w-4" aria-hidden="true" />
                 <span className="truncate">{locating ? 'Mencari...' : 'Lokasi Saya'}</span>
               </Button>
+
+              {hasActiveFilters && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={handleResetFilters}
+                  className="col-span-2 h-10 justify-center px-3.5 text-xs sm:col-span-4 lg:col-span-1"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Reset</span>
+                </Button>
+              )}
             </div>
           </div>
         </div>
@@ -346,33 +368,22 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
                 titik aktif{userPin ? ' · Urutan terdekat' : ''}
               </span>
 
-              <div className="flex items-center gap-3">
-                {userPin && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setUserPin(null);
-                      setRadiusKm('');
-                    }}
-                    className="font-medium text-accent-ink hover:text-foreground hover:underline"
-                  >
-                    Hapus Pin
-                  </button>
-                )}
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    onClick={handleResetFilters}
-                    className="inline-flex items-center gap-1 font-medium text-destructive hover:underline"
-                  >
-                    <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                    Reset
-                  </button>
-                )}
-              </div>
+              {userPin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUserPin(null);
+                    setRadiusKm('');
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+                >
+                  <span>Hapus Pin</span>
+                  <X className="h-3 w-3" aria-hidden="true" />
+                </button>
+              )}
             </div>
 
-            <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1">
+            <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-0.5 pr-1.5">
               {loading ? (
                 <div className="space-y-2.5" aria-busy="true">
                   <span className="sr-only">Memuat daftar drop-point...</span>
@@ -457,18 +468,29 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
               ))}
             </MapContainer>
 
-            {/* Quiet Top-Left Pin Hint (when no drawer open) */}
+            {/* Interactive Top-Left Pin Chip (with direct close button to clear pin) */}
             {!selected && (
-              <div className="pointer-events-none absolute left-14 top-3 z-[400] hidden items-center gap-2 rounded-full border border-border bg-card/95 px-3.5 py-1.5 text-[11px] font-medium text-foreground shadow-sm backdrop-blur-sm sm:inline-flex">
+              <div className="absolute left-14 top-3 z-[400] hidden items-center gap-2 rounded-full border border-border bg-card/95 py-1.5 pl-3.5 pr-2 text-[11px] font-medium text-foreground shadow-sm backdrop-blur-sm sm:inline-flex">
                 {userPin ? (
                   <>
                     <span className="text-muted-foreground">Pin aktif:</span>
                     <span className="code-mono font-semibold">
                       {userPin.lat.toFixed(4)}, {userPin.lng.toFixed(4)}
                     </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUserPin(null);
+                        setRadiusKm('');
+                      }}
+                      aria-label="Hapus pin lokasi"
+                      className="flex h-5 w-5 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+                    >
+                      <X className="h-3 w-3" aria-hidden="true" />
+                    </button>
                   </>
                 ) : (
-                  <span className="text-muted-foreground">
+                  <span className="pr-1.5 text-muted-foreground">
                     Klik titik mana saja di peta untuk menghitung jarak terdekat
                   </span>
                 )}
