@@ -219,9 +219,9 @@ export function CreateOrderPage() {
               <QRCodeSVG value={createdOrder.bookingCode} size={184} fgColor="#18181B" />
             </div>
 
-            <div className="flex items-center gap-2.5 rounded-full border border-border bg-muted/70 px-5 py-2">
+            <div className="flex items-center gap-2.5 rounded-full bg-muted px-4 py-2">
               <span className="text-xs text-muted-foreground">Kode booking</span>
-              <span className="code-mono text-lg font-bold tracking-wider text-foreground">
+              <span className="code-mono text-sm font-bold tracking-wider text-foreground">
                 {createdOrder.bookingCode}
               </span>
             </div>

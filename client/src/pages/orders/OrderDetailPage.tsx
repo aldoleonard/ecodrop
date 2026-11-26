@@ -240,102 +240,126 @@ export function OrderDetailPage() {
         </CardContent>
       </Card>
 
-      {/* Asymmetric Bento (8 + 4 cols, items-start + sticky right card so many items never stretch the QR/Incentive card) */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
-        {/* Left (8 cols): Items & Verification Details */}
-        <Card className="lg:col-span-8">
+      {/* Full-Width Waste & Weighing Breakdown (grows cleanly for 1..N categories) */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Rincian Limbah &amp; Timbangan</CardTitle>
+          <CardDescription>
+            Perbandingan berat estimasi terhadap hasil timbangan aktual dengan tarif snapshot.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="ios-subcard overflow-x-auto border border-border">
+            <table className="w-full min-w-[500px] text-left text-sm">
+              <thead className="border-b border-border bg-muted/60 text-xs font-medium text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3">Kategori</th>
+                  <th className="px-4 py-3 text-right">Estimasi</th>
+                  <th className="px-4 py-3 text-right">Aktual</th>
+                  <th className="px-4 py-3 text-right">Tarif</th>
+                  <th className="px-4 py-3 text-right">Poin Final</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/70">
+                {order.items.map((item) => (
+                  <tr key={item.id} className="transition-colors hover:bg-muted/35">
+                    <td className="px-4 py-3 font-semibold text-foreground">{item.wasteCategory.name}</td>
+                    <td className="tabular-data px-4 py-3 text-right text-muted-foreground">
+                      {formatKg(item.estimatedWeightKg, 1)}
+                    </td>
+                    <td className="tabular-data px-4 py-3 text-right font-semibold text-foreground">
+                      {item.actualWeightKg !== null ? formatKg(item.actualWeightKg, 1) : '-'}
+                    </td>
+                    <td className="tabular-data px-4 py-3 text-right text-xs text-muted-foreground">
+                      {item.pointsPerKgSnapshot} PTS/kg
+                    </td>
+                    <td className="tabular-data px-4 py-3 text-right font-bold text-[#155E63]">
+                      {item.pointsAwarded !== null ? `+${formatPoints(item.pointsAwarded)}` : '-'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {order.proofImageUrl && (
+            <div className="space-y-2 pt-1">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                <Camera className="h-3.5 w-3.5 shrink-0 text-[#67676F]" aria-hidden="true" />
+                <span>Foto bukti timbangan</span>
+              </p>
+              <img
+                src={`${API_ORIGIN}${order.proofImageUrl}`}
+                alt={`Bukti timbangan ${order.bookingCode}`}
+                className="ios-subcard max-h-72 border border-border object-cover"
+              />
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Balanced 2-Column Fixed-Height Row: Logistics Details (7) + QR Pass / Incentive (5) */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <Card className="flex h-full flex-col justify-between lg:col-span-7">
           <CardHeader>
-            <CardTitle>Rincian Limbah &amp; Timbangan</CardTitle>
+            <CardTitle>
+              {isPickup ? 'Detail Penjemputan & Petugas' : 'Detail Setor Mandiri & Petugas'}
+            </CardTitle>
             <CardDescription>
-              Perbandingan berat estimasi terhadap hasil timbangan aktual dengan tarif snapshot.
+              Informasi lokasi, jadwal layanan, petugas verifikasi, dan ringkasan poin pesanan.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="ios-subcard overflow-x-auto border border-border">
-              <table className="w-full min-w-[500px] text-left text-sm">
-                <thead className="border-b border-border bg-muted/60 text-xs font-medium text-muted-foreground">
-                  <tr>
-                    <th className="px-4 py-3">Kategori</th>
-                    <th className="px-4 py-3 text-right">Estimasi</th>
-                    <th className="px-4 py-3 text-right">Aktual</th>
-                    <th className="px-4 py-3 text-right">Tarif</th>
-                    <th className="px-4 py-3 text-right">Poin Final</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/70">
-                  {order.items.map((item) => (
-                    <tr key={item.id} className="transition-colors hover:bg-muted/35">
-                      <td className="px-4 py-3 font-semibold text-foreground">{item.wasteCategory.name}</td>
-                      <td className="tabular-data px-4 py-3 text-right text-muted-foreground">
-                        {formatKg(item.estimatedWeightKg, 1)}
-                      </td>
-                      <td className="tabular-data px-4 py-3 text-right font-semibold text-foreground">
-                        {item.actualWeightKg !== null ? formatKg(item.actualWeightKg, 1) : '-'}
-                      </td>
-                      <td className="tabular-data px-4 py-3 text-right text-xs text-muted-foreground">
-                        {item.pointsPerKgSnapshot} PTS/kg
-                      </td>
-                      <td className="tabular-data px-4 py-3 text-right font-bold text-[#155E63]">
-                        {item.pointsAwarded !== null ? `+${formatPoints(item.pointsAwarded)}` : '-'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Schedule, Notes & Location Info (fills card cleanly with zero awkward middle gap) */}
-            <div className="space-y-3">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="ios-subcard bg-muted/55 p-4">
-                  <p className="text-xs text-muted-foreground">
-                    {isPickup ? 'Alamat penjemputan' : 'Drop-point tujuan'}
-                  </p>
-                  <p className="mt-1 flex items-start gap-2 text-sm font-semibold text-foreground">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#67676F]" aria-hidden="true" />
-                    <span>{isPickup ? order.pickupAddress : order.dropPoint?.name}</span>
-                  </p>
-                </div>
-                <div className="ios-subcard bg-muted/55 p-4">
-                  <p className="text-xs text-muted-foreground">Kurir / Petugas</p>
-                  <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-foreground">
-                    <Truck className="h-4 w-4 shrink-0 text-[#67676F]" aria-hidden="true" />
-                    <span>{order.collector ? order.collector.fullName : 'Menunggu penugasan'}</span>
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-full bg-muted/55 px-4 py-3 text-xs">
-                <span className="text-muted-foreground">
-                  {order.userNotes ? `Catatan: ${order.userNotes}` : 'Estimasi poin dari tarif snapshot'}
-                </span>
-                <span className="tabular-data font-bold text-foreground">
-                  {order.totalPointsEarned !== null
-                    ? `+${formatPoints(order.totalPointsEarned)} (Final)`
-                    : `~${formatPoints(estimatedPointsTotal)}`}
-                </span>
-              </div>
-            </div>
-
-            {order.proofImageUrl && (
-              <div className="space-y-2 pt-1">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                  <Camera className="h-3.5 w-3.5 shrink-0 text-[#67676F]" aria-hidden="true" />
-                  <span>Foto bukti timbangan</span>
+          <CardContent className="flex flex-1 flex-col justify-between gap-3.5">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="ios-subcard bg-muted/55 p-4">
+                <p className="text-xs text-muted-foreground">
+                  {isPickup ? 'Alamat penjemputan' : 'Drop-point tujuan'}
                 </p>
-                <img
-                  src={`${API_ORIGIN}${order.proofImageUrl}`}
-                  alt={`Bukti timbangan ${order.bookingCode}`}
-                  className="ios-subcard max-h-72 border border-border object-cover"
-                />
+                <p className="mt-1.5 flex items-start gap-2 text-sm font-semibold text-foreground">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#155E63]" aria-hidden="true" />
+                  <span>{isPickup ? order.pickupAddress : order.dropPoint?.name}</span>
+                </p>
               </div>
-            )}
+              <div className="ios-subcard bg-muted/55 p-4">
+                <p className="text-xs text-muted-foreground">Kurir / Petugas</p>
+                <p className="mt-1.5 flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <Truck className="h-4 w-4 shrink-0 text-[#67676F]" aria-hidden="true" />
+                  <span>{order.collector ? order.collector.fullName : 'Menunggu penugasan'}</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="ios-subcard bg-muted/55 p-4">
+              <p className="text-xs text-muted-foreground">Jadwal &amp; catatan layanan</p>
+              <p className="mt-1 text-sm font-medium text-foreground">
+                {new Date(order.scheduledDate).toLocaleDateString('id-ID', {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                })}{' '}
+                · {TIME_SLOT_LABELS[order.timeSlot]}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {order.userNotes ? `Catatan warga: ${order.userNotes}` : 'Tidak ada catatan tambahan dari warga.'}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-full bg-muted/70 px-5 py-3.5 text-xs">
+              <span className="font-medium text-muted-foreground">
+                {order.totalPointsEarned !== null ? 'Total insentif diterima' : 'Estimasi poin dari tarif snapshot'}
+              </span>
+              <span className="tabular-data font-display text-sm font-bold text-[#155E63]">
+                {order.totalPointsEarned !== null
+                  ? `+${formatPoints(order.totalPointsEarned)}`
+                  : `~${formatPoints(estimatedPointsTotal)}`}
+              </span>
+            </div>
           </CardContent>
         </Card>
 
-        {/* Right (4 cols): Sticky compact Deep Charcoal QR Pass / Incentive Card */}
-        <div className="lg:sticky lg:top-20 lg:col-span-4">
-          <div className="ios-card relative overflow-hidden border border-[#27272A] bg-primary p-6 text-white selection:bg-white selection:text-foreground">
+        {/* Right (5 cols): Flush-Aligned Deep Charcoal QR Pass / Incentive Card */}
+        <div className="lg:col-span-5">
+          <div className="ios-card dark-surface relative flex h-full flex-col justify-between overflow-hidden border border-[#27272A] bg-primary p-6 text-white">
             <svg
               aria-hidden="true"
               viewBox="0 0 420 340"
