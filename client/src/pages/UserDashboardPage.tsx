@@ -8,6 +8,8 @@ import {
   Lock,
   MapPin,
   Plus,
+  Trophy,
+  Users,
   Wallet,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -21,7 +23,7 @@ import { cn, formatKg, formatKm, formatPoints } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
 import { useRealtimeStore } from '@/stores/realtime.store';
 import { ApiSuccessResponse } from '@/types/auth';
-import { OrderDto, TIME_SLOT_LABELS } from '@/types/order';
+import { CommunityLeaderboardDto, OrderDto, TIME_SLOT_LABELS } from '@/types/order';
 import { DropPoint } from '@/types/spatial';
 import { WalletSummary } from '@/types/wallet';
 
@@ -34,6 +36,7 @@ export function UserDashboardPage() {
   const [summary, setSummary] = useState<WalletSummary | null>(null);
   const [recentOrders, setRecentOrders] = useState<OrderDto[]>([]);
   const [nearbyPoints, setNearbyPoints] = useState<DropPoint[]>([]);
+  const [leaderboard, setLeaderboard] = useState<CommunityLeaderboardDto | null>(null);
   const [loading, setLoading] = useState(true);
 
   const loadDashboard = useCallback(async () => {
@@ -44,14 +47,16 @@ export function UserDashboardPage() {
         dpParams.lng = String(user.defaultLng);
       }
 
-      const [sumRes, ordRes, dpRes] = await Promise.all([
+      const [sumRes, ordRes, dpRes, lbRes] = await Promise.all([
         api.get<ApiSuccessResponse<WalletSummary>>('/wallet/summary'),
         api.get<ApiSuccessResponse<OrderDto[]>>('/orders/my', { params: { limit: 5 } }),
         api.get<ApiSuccessResponse<DropPoint[]>>('/drop-points', { params: dpParams }),
+        api.get<ApiSuccessResponse<CommunityLeaderboardDto>>('/orders/leaderboard'),
       ]);
       setSummary(sumRes.data.data);
       setRecentOrders(ordRes.data.data);
       setNearbyPoints(dpRes.data.data.slice(0, 3));
+      setLeaderboard(lbRes.data.data);
     } finally {
       setLoading(false);
     }
@@ -561,6 +566,129 @@ export function UserDashboardPage() {
               )}
             </CardContent>
           </Card>
+
+          {/* Community Collective Goal (5 cols) + Bandung Top Contributors Leaderboard (7 cols) */}
+          {leaderboard && (
+            <>
+              <Card className="flex flex-col justify-between lg:col-span-5">
+                <CardHeader className="pb-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <CardTitle>Target Kolektif Bandung</CardTitle>
+                      <CardDescription>
+                        Kontribusi gabungan seluruh warga EcoDrop di Kota Bandung.
+                      </CardDescription>
+                    </div>
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
+                      <Users className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                  </div>
+                </CardHeader>
+                <CardContent className="flex flex-1 flex-col justify-between gap-4">
+                  <div className="ios-subcard space-y-3 bg-muted/55 p-4">
+                    <div className="flex items-end justify-between gap-2">
+                      <div>
+                        <p className="text-xs text-muted-foreground">Terkumpul bersama</p>
+                        <p className="tabular-data mt-0.5 font-display text-2xl font-bold text-foreground">
+                          {formatKg(leaderboard.communityTotalKg, 1)}
+                        </p>
+                      </div>
+                      <p className="tabular-data text-xs font-semibold text-[#155E63]">
+                        Target {formatKg(leaderboard.communityGoalKg, 0)} ({leaderboard.goalProgressPercent}%)
+                      </p>
+                    </div>
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-border/80">
+                      <div
+                        className="h-full rounded-full bg-[#155E63] transition-all duration-300"
+                        style={{ width: `${leaderboard.goalProgressPercent}%` }}
+                      />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Total emisi dicegah bersama:{' '}
+                      <strong className="tabular-data text-foreground">
+                        {leaderboard.communityTotalCo2Kg.toFixed(1)} kg CO₂e
+                      </strong>
+                    </p>
+                  </div>
+
+                  {leaderboard.myRank && (
+                    <div className="flex items-center justify-between rounded-full bg-muted/70 px-4 py-3 text-xs">
+                      <span className="font-medium text-muted-foreground">Posisi Anda saat ini</span>
+                      <span className="tabular-data font-display text-sm font-bold text-[#155E63]">
+                        Peringkat #{leaderboard.myRank.rank} · {formatKg(leaderboard.myRank.totalKg, 1)}
+                      </span>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card className="flex flex-col lg:col-span-7">
+                <CardHeader className="pb-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <CardTitle>Papan Peringkat Warga Bandung</CardTitle>
+                      <CardDescription>
+                        Kontributor teratas berdasarkan total limbah daur ulang terverifikasi.
+                      </CardDescription>
+                    </div>
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">
+                      <Trophy className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                  </div>
+                </CardHeader>
+                <CardContent className="flex-1">
+                  {leaderboard.topCitizens.length === 0 ? (
+                    <p className="py-6 text-center text-xs text-muted-foreground">
+                      Belum ada data setoran selesai di Bandung.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {leaderboard.topCitizens.slice(0, 5).map((entry) => (
+                        <div
+                          key={entry.userId}
+                          className={cn(
+                            'ios-subcard flex items-center justify-between gap-3 px-4 py-3 text-sm',
+                            entry.isCurrentUser
+                              ? 'border border-[#155E63]/30 bg-[#E9F4F4]'
+                              : 'bg-muted/45'
+                          )}
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span
+                              className={cn(
+                                'tabular-data flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+                                entry.rank === 1
+                                  ? 'bg-[#18181B] text-white'
+                                  : entry.rank <= 3
+                                    ? 'bg-[#155E63] text-white'
+                                    : 'bg-card text-muted-foreground'
+                              )}
+                            >
+                              {entry.rank}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold text-foreground">
+                                {entry.fullName}
+                                {entry.isCurrentUser && (
+                                  <span className="ml-1.5 text-xs font-medium text-[#155E63]">(Anda)</span>
+                                )}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {entry.completedOrders} setoran selesai · {entry.totalCo2Kg.toFixed(1)} kg CO₂e
+                              </p>
+                            </div>
+                          </div>
+                          <span className="tabular-data shrink-0 font-display text-sm font-bold text-foreground">
+                            {formatKg(entry.totalKg, 1)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </>
+          )}
         </div>
       )}
     </div>
