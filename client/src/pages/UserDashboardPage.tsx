@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowUpRight,
   Award,
   Banknote,
+  Check,
   Compass,
   Gift,
+  Info,
   Lock,
   MapPin,
   Plus,
   Trophy,
   Users,
   Wallet,
+  X,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
@@ -18,7 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
-import { getCitizenEcoTier } from '@/lib/gamification';
+import { CITIZEN_TIERS, getCitizenEcoTier } from '@/lib/gamification';
 import { cn, formatKg, formatKm, formatPoints } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
 import { useRealtimeStore } from '@/stores/realtime.store';
@@ -37,6 +41,7 @@ export function UserDashboardPage() {
   const [recentOrders, setRecentOrders] = useState<OrderDto[]>([]);
   const [nearbyPoints, setNearbyPoints] = useState<DropPoint[]>([]);
   const [leaderboard, setLeaderboard] = useState<CommunityLeaderboardDto | null>(null);
+  const [tierModalOpen, setTierModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const loadDashboard = useCallback(async () => {
@@ -65,6 +70,20 @@ export function UserDashboardPage() {
   useEffect(() => {
     void loadDashboard();
   }, [loadDashboard, lastOrderEventAt, lastWalletEventAt]);
+
+  useEffect(() => {
+    if (!tierModalOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTierModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [tierModalOpen]);
 
   const activeOrder = recentOrders.find(
     (o) => o.status === 'PENDING' || o.status === 'ASSIGNED' || o.status === 'ON_THE_WAY'
@@ -132,19 +151,32 @@ export function UserDashboardPage() {
             </div>
           </div>
 
-          <div className="w-full space-y-1.5 sm:w-64">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-muted-foreground">
-                {ecoTier.nextTierName ? `Menuju ${ecoTier.nextTierName}` : 'Progres tier'}
-              </span>
-              <span className="tabular-data font-bold text-[#155E63]">{ecoTier.progressPercent}%</span>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+            <div className="w-full space-y-1.5 sm:w-56">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-muted-foreground">
+                  {ecoTier.nextTierName ? `Menuju ${ecoTier.nextTierName}` : 'Progres tier'}
+                </span>
+                <span className="tabular-data font-bold text-[#155E63]">{ecoTier.progressPercent}%</span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-[#155E63] transition-all duration-300"
+                  style={{ width: `${ecoTier.progressPercent}%` }}
+                />
+              </div>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-[#155E63] transition-all duration-300"
-                style={{ width: `${ecoTier.progressPercent}%` }}
-              />
-            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setTierModalOpen(true)}
+              className="shrink-0 rounded-full"
+            >
+              <Info className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Detail Tier</span>
+            </Button>
           </div>
         </div>
       )}
@@ -426,10 +458,10 @@ export function UserDashboardPage() {
                 <div className="space-y-1.5">
                   {/* Column Headers (Desktop/Tablet) */}
                   <div className="hidden grid-cols-12 items-center px-3.5 pb-2 text-xs font-medium text-muted-foreground sm:grid">
-                    <span className="col-span-3">Pesanan</span>
+                    <span className="col-span-2">Pesanan</span>
                     <span className="col-span-4">Lokasi / Drop-Point</span>
                     <span className="col-span-2 text-right">Berat</span>
-                    <span className="col-span-2 pl-4">Status</span>
+                    <span className="col-span-3 pl-4">Status</span>
                     <span className="col-span-1 text-right" aria-hidden="true" />
                   </div>
 
@@ -447,7 +479,7 @@ export function UserDashboardPage() {
                       }}
                       className="ios-subcard group grid grid-cols-1 items-center gap-2 px-3.5 py-3 transition-colors duration-150 hover:bg-muted/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-12 sm:gap-3"
                     >
-                      <div className="flex items-center justify-between sm:col-span-3 sm:block">
+                      <div className="flex items-center justify-between sm:col-span-2 sm:block">
                         <p className="code-mono text-xs font-semibold text-foreground">{ord.bookingCode}</p>
                         <p className="text-xs text-muted-foreground">
                           {ord.mode === 'PICKUP' ? 'Jemput Rumah' : 'Setor Mandiri'}
@@ -474,7 +506,7 @@ export function UserDashboardPage() {
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between sm:col-span-2 sm:pl-4">
+                      <div className="flex items-center justify-between sm:col-span-3 sm:pl-4">
                         <OrderStatusBadge status={ord.status} />
                         <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground sm:hidden">
                           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -511,7 +543,7 @@ export function UserDashboardPage() {
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </CardHeader>
-            <CardContent className="flex flex-1 flex-col justify-between gap-2.5">
+            <CardContent className="space-y-3">
               {nearbyPoints.length === 0 ? (
                 <p className="py-6 text-center text-xs text-muted-foreground">
                   Belum ada drop-point aktif yang tersedia.
@@ -570,7 +602,7 @@ export function UserDashboardPage() {
           {/* Community Collective Goal (5 cols) + Bandung Top Contributors Leaderboard (7 cols) */}
           {leaderboard && (
             <>
-              <Card className="flex flex-col justify-between lg:col-span-5">
+              <Card className="flex flex-col lg:col-span-5">
                 <CardHeader className="pb-4">
                   <div className="flex items-center justify-between gap-2">
                     <div>
@@ -584,7 +616,7 @@ export function UserDashboardPage() {
                     </span>
                   </div>
                 </CardHeader>
-                <CardContent className="flex flex-1 flex-col justify-between gap-4">
+                <CardContent className="space-y-3">
                   <div className="ios-subcard space-y-3 bg-muted/55 p-4">
                     <div className="flex items-end justify-between gap-2">
                       <div>
@@ -642,7 +674,7 @@ export function UserDashboardPage() {
                       Belum ada data setoran selesai di Bandung.
                     </p>
                   ) : (
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                       {leaderboard.topCitizens.slice(0, 5).map((entry) => (
                         <div
                           key={entry.userId}
@@ -691,6 +723,98 @@ export function UserDashboardPage() {
           )}
         </div>
       )}
+
+      {/* Portaled Eco-Tier Explanation Modal (no backdrop-click dismissal) */}
+      {tierModalOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Detail Eco-Tier Warga"
+          >
+            <div className="ios-card animate-popover-in max-h-[90vh] w-full max-w-lg overflow-y-auto border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
+                    <Award className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-foreground">
+                      Sistem Eco-Tier Warga
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      Tingkatan kontribusi berdasarkan total limbah terverifikasi Anda.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTierModalOpen(false)}
+                  aria-label="Tutup"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="mt-5 space-y-2.5">
+                {CITIZEN_TIERS.map((tier, idx) => {
+                  const isCurrent = ecoTier.level === idx + 1;
+                  const isUnlocked = (summary?.totalWeightKg ?? 0) >= tier.minKg;
+                  return (
+                    <div
+                      key={tier.name}
+                      className={cn(
+                        'ios-subcard flex items-start justify-between gap-3 border p-4',
+                        isCurrent
+                          ? 'border-[#155E63]/35 bg-[#E9F4F4]'
+                          : 'border-border bg-muted/45'
+                      )}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-display text-sm font-bold text-foreground">
+                            Level {idx + 1} · {tier.name}
+                          </p>
+                          {isCurrent && (
+                            <span className="rounded-full bg-[#155E63] px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                              Tier Anda
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                          {tier.description}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <span className="tabular-data text-xs font-bold text-foreground">
+                          {tier.minKg === 0 ? '0 kg' : `${tier.minKg}+ kg`}
+                        </span>
+                        {isUnlocked && (
+                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#155E63] text-white">
+                            <Check className="h-3 w-3" aria-hidden="true" />
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="mt-5 flex justify-end">
+                <Button
+                  type="button"
+                  onClick={() => setTierModalOpen(false)}
+                  className="min-h-[44px] rounded-full px-6"
+                >
+                  Mengerti
+                </Button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

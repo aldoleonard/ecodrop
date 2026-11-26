@@ -2,17 +2,35 @@ export interface CitizenEcoTier {
   name: string;
   level: number;
   totalLevels: number;
+  minKg: number;
+  description: string;
   nextTierName: string | null;
   nextThresholdKg: number | null;
   remainingKg: number;
   progressPercent: number;
 }
 
-const CITIZEN_TIERS = [
-  { name: 'Perintis', minKg: 0 },
-  { name: 'Kontributor', minKg: 10 },
-  { name: 'Penggerak', minKg: 30 },
-  { name: 'Pelopor Bandung', minKg: 75 },
+export const CITIZEN_TIERS = [
+  {
+    name: 'Perintis',
+    minKg: 0,
+    description: 'Langkah awal mulai memilah dan menyetor limbah rumah tangga secara rutin.',
+  },
+  {
+    name: 'Kontributor',
+    minKg: 10,
+    description: 'Konsisten mendaur ulang minimal 10 kg limbah terverifikasi di Bandung.',
+  },
+  {
+    name: 'Penggerak',
+    minKg: 30,
+    description: 'Kontributor aktif yang membantu menekan puluhan kilogram emisi CO₂e.',
+  },
+  {
+    name: 'Pelopor Bandung',
+    minKg: 75,
+    description: 'Tingkat tertinggi warga EcoDrop dengan dampak sirkular nyata bagi kota.',
+  },
 ] as const;
 
 export function getCitizenEcoTier(totalWeightKg: number): CitizenEcoTier {
@@ -34,6 +52,8 @@ export function getCitizenEcoTier(totalWeightKg: number): CitizenEcoTier {
       name: current.name,
       level: idx + 1,
       totalLevels: CITIZEN_TIERS.length,
+      minKg: current.minKg,
+      description: current.description,
       nextTierName: null,
       nextThresholdKg: null,
       remainingKg: 0,
@@ -50,6 +70,8 @@ export function getCitizenEcoTier(totalWeightKg: number): CitizenEcoTier {
     name: current.name,
     level: idx + 1,
     totalLevels: CITIZEN_TIERS.length,
+    minKg: current.minKg,
+    description: current.description,
     nextTierName: next.name,
     nextThresholdKg: next.minKg,
     remainingKg,
@@ -67,10 +89,22 @@ export interface CollectorShiftProgress {
   remainingKgToNextRank: number;
 }
 
-const COLLECTOR_RANKS = [
-  { name: 'Kurir Lapangan', minKg: 0 },
-  { name: 'Kurir Andalan', minKg: 25 },
-  { name: 'Kapten Rute Bandung', minKg: 100 },
+export const COLLECTOR_RANKS = [
+  {
+    name: 'Kurir Lapangan',
+    minKg: 0,
+    description: 'Kurir aktif penjemputan dan verifikasi Drop-Point di Kota Bandung.',
+  },
+  {
+    name: 'Kurir Andalan',
+    minKg: 25,
+    description: 'Telah mengumpulkan dan menimbang minimal 25 kg limbah terverifikasi.',
+  },
+  {
+    name: 'Kapten Rute Bandung',
+    minKg: 100,
+    description: 'Peringkat tertinggi kurir dengan kontribusi 100 kg+ limbah terdaur ulang.',
+  },
 ] as const;
 
 export const COLLECTOR_SHIFT_TARGET = 5;
