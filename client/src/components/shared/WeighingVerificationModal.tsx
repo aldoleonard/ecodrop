@@ -1,9 +1,8 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertOctagon, Camera, CheckCircle2, Loader2, Scale, X } from 'lucide-react';
+import { AlertOctagon, Camera, CheckCircle2, Loader2, Minus, Plus, Scale, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { formatKg, formatPoints } from '@/lib/utils';
@@ -151,20 +150,23 @@ export function WeighingVerificationModal({
     }
   }
 
+  function stepWeight(itemId: string, delta: number) {
+    setWeights((prev) => {
+      const current = Number(prev[itemId] || 0);
+      const safe = Number.isNaN(current) ? 0 : current;
+      const next = Math.min(500, Math.max(0, Math.round((safe + delta) * 10) / 10));
+      return { ...prev, [itemId]: String(next) };
+    });
+  }
+
   return createPortal(
     <div
       className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`Verifikasi Timbangan ${order.bookingCode}`}
-      onClick={() => {
-        if (!submitting) onClose();
-      }}
     >
-      <div
-        className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-[30px] border border-border bg-white p-5 pb-8 shadow-xl sm:rounded-[30px] sm:p-6"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-[30px] border border-border bg-white p-5 pb-8 shadow-xl sm:rounded-[30px] sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4]">
@@ -215,22 +217,44 @@ export function WeighingVerificationModal({
                   </div>
 
                   <div className="mt-2.5 flex items-center gap-3">
-                    <div className="relative flex-1">
-                      <Input
-                        id={`weight-${item.id}`}
-                        type="number"
-                        inputMode="decimal"
-                        step="0.1"
-                        min="0"
-                        max="500"
-                        value={val}
-                        onChange={(e) => setWeights((prev) => ({ ...prev, [item.id]: e.target.value }))}
-                        className="h-12 rounded-full bg-white pl-4 pr-11 text-base font-semibold tabular-nums"
-                        disabled={submitting}
-                      />
-                      <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-muted-foreground">
-                        kg
-                      </span>
+                    <div className="flex h-12 flex-1 items-center rounded-full border border-input bg-white p-1 transition-colors focus-within:border-[1.5px] focus-within:border-primary">
+                      <button
+                        type="button"
+                        onClick={() => stepWeight(item.id, -0.5)}
+                        disabled={submitting || numVal <= 0}
+                        aria-label={`Kurangi berat ${item.wasteCategory.name}`}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-colors hover:bg-[#E4E1DA] disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <Minus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+
+                      <div className="relative flex flex-1 items-center justify-center">
+                        <input
+                          id={`weight-${item.id}`}
+                          type="number"
+                          inputMode="decimal"
+                          step="0.1"
+                          min="0"
+                          max="500"
+                          value={val}
+                          onChange={(e) => setWeights((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                          disabled={submitting}
+                          className="w-full bg-transparent text-center text-base font-bold tabular-nums text-foreground focus:outline-none disabled:opacity-50"
+                        />
+                        <span className="pointer-events-none pr-3 text-xs font-medium text-muted-foreground">
+                          kg
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => stepWeight(item.id, 0.5)}
+                        disabled={submitting || numVal >= 500}
+                        aria-label={`Tambah berat ${item.wasteCategory.name}`}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#18181B] text-white transition-colors hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                      </button>
                     </div>
                     <div className="w-28 text-right">
                       <p className="font-display text-sm font-bold tabular-nums text-[#155E63]">
@@ -280,7 +304,7 @@ export function WeighingVerificationModal({
               onChange={(e) => setCollectorNotes(e.target.value)}
               placeholder="Jelaskan kondisi limbah atau alasan selisih berat..."
               aria-invalid={summary.requiresNotes && collectorNotes.trim().length < 5}
-              className="w-full rounded-[20px] border border-input bg-white px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-[1.5px] focus:border-primary focus:outline-none aria-[invalid=true]:border-[#9B2242]"
+              className="w-full resize-none rounded-[20px] border border-input bg-white px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-[1.5px] focus:border-primary focus:outline-none aria-[invalid=true]:border-[#9B2242]"
               disabled={submitting}
             />
           </div>
