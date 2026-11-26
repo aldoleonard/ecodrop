@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertOctagon,
@@ -11,6 +11,7 @@ import {
   Leaf,
   Loader2,
   MapPin,
+  Star,
   Truck,
   Wallet,
   X,
@@ -23,14 +24,16 @@ import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
 import { OrderTimelineStepper } from '@/components/shared/OrderTimelineStepper';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
-import { formatKg, formatPoints } from '@/lib/utils';
+import { cn, formatKg, formatPoints } from '@/lib/utils';
 import { useRealtimeStore } from '@/stores/realtime.store';
 import { ApiSuccessResponse } from '@/types/auth';
-import { OrderDto, TIME_SLOT_LABELS } from '@/types/order';
+import { OrderDto, OrderReviewDto, TIME_SLOT_LABELS } from '@/types/order';
 
 const API_ORIGIN = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/api\/?$/, '');
+const REVIEW_QUICK_TAGS = ['Tepat Waktu', 'Ramah', 'Timbangan Transparan', 'Rapi & Bersih'] as const;
 
 export function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -39,6 +42,10 @@ export function OrderDetailPage() {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewTags, setReviewTags] = useState<string[]>([]);
+  const [reviewComment, setReviewComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
   const lastOrderEventAt = useRealtimeStore((s) => s.lastOrderEventAt);
 
   const loadOrder = useCallback(async () => {
@@ -92,6 +99,29 @@ export function OrderDetailPage() {
     setCopiedCode(true);
     toast.success(`Kode ${code} disalin`);
     window.setTimeout(() => setCopiedCode(false), 2000);
+  }
+
+  function toggleReviewTag(tag: string) {
+    setReviewTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]));
+  }
+
+  async function handleSubmitReview(e: FormEvent) {
+    e.preventDefault();
+    if (!order || submittingReview) return;
+    setSubmittingReview(true);
+    try {
+      const res = await api.post<ApiSuccessResponse<OrderReviewDto>>(`/orders/${order.id}/review`, {
+        rating: reviewRating,
+        tags: reviewTags,
+        comment: reviewComment.trim() || undefined,
+      });
+      setOrder((prev) => (prev ? { ...prev, review: res.data.data } : prev));
+      toast.success('Terima kasih! Penilaian kurir berhasil disimpan');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Gagal mengirim penilaian kurir'));
+    } finally {
+      setSubmittingReview(false);
+    }
   }
 
   if (loading) {
@@ -482,6 +512,140 @@ export function OrderDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Citizen Rating & Feedback Card for Completed Orders */}
+      {order.status === 'COMPLETED' && order.collector && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Penilaian Layanan Kurir</CardTitle>
+            <CardDescription>
+              {order.review
+                ? `Penilaian Anda untuk ${order.collector.fullName} telah tercatat.`
+                : `Bantu jaga kualitas penjemputan EcoDrop dengan menilai kinerja ${order.collector.fullName}.`}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {order.review ? (
+              <div className="ios-subcard space-y-3 bg-muted/55 p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1" aria-label={`Rating ${order.review.rating} dari 5`}>
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        className={cn(
+                          'h-5 w-5',
+                          star <= order.review!.rating
+                            ? 'fill-[#8A5A12] text-[#8A5A12]'
+                            : 'text-border'
+                        )}
+                        aria-hidden="true"
+                      />
+                    ))}
+                    <span className="tabular-data ml-2 font-display text-sm font-bold text-foreground">
+                      {order.review.rating}.0 / 5
+                    </span>
+                  </div>
+                  <span className="text-xs text-muted-foreground">
+                    {new Date(order.review.createdAt).toLocaleDateString('id-ID', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </span>
+                </div>
+
+                {order.review.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {order.review.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full bg-[#E9F4F4] px-3 py-1 text-xs font-semibold text-[#155E63]"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {order.review.comment && (
+                  <p className="text-sm text-foreground">"{order.review.comment}"</p>
+                )}
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitReview} className="space-y-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-1.5">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setReviewRating(star)}
+                        aria-label={`Beri ${star} bintang`}
+                        className="flex h-10 w-10 items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-95"
+                      >
+                        <Star
+                          className={cn(
+                            'h-6 w-6 transition-colors',
+                            star <= reviewRating
+                              ? 'fill-[#8A5A12] text-[#8A5A12]'
+                              : 'text-muted-foreground/35 hover:text-[#8A5A12]/60'
+                          )}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    ))}
+                    <span className="tabular-data ml-2 font-display text-sm font-bold text-foreground">
+                      {reviewRating}.0 / 5
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {REVIEW_QUICK_TAGS.map((tag) => {
+                      const active = reviewTags.includes(tag);
+                      return (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => toggleReviewTag(tag)}
+                          className={cn(
+                            'rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors',
+                            active
+                              ? 'border-[#155E63] bg-[#E9F4F4] text-[#155E63]'
+                              : 'border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground'
+                          )}
+                        >
+                          {tag}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="review-comment">Ulasan singkat (opsional)</Label>
+                  <textarea
+                    id="review-comment"
+                    rows={2}
+                    maxLength={300}
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                    placeholder="Bagikan pengalaman Anda soal ketepatan waktu, keramahan, atau proses timbangan..."
+                    disabled={submittingReview}
+                    className="w-full resize-none rounded-[20px] border border-input bg-white px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-[1.5px] focus:border-primary focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex justify-end">
+                  <Button type="submit" disabled={submittingReview} className="min-h-[44px] rounded-full px-6">
+                    {submittingReview && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    <span>Kirim Penilaian</span>
+                  </Button>
+                </div>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Portaled Scroll-Locked Cancel Confirmation Modal */}
       {confirmCancel &&

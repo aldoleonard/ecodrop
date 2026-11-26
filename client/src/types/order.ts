@@ -33,6 +33,52 @@ export interface OrderStatusHistoryDto {
   };
 }
 
+export interface OrderReviewDto {
+  id: string;
+  rating: number;
+  tags: string[];
+  comment: string | null;
+  createdAt: string;
+}
+
+export interface CollectorReputationDto {
+  averageRating: number | null;
+  totalReviews: number;
+  onTimeRate: number;
+  completionRate: number;
+  completedCount: number;
+  declinedCount: number;
+  topTags: Array<{ tag: string; count: number }>;
+  recentReviews: Array<{
+    id: string;
+    rating: number;
+    tags: string[];
+    comment: string | null;
+    createdAt: string;
+    reviewerName: string;
+    bookingCode: string;
+  }>;
+}
+
+export interface LeaderboardCitizenDto {
+  rank: number;
+  userId: string;
+  fullName: string;
+  totalKg: number;
+  totalCo2Kg: number;
+  completedOrders: number;
+  isCurrentUser: boolean;
+}
+
+export interface CommunityLeaderboardDto {
+  communityTotalKg: number;
+  communityGoalKg: number;
+  communityTotalCo2Kg: number;
+  goalProgressPercent: number;
+  topCitizens: LeaderboardCitizenDto[];
+  myRank: LeaderboardCitizenDto | null;
+}
+
 export interface OrderDto {
   id: string;
   bookingCode: string;
@@ -76,6 +122,7 @@ export interface OrderDto {
   } | null;
   items: OrderItemDto[];
   statusHistories: OrderStatusHistoryDto[];
+  review?: OrderReviewDto | null;
 }
 
 export interface RecommendedCollectorDto {
