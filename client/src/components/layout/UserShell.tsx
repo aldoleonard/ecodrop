@@ -4,11 +4,11 @@ import {
   Gift,
   LayoutDashboard,
   LogOut,
-  Recycle,
   Wallet,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { EcoDropLogo } from '@/components/shared/EcoDropLogo';
 import { NotificationBell } from '@/components/shared/NotificationBell';
 import { cn, formatPoints } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
@@ -51,11 +51,8 @@ export function UserShell() {
       <header className="sticky top-0 z-30 shrink-0 border-b border-border/80 bg-background/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between gap-4 px-4 lg:px-8">
           {/* Brand */}
-          <Link to="/dashboard" className="flex items-center gap-2.5 text-foreground">
-            <span className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-primary text-primary-foreground">
-              <Recycle className="h-[18px] w-[18px]" aria-hidden="true" />
-            </span>
-            <span className="font-display text-[17px] font-bold tracking-tight">EcoDrop</span>
+          <Link to="/dashboard" className="inline-flex items-center">
+            <EcoDropLogo size="md" />
           </Link>
 
           {/* Clean Underline Navigation (replaces overused floating pill bar) */}

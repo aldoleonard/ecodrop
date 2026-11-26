@@ -1,8 +1,9 @@
 import { FormEvent, useState } from 'react';
-import { ArrowLeft, Loader2, MapPin, Recycle, ShieldCheck, Wallet } from 'lucide-react';
+import { ArrowLeft, Loader2, MapPin, ShieldCheck, Wallet } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { EcoDropLogo } from '@/components/shared/EcoDropLogo';
 import { QuickDemoLogin } from '@/components/auth/QuickDemoLogin';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -89,11 +90,8 @@ export function LoginPage() {
         {/* Left Obsidian Bento Panel */}
         <div className="hidden flex-col justify-between rounded-[28px] bg-[#14171F] p-8 text-white lg:col-span-5 lg:flex">
           <div className="space-y-6">
-            <Link to="/" className="inline-flex items-center gap-2.5 text-white">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary text-white">
-                <Recycle className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span className="font-display text-xl font-extrabold tracking-tight">EcoDrop.</span>
+            <Link to="/" className="inline-flex items-center">
+              <EcoDropLogo variant="inverted" size="lg" />
             </Link>
 
             <div className="space-y-2">
@@ -134,11 +132,8 @@ export function LoginPage() {
         <Card className="rounded-[28px] lg:col-span-7">
           <CardHeader className="p-6 pb-2 sm:p-8 sm:pb-3">
             <div className="mb-3 flex items-center justify-between lg:hidden">
-              <Link to="/" className="inline-flex items-center gap-2 text-foreground">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary text-white">
-                  <Recycle className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <span className="font-display text-lg font-extrabold">EcoDrop.</span>
+              <Link to="/" className="inline-flex items-center">
+                <EcoDropLogo size="sm" />
               </Link>
               <Link to="/" className="text-xs font-medium text-primary hover:underline">
                 Peta Publik

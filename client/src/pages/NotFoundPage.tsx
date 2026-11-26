@@ -1,5 +1,6 @@
-import { ArrowLeft, Compass, Recycle } from 'lucide-react';
+import { ArrowLeft, Compass } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { EcoDropLogo } from '@/components/shared/EcoDropLogo';
 import { Button } from '@/components/ui/button';
 import { getHomePathForRole, useAuthStore } from '@/stores/auth.store';
 
@@ -10,8 +11,8 @@ export function NotFoundPage() {
   return (
     <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-background px-4 py-12">
       <div className="ios-card w-full max-w-md border border-border bg-card p-8 text-center shadow-[0_8px_30px_rgba(24,24,27,0.04)]">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[14px] bg-primary text-primary-foreground">
-          <Recycle className="h-6 w-6" aria-hidden="true" />
+        <div className="flex justify-center">
+          <EcoDropLogo size="lg" />
         </div>
 
         <p className="tabular-data mt-5 text-xs font-semibold text-muted-foreground">Error 404</p>

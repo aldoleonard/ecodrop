@@ -7,12 +7,12 @@ import {
   LogOut,
   MapPin,
   Menu,
-  Recycle,
   Route,
   X,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { EcoDropLogo } from '@/components/shared/EcoDropLogo';
 import { NotificationBell } from '@/components/shared/NotificationBell';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -69,16 +69,11 @@ export function AdminShell() {
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </Button>
-            <Link to="/admin/analytics" className="flex items-center gap-2.5 text-foreground">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground">
-                <Recycle className="h-5 w-5" aria-hidden="true" />
+            <Link to="/admin/analytics" className="flex items-center gap-2.5">
+              <EcoDropLogo size="md" />
+              <span className="hidden rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground xl:inline">
+                Admin
               </span>
-              <div className="flex items-baseline gap-2">
-                <span className="font-display text-lg font-extrabold tracking-tight">EcoDrop.</span>
-                <span className="hidden rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-semibold text-muted-foreground xl:inline">
-                  Admin
-                </span>
-              </div>
             </Link>
           </div>
 

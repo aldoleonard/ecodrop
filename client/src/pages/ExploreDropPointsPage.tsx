@@ -6,7 +6,6 @@ import {
   List,
   Map as MapIcon,
   MapPin,
-  Recycle,
   RotateCcw,
   Search,
   X,
@@ -16,6 +15,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CAPACITY_META, CapacityProgressBar } from '@/components/shared/CapacityProgressBar';
 import { DropPointCard } from '@/components/shared/DropPointCard';
+import { EcoDropLogo } from '@/components/shared/EcoDropLogo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SelectDropdown } from '@/components/ui/select-dropdown';
@@ -192,10 +192,7 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
         <header className="shrink-0 border-b border-border/80 bg-background/90 backdrop-blur-md">
           <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between px-4 lg:px-8">
             <Link to="/" className="flex items-center gap-2.5 text-foreground">
-              <span className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-primary text-primary-foreground">
-                <Recycle className="h-[18px] w-[18px]" aria-hidden="true" />
-              </span>
-              <span className="font-display text-[17px] font-bold tracking-tight">EcoDrop</span>
+              <EcoDropLogo size="md" />
               <span className="hidden text-xs text-muted-foreground sm:inline">
                 · Peta Titik Setor Bandung
               </span>

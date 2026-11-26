@@ -1,8 +1,9 @@
 import { FormEvent, useState } from 'react';
-import { Loader2, Recycle } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { EcoDropLogo } from '@/components/shared/EcoDropLogo';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -74,12 +75,12 @@ export function RegisterPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
       <div className="w-full max-w-lg space-y-4">
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <Recycle className="h-5 w-5" aria-hidden="true" />
-          </span>
+        <div className="flex items-center justify-between gap-3">
           <div>
-            <h1 className="font-display text-xl font-bold tracking-tight text-foreground">
+            <Link to="/" className="inline-flex items-center">
+              <EcoDropLogo size="md" />
+            </Link>
+            <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-foreground">
               Daftar Akun Warga
             </h1>
             <p className="text-xs text-muted-foreground">
