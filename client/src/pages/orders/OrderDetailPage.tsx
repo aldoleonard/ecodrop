@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import {
   AlertOctagon,
   ArrowLeft,
+  ArrowUpRight,
   Calendar,
   Camera,
   Check,
@@ -120,6 +121,10 @@ export function OrderDetailPage() {
   }
 
   const isPickup = order.mode === 'PICKUP';
+  const estimatedPointsTotal = order.items.reduce(
+    (sum, item) => sum + Math.round(item.estimatedWeightKg * item.pointsPerKgSnapshot),
+    0
+  );
 
   return (
     <div className="space-y-6">
@@ -244,23 +249,36 @@ export function OrderDetailPage() {
               </table>
             </div>
 
-            {/* Location & Collector Info */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="ios-subcard bg-muted/55 p-4">
-                <p className="text-xs text-muted-foreground">
-                  {isPickup ? 'Alamat penjemputan' : 'Drop-point tujuan'}
-                </p>
-                <p className="mt-1 flex items-start gap-2 text-sm font-semibold text-foreground">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#67676F]" aria-hidden="true" />
-                  <span>{isPickup ? order.pickupAddress : order.dropPoint?.name}</span>
-                </p>
+            {/* Schedule, Notes & Location Info (fills card cleanly with zero awkward middle gap) */}
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="ios-subcard bg-muted/55 p-4">
+                  <p className="text-xs text-muted-foreground">
+                    {isPickup ? 'Alamat penjemputan' : 'Drop-point tujuan'}
+                  </p>
+                  <p className="mt-1 flex items-start gap-2 text-sm font-semibold text-foreground">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#67676F]" aria-hidden="true" />
+                    <span>{isPickup ? order.pickupAddress : order.dropPoint?.name}</span>
+                  </p>
+                </div>
+                <div className="ios-subcard bg-muted/55 p-4">
+                  <p className="text-xs text-muted-foreground">Kurir / Petugas</p>
+                  <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-foreground">
+                    <Truck className="h-4 w-4 shrink-0 text-[#67676F]" aria-hidden="true" />
+                    <span>{order.collector ? order.collector.fullName : 'Menunggu penugasan'}</span>
+                  </p>
+                </div>
               </div>
-              <div className="ios-subcard bg-muted/55 p-4">
-                <p className="text-xs text-muted-foreground">Kurir / Petugas</p>
-                <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-foreground">
-                  <Truck className="h-4 w-4 shrink-0 text-[#67676F]" aria-hidden="true" />
-                  <span>{order.collector ? order.collector.fullName : 'Menunggu penugasan'}</span>
-                </p>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-full bg-muted/55 px-4 py-3 text-xs">
+                <span className="text-muted-foreground">
+                  {order.userNotes ? `Catatan: ${order.userNotes}` : 'Estimasi poin dari tarif snapshot'}
+                </span>
+                <span className="tabular-data font-bold text-foreground">
+                  {order.totalPointsEarned !== null
+                    ? `+${formatPoints(order.totalPointsEarned)} (Final)`
+                    : `~${formatPoints(estimatedPointsTotal)}`}
+                </span>
               </div>
             </div>
 
@@ -295,7 +313,7 @@ export function OrderDetailPage() {
               <circle cx="380" cy="310" r="240" stroke="#1F1F23" strokeWidth="1" />
             </svg>
 
-            <div className="relative z-10 space-y-5">
+            <div className="relative z-10 flex flex-1 flex-col justify-between gap-5">
               {!isPickup ? (
                 <>
                   <div>
@@ -312,27 +330,41 @@ export function OrderDetailPage() {
                     <QRCodeSVG value={order.bookingCode} size={172} fgColor="#18181B" />
                   </div>
 
-                  <div className="flex items-center justify-between rounded-full border border-[#27272A] bg-[#202024] py-1.5 pl-4 pr-1.5">
-                    <span className="code-mono text-sm font-bold tracking-wider text-white">
-                      {order.bookingCode}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleCopyCode(order.bookingCode)}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-semibold text-foreground transition-colors hover:bg-white/90"
-                    >
-                      {copiedCode ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
-                          <span>Tersalin</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Salin</span>
-                        </>
-                      )}
-                    </button>
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between rounded-full border border-[#27272A] bg-[#202024] py-1.5 pl-4 pr-1.5">
+                      <span className="code-mono text-sm font-bold tracking-wider text-white">
+                        {order.bookingCode}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyCode(order.bookingCode)}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-semibold text-foreground transition-colors hover:bg-white/90"
+                      >
+                        {copiedCode ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
+                            <span>Tersalin</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Salin</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    {order.totalPointsEarned !== null && (
+                      <div className="flex items-center justify-between rounded-full border border-[#27272A] bg-[#202024] px-4 py-2.5 text-xs">
+                        <span className="inline-flex items-center gap-1.5 text-[#D4D4D8]">
+                          <Leaf className="h-3.5 w-3.5 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
+                          <span>Insentif selesai</span>
+                        </span>
+                        <span className="tabular-data font-bold text-white">
+                          +{formatPoints(order.totalPointsEarned)}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </>
               ) : (
@@ -351,33 +383,41 @@ export function OrderDetailPage() {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div className="ios-subcard border border-[#27272A] bg-[#202024] px-4 py-3">
-                      <p className="text-[11px] text-[#A1A1AA]">Total berat</p>
-                      <p className="tabular-data mt-1 font-display text-base font-bold text-white">
-                        {formatKg(order.totalActualWeightKg ?? order.totalEstimatedWeightKg, 1)}
-                      </p>
+                  <div className="space-y-2.5">
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div className="ios-subcard border border-[#27272A] bg-[#202024] px-4 py-3">
+                        <p className="text-[11px] text-[#A1A1AA]">Total berat</p>
+                        <p className="tabular-data mt-1 font-display text-base font-bold text-white">
+                          {formatKg(order.totalActualWeightKg ?? order.totalEstimatedWeightKg, 1)}
+                        </p>
+                      </div>
+                      <div className="ios-subcard border border-[#27272A] bg-[#202024] px-4 py-3">
+                        <p className="text-[11px] text-[#A1A1AA]">CO₂e dicegah</p>
+                        <p className="tabular-data mt-1 font-display text-base font-bold text-white">
+                          {order.totalCo2SavedKg !== null ? `${order.totalCo2SavedKg.toFixed(1)} kg` : '—'}
+                        </p>
+                      </div>
                     </div>
-                    <div className="ios-subcard border border-[#27272A] bg-[#202024] px-4 py-3">
-                      <p className="text-[11px] text-[#A1A1AA]">CO₂e dicegah</p>
-                      <p className="tabular-data mt-1 font-display text-base font-bold text-white">
-                        {order.totalCo2SavedKg !== null ? `${order.totalCo2SavedKg.toFixed(1)} kg` : '—'}
-                      </p>
+
+                    <div className="flex items-center justify-between rounded-full border border-[#27272A] bg-[#202024] px-4 py-3 text-xs">
+                      <span className="text-[#A1A1AA]">
+                        {order.totalPointsEarned !== null ? 'Status insentif' : 'Estimasi poin'}
+                      </span>
+                      <span className="tabular-data font-semibold text-white">
+                        {order.totalPointsEarned !== null
+                          ? 'Masuk ke Eco-Wallet'
+                          : `~${formatPoints(estimatedPointsTotal)}`}
+                      </span>
                     </div>
                   </div>
-                </>
-              )}
 
-              {!isPickup && order.totalPointsEarned !== null && (
-                <div className="flex items-center justify-between rounded-full border border-[#27272A] bg-[#202024] px-4 py-2.5 text-xs">
-                  <span className="inline-flex items-center gap-1.5 text-[#D4D4D8]">
-                    <Leaf className="h-3.5 w-3.5 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
-                    <span>Insentif selesai</span>
-                  </span>
-                  <span className="tabular-data font-bold text-white">
-                    +{formatPoints(order.totalPointsEarned)}
-                  </span>
-                </div>
+                  <Button asChild className="w-full bg-white text-foreground hover:bg-white/90">
+                    <Link to="/wallet">
+                      <span>Buka Eco-Wallet</span>
+                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </Button>
+                </>
               )}
             </div>
           </div>

@@ -110,8 +110,13 @@ export function NotificationBell() {
             )}
           </div>
 
-          {/* Best-practice max height (~3–4 visible items, never dominates laptop/tablet viewport) */}
-          <div className="max-h-[340px] divide-y divide-border overflow-y-auto">
+          {/* Exact 5 full items (5 * 84px + 4px dividers = 424px), zero half-sliced item */}
+          <div
+            className={cn(
+              'divide-y divide-border',
+              notifications.length > 5 ? 'max-h-[424px] overflow-y-auto' : 'overflow-hidden'
+            )}
+          >
             {notifications.length === 0 ? (
               <p className="p-6 text-center text-xs text-muted-foreground">
                 Belum ada notifikasi aktivitas.
@@ -123,17 +128,19 @@ export function NotificationBell() {
                   type="button"
                   onClick={() => handleSelectNotification(item)}
                   className={cn(
-                    'flex w-full flex-col items-start gap-1 px-4 py-3 text-left transition-colors hover:bg-muted/60',
+                    'flex h-[84px] w-full flex-col justify-between px-4 py-2.5 text-left transition-colors hover:bg-muted/60',
                     !item.isRead && 'bg-accent-soft/50'
                   )}
                 >
-                  <div className="flex w-full items-start justify-between gap-2">
-                    <span className="text-xs font-semibold text-foreground">{item.title}</span>
-                    {!item.isRead && (
-                      <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
-                    )}
+                  <div className="space-y-0.5">
+                    <div className="flex w-full items-start justify-between gap-2">
+                      <span className="truncate text-xs font-semibold text-foreground">{item.title}</span>
+                      {!item.isRead && (
+                        <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+                      )}
+                    </div>
+                    <p className="line-clamp-2 text-xs leading-4 text-muted-foreground">{item.message}</p>
                   </div>
-                  <p className="text-xs leading-4 text-muted-foreground">{item.message}</p>
                   <span className="tabular-data text-[11px] text-muted-foreground">
                     {formatDateTime(item.createdAt)}
                   </span>

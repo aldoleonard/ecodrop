@@ -31,23 +31,26 @@ export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineS
           </div>
         </div>
       ) : (
-        <ol
-          className={cn(
-            'grid grid-cols-1 gap-3 sm:gap-0',
-            flowSteps.length === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-2'
-          )}
-        >
+        <ol className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-0">
           {flowSteps.map((step, index) => {
             const reached = currentIdx >= index;
             const isCurrent = status === step;
             const isCompleted = reached && !isCurrent;
             const meta = ORDER_STATUS_META[step];
+            const isFirst = index === 0;
             const isLast = index === flowSteps.length - 1;
             const nextReached = currentIdx > index;
 
             return (
-              <li key={step} className="relative flex items-center gap-3 sm:flex-col sm:items-start sm:gap-2.5">
-                <div className="flex items-center sm:w-full">
+              <li
+                key={step}
+                className={cn(
+                  'relative flex items-center gap-3 sm:flex-col sm:gap-2.5',
+                  !isLast ? 'sm:flex-1' : 'sm:shrink-0',
+                  isFirst ? 'sm:items-start' : isLast ? 'sm:items-end' : 'sm:items-start'
+                )}
+              >
+                <div className={cn('flex items-center', !isLast ? 'sm:w-full' : '')}>
                   <span
                     className={cn(
                       'relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-colors',
@@ -65,7 +68,7 @@ export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineS
                     )}
                   </span>
 
-                  {/* Connecting track line on desktop/tablet */}
+                  {/* Full-width connecting track line spanning edge-to-edge */}
                   {!isLast && (
                     <div
                       aria-hidden="true"
@@ -77,7 +80,7 @@ export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineS
                   )}
                 </div>
 
-                <div className="sm:pr-4">
+                <div className={cn(isLast ? 'sm:text-right' : 'sm:pr-4')}>
                   <p
                     className={cn(
                       'text-xs font-semibold sm:text-sm',
