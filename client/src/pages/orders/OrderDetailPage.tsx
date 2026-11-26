@@ -138,11 +138,11 @@ export function OrderDetailPage() {
               </h1>
               <OrderStatusBadge status={order.status} />
             </div>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <p className="mt-1 flex flex-wrap items-center text-xs text-muted-foreground">
               <span className="font-medium text-foreground">
                 {isPickup ? 'Jemput Rumah' : 'Setor Mandiri'}
               </span>
-              <span>·</span>
+              <span className="whitespace-pre"> · </span>
               <span className="inline-flex items-center gap-1">
                 <Calendar className="h-3.5 w-3.5 shrink-0 text-[#67676F]" aria-hidden="true" />
                 <span className="tabular-data">
@@ -150,8 +150,9 @@ export function OrderDetailPage() {
                     day: 'numeric',
                     month: 'short',
                     year: 'numeric',
-                  })}{' '}
-                  · {TIME_SLOT_LABELS[order.timeSlot]}
+                  })}
+                  {' · '}
+                  {TIME_SLOT_LABELS[order.timeSlot]}
                 </span>
               </span>
             </p>
@@ -199,17 +200,17 @@ export function OrderDetailPage() {
         </CardContent>
       </Card>
 
-      {/* Asymmetric Bento (8 + 4 cols, items-start so no forced height stretching) */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+      {/* Asymmetric Bento (8 + 4 cols, flush bottom alignment on desktop) */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left (8 cols): Items & Verification Details */}
-        <Card className="lg:col-span-8">
+        <Card className="flex flex-col lg:col-span-8">
           <CardHeader>
             <CardTitle>Rincian Limbah &amp; Timbangan</CardTitle>
             <CardDescription>
               Perbandingan berat estimasi terhadap hasil timbangan aktual dengan tarif snapshot.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="flex flex-1 flex-col justify-between gap-4">
             <div className="ios-subcard overflow-x-auto border border-border">
               <table className="w-full min-w-[500px] text-left text-sm">
                 <thead className="border-b border-border bg-muted/60 text-xs font-medium text-muted-foreground">
@@ -280,8 +281,8 @@ export function OrderDetailPage() {
         </Card>
 
         {/* Right (4 cols): Deep Charcoal QR Pass (SELF_DROPOFF) OR Incentive Summary Anchor Card */}
-        <div className="lg:col-span-4">
-          <div className="ios-card relative overflow-hidden border border-[#27272A] bg-primary p-6 text-white selection:bg-white selection:text-foreground">
+        <div className="flex flex-col lg:col-span-4">
+          <div className="ios-card relative flex flex-1 flex-col justify-between overflow-hidden border border-[#27272A] bg-primary p-6 text-white selection:bg-white selection:text-foreground">
             <svg
               aria-hidden="true"
               viewBox="0 0 420 340"

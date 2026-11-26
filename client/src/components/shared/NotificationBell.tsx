@@ -85,9 +85,9 @@ export function NotificationBell() {
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <div>
               <p className="font-display text-sm font-bold text-foreground">Notifikasi</p>
-              <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
+              <p className="mt-0.5 text-[11px] text-muted-foreground">
                 <span>{unreadCount > 0 ? `${unreadCount} belum dibaca` : 'Semua sudah dibaca'}</span>
-                <span>·</span>
+                <span> · </span>
                 {sseStatus === 'connected' ? (
                   <span className="text-[#155E63]">Pembaruan otomatis aktif</span>
                 ) : (
@@ -100,7 +100,7 @@ export function NotificationBell() {
                     <span>Sambungkan</span>
                   </button>
                 )}
-              </div>
+              </p>
             </div>
             {unreadCount > 0 && (
               <Button variant="ghost" size="sm" onClick={() => void markAllAsRead()}>
@@ -110,7 +110,8 @@ export function NotificationBell() {
             )}
           </div>
 
-          <div className="max-h-96 divide-y divide-border overflow-y-auto">
+          {/* Best-practice max height (~3–4 visible items, never dominates laptop/tablet viewport) */}
+          <div className="max-h-[340px] divide-y divide-border overflow-y-auto">
             {notifications.length === 0 ? (
               <p className="p-6 text-center text-xs text-muted-foreground">
                 Belum ada notifikasi aktivitas.

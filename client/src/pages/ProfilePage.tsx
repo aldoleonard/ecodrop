@@ -155,8 +155,8 @@ export function ProfilePage() {
         </h1>
       </div>
 
-      {/* Asymmetric Bento Layout (7 + 5 cols, items-start avoids forced bottom empty space) */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+      {/* Asymmetric Bento Layout (7 + 5 cols, flush bottom alignment with zero dead void) */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left (7 cols): Personal Info & Default Pickup Location */}
         <Card className="lg:col-span-7">
           <CardHeader>
@@ -341,8 +341,8 @@ export function ProfilePage() {
             </div>
           )}
 
-          {/* Security: Change Kata Sandi (natural height, zero forced bottom void) */}
-          <Card>
+          {/* Security: Change Kata Sandi (flush bottom alignment with security note above button) */}
+          <Card className="flex flex-1 flex-col">
             <CardHeader>
               <div className="flex items-center gap-2">
                 <KeyRound className="h-4 w-4 shrink-0 text-[#67676F]" aria-hidden="true" />
@@ -352,8 +352,9 @@ export function ProfilePage() {
                 Seluruh sesi aktif akan otomatis keluar setelah kata sandi diperbarui.
               </CardDescription>
             </CardHeader>
-            <CardContent>
-              <form onSubmit={handlePasswordSubmit} className="space-y-3.5" noValidate>
+            <CardContent className="flex flex-1 flex-col">
+              <form onSubmit={handlePasswordSubmit} className="flex flex-1 flex-col justify-between gap-4" noValidate>
+                <div className="space-y-3.5">
                 <div className="space-y-1.5">
                   <Label htmlFor="pw-current">Kata Sandi Saat Ini</Label>
                   <div className="relative">
@@ -432,17 +433,27 @@ export function ProfilePage() {
                     <p className="text-xs text-destructive-ink">{passwordErrors.confirmPassword}</p>
                   )}
                 </div>
+                </div>
 
-                <Button type="submit" variant="outline" size="lg" disabled={savingPassword} className="w-full">
-                  {savingPassword ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      <span>Memperbarui...</span>
-                    </>
-                  ) : (
-                    <span>Perbarui Kata Sandi</span>
-                  )}
-                </Button>
+                <div className="space-y-3 pt-1">
+                  <div className="ios-subcard flex items-start gap-2.5 bg-muted/60 px-3.5 py-3 text-xs text-muted-foreground">
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#67676F]" aria-hidden="true" />
+                    <p>
+                      Gunakan kombinasi minimal 8 karakter. Anda akan diminta masuk ulang setelah kata sandi diubah.
+                    </p>
+                  </div>
+
+                  <Button type="submit" variant="outline" size="lg" disabled={savingPassword} className="w-full">
+                    {savingPassword ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        <span>Memperbarui...</span>
+                      </>
+                    ) : (
+                      <span>Perbarui Kata Sandi</span>
+                    )}
+                  </Button>
+                </div>
               </form>
             </CardContent>
           </Card>
