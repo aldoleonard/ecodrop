@@ -105,27 +105,30 @@ export function UserDashboardPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          {/* Top Row Left (5 cols): Deep Charcoal Eco-Wallet Anchor Card with subtle tactile sheen & dot pattern */}
-          <div className="ios-card relative flex flex-col justify-between gap-6 overflow-hidden border border-white/[0.08] bg-primary p-6 text-white selection:bg-white selection:text-foreground lg:col-span-5">
-            {/* Subtle Apple-Card-like anodized radial sheen & micro-dot texture */}
-            <div
+          {/* Top Row Left (5 cols): Deep Charcoal Eco-Wallet Anchor Card with bespoke circular-contour hairlines */}
+          <div className="ios-card relative flex flex-col justify-between gap-6 overflow-hidden border border-[#27272A] bg-primary p-6 text-white selection:bg-white selection:text-foreground lg:col-span-5">
+            {/* Bespoke architectural circular-economy contour arcs (solid 1px hairlines, zero dots/glow) */}
+            <svg
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              style={{
-                backgroundImage:
-                  'radial-gradient(circle at 92% 8%, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.03) 36%, transparent 64%), radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px)',
-                backgroundSize: '100% 100%, 20px 20px',
-              }}
-            />
+              viewBox="0 0 420 300"
+              fill="none"
+              className="pointer-events-none absolute inset-0 h-full w-full"
+              preserveAspectRatio="xMaxYMax slice"
+            >
+              <circle cx="380" cy="280" r="110" stroke="#27272A" strokeWidth="1" />
+              <circle cx="380" cy="280" r="175" stroke="#232327" strokeWidth="1" />
+              <circle cx="380" cy="280" r="245" stroke="#1F1F23" strokeWidth="1" />
+              <circle cx="380" cy="280" r="320" stroke="#1C1C20" strokeWidth="1" />
+            </svg>
 
             <div className="relative z-10 flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-medium text-white/60">Saldo Eco-Points aktif</p>
+                <p className="text-xs font-medium text-[#A1A1AA]">Saldo Eco-Points aktif</p>
                 <p className="tabular-data mt-1.5 font-display text-[38px] font-bold leading-none tracking-tight text-white">
                   {formatPoints(user?.pointsBalance ?? summary?.pointsBalance ?? 0)}
                 </p>
               </div>
-              <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/10 text-white/85">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#2E2E33] bg-[#222226] text-[#E4E4E7]">
                 <Wallet className="h-[18px] w-[18px]" aria-hidden="true" />
               </span>
             </div>
@@ -133,25 +136,25 @@ export function UserDashboardPage() {
             {/* Ledger Breakdown */}
             <div className="relative z-10 space-y-2.5">
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="ios-subcard border border-white/[0.06] bg-white/[0.06] px-4 py-3 backdrop-blur-[2px]">
-                  <p className="text-[11px] text-white/55">Total poin masuk</p>
+                <div className="ios-subcard border border-[#27272A] bg-[#202024] px-4 py-3">
+                  <p className="text-[11px] text-[#A1A1AA]">Total poin masuk</p>
                   <p className="tabular-data mt-1 font-display text-base font-bold text-white">
                     {formatPoints(summary?.totalEarned ?? 0)}
                   </p>
                 </div>
-                <div className="ios-subcard border border-white/[0.06] bg-white/[0.06] px-4 py-3 backdrop-blur-[2px]">
-                  <p className="text-[11px] text-white/55">Total poin terpakai</p>
+                <div className="ios-subcard border border-[#27272A] bg-[#202024] px-4 py-3">
+                  <p className="text-[11px] text-[#A1A1AA]">Total poin terpakai</p>
                   <p className="tabular-data mt-1 font-display text-base font-bold text-white">
                     {formatPoints(summary?.totalSpent ?? 0)}
                   </p>
                 </div>
               </div>
 
-              {/* Single-row button-height bar -> rounded-full for concentric harmony */}
-              <div className="flex items-center justify-between rounded-full border border-white/[0.06] bg-white/[0.06] px-4 py-3 text-xs backdrop-blur-[2px]">
-                <span className="inline-flex items-center gap-2 text-white/70">
-                  <Lock className="h-3.5 w-3.5 text-white/60" aria-hidden="true" />
-                  Poin tertahan (Payout hold)
+              {/* Single-row button-height bar -> rounded-full; solid opaque icon color avoids SVG stroke overlap */}
+              <div className="flex items-center justify-between rounded-full border border-[#27272A] bg-[#202024] px-4 py-3 text-xs">
+                <span className="inline-flex items-center gap-2 text-[#D4D4D8]">
+                  <Lock className="h-3.5 w-3.5 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
+                  <span>Poin tertahan (Payout hold)</span>
                 </span>
                 <span className="tabular-data font-semibold text-white">
                   {formatPoints(summary?.pendingHoldPoints ?? 0)}

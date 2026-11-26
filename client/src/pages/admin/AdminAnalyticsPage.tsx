@@ -258,12 +258,12 @@ export function AdminAnalyticsPage() {
               className="flex items-center justify-between rounded-[20px] bg-white/10 px-4 py-3 text-sm transition-colors hover:bg-white/15"
             >
               <span className="inline-flex items-center gap-2.5 font-medium">
-                <Banknote className="h-4 w-4 text-white/75" aria-hidden="true" />
+                <Banknote className="h-4 w-4 text-[#D4D4D8]" aria-hidden="true" />
                 <span>Payout Pending</span>
               </span>
               <span className="tabular-data inline-flex items-center gap-1 font-bold">
                 {kpi?.pendingPayoutsCount ?? 0}
-                <ArrowUpRight className="h-3.5 w-3.5 text-white/60" aria-hidden="true" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />
               </span>
             </Link>
 
@@ -272,12 +272,12 @@ export function AdminAnalyticsPage() {
               className="flex items-center justify-between rounded-[20px] bg-white/10 px-4 py-3 text-sm transition-colors hover:bg-white/15"
             >
               <span className="inline-flex items-center gap-2.5 font-medium">
-                <Gift className="h-4 w-4 text-white/75" aria-hidden="true" />
+                <Gift className="h-4 w-4 text-[#D4D4D8]" aria-hidden="true" />
                 <span>Klaim Reward Pending</span>
               </span>
               <span className="tabular-data inline-flex items-center gap-1 font-bold">
                 {kpi?.pendingRedemptionsCount ?? 0}
-                <ArrowUpRight className="h-3.5 w-3.5 text-white/60" aria-hidden="true" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />
               </span>
             </Link>
 

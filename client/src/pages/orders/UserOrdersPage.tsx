@@ -1,11 +1,20 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ArrowRight, Calendar, ClipboardList, MapPin, Plus, QrCode, Truck } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ArrowUpRight,
+  Calendar,
+  ClipboardList,
+  MapPin,
+  Plus,
+  QrCode,
+  RotateCcw,
+  Search,
+  Truck,
+  X,
+} from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { SelectDropdown } from '@/components/ui/select-dropdown';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
@@ -14,9 +23,15 @@ import { useRealtimeStore } from '@/stores/realtime.store';
 import { ApiSuccessResponse } from '@/types/auth';
 import { OrderDto, OrderMode, OrderStatus, TIME_SLOT_LABELS } from '@/types/order';
 
+function isOrderActive(status: OrderStatus) {
+  return status === 'PENDING' || status === 'ASSIGNED' || status === 'ON_THE_WAY';
+}
+
 export function UserOrdersPage() {
+  const navigate = useNavigate();
   const [orders, setOrders] = useState<OrderDto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'' | OrderStatus>('');
   const [modeFilter, setModeFilter] = useState<'' | OrderMode>('');
   const lastOrderEventAt = useRealtimeStore((s) => s.lastOrderEventAt);
@@ -40,158 +55,345 @@ export function UserOrdersPage() {
     void fetchOrders();
   }, [fetchOrders, lastOrderEventAt]);
 
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
-            Riwayat Pesanan Saya
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Pantau progres penjemputan, kode QR setor mandiri, dan hasil timbangan aktual Anda.
-          </p>
+  const filteredOrders = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return orders;
+    return orders.filter((o) => {
+      const loc = (o.mode === 'PICKUP' ? o.pickupAddress : o.dropPoint?.name) ?? '';
+      const cats = o.items.map((i) => i.wasteCategory.name).join(' ');
+      return (
+        o.bookingCode.toLowerCase().includes(q) ||
+        loc.toLowerCase().includes(q) ||
+        cats.toLowerCase().includes(q)
+      );
+    });
+  }, [orders, search]);
+
+  const activeOrders = useMemo(
+    () => filteredOrders.filter((o) => isOrderActive(o.status)),
+    [filteredOrders]
+  );
+  const historyOrders = useMemo(
+    () => filteredOrders.filter((o) => !isOrderActive(o.status)),
+    [filteredOrders]
+  );
+
+  const metrics = useMemo(() => {
+    const active = orders.filter((o) => isOrderActive(o.status)).length;
+    const completed = orders.filter((o) => o.status === 'COMPLETED').length;
+    const totalKg = orders
+      .filter((o) => o.status === 'COMPLETED')
+      .reduce((sum, o) => sum + (o.totalActualWeightKg ?? o.totalEstimatedWeightKg), 0);
+    return { active, completed, totalKg };
+  }, [orders]);
+
+  const hasActiveFilters = Boolean(search.trim() || statusFilter || modeFilter);
+
+  function handleResetFilters() {
+    setSearch('');
+    setStatusFilter('');
+    setModeFilter('');
+  }
+
+  function renderOrderCard(order: OrderDto, highlightActive = false) {
+    const isPickup = order.mode === 'PICKUP';
+    const locationText = isPickup ? order.pickupAddress : order.dropPoint?.name;
+
+    return (
+      <div
+        key={order.id}
+        role="button"
+        tabIndex={0}
+        onClick={() => navigate(`/orders/${order.id}`)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            navigate(`/orders/${order.id}`);
+          }
+        }}
+        className={`ios-card group flex h-full flex-col justify-between gap-5 border bg-card p-5 transition-colors duration-150 focus-visible:border-primary focus-visible:outline-none sm:p-6 ${
+          highlightActive
+            ? 'border-foreground/20 hover:border-primary'
+            : 'border-border hover:border-foreground/25'
+        }`}
+      >
+        {/* Top Row: Code + Mode + Status */}
+        <div className="space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="code-mono rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
+                {order.bookingCode}
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                {isPickup ? (
+                  <>
+                    <Truck className="h-3.5 w-3.5 shrink-0 text-[#67676F]" aria-hidden="true" />
+                    <span>Jemput Rumah</span>
+                  </>
+                ) : (
+                  <>
+                    <QrCode className="h-3.5 w-3.5 shrink-0 text-[#67676F]" aria-hidden="true" />
+                    <span>Setor Mandiri</span>
+                  </>
+                )}
+              </span>
+            </div>
+            <OrderStatusBadge status={order.status} />
+          </div>
+
+          {/* Primary Location & Schedule */}
+          <div>
+            <h3 className="line-clamp-1 font-display text-base font-bold text-foreground">
+              {locationText || 'Lokasi belum tersedia'}
+            </h3>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5 shrink-0 text-[#67676F]" aria-hidden="true" />
+                <span className="tabular-data">
+                  {new Date(order.scheduledDate).toLocaleDateString('id-ID', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}{' '}
+                  · {TIME_SLOT_LABELS[order.timeSlot]}
+                </span>
+              </span>
+              {order.dropPoint && isPickup && (
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#67676F]" aria-hidden="true" />
+                  <span className="truncate">{order.dropPoint.name}</span>
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Waste Category Items */}
+          <div className="flex flex-wrap gap-1.5">
+            {order.items.map((item) => (
+              <span
+                key={item.id}
+                className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-foreground/85"
+              >
+                {item.wasteCategory.name}{' '}
+                <span className="tabular-data text-muted-foreground">
+                  {formatKg(item.actualWeightKg ?? item.estimatedWeightKg, 1)}
+                </span>
+              </span>
+            ))}
+          </div>
         </div>
-        <Button asChild>
-          <Link to="/orders/new">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Buat Booking</span>
-          </Link>
-        </Button>
+
+        {/* Bottom Metric + Tactile Action */}
+        <div className="flex items-center justify-between border-t border-border/80 pt-4">
+          <div>
+            {order.status === 'COMPLETED' && order.totalPointsEarned !== null ? (
+              <div>
+                <p className="text-[11px] text-muted-foreground">Poin diterima</p>
+                <p className="tabular-data font-display text-base font-bold text-[#155E63]">
+                  +{formatPoints(order.totalPointsEarned)}
+                </p>
+              </div>
+            ) : (
+              <div>
+                <p className="text-[11px] text-muted-foreground">Estimasi berat</p>
+                <p className="tabular-data font-display text-base font-bold text-foreground">
+                  {formatKg(order.totalEstimatedWeightKg, 1)}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors duration-150 group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
+            <span>{highlightActive && !isPickup ? 'Buka QR & Detail' : 'Detail & Timeline'}</span>
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Editorial Header + Inline Metrics + Primary Action */}
+      <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+        <div>
+          <p className="text-sm font-medium text-muted-foreground">Aktivitas Setoran · Kota Bandung</p>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[32px]">
+            Pesanan Saya
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-5 border-t border-border/80 pt-4 lg:justify-end lg:gap-8 lg:border-t-0 lg:pt-0">
+          <div className="flex items-center gap-6 sm:gap-8">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Berjalan</p>
+              <p className="tabular-data mt-0.5 font-display text-xl font-bold text-foreground sm:text-2xl">
+                {metrics.active}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Selesai</p>
+              <p className="tabular-data mt-0.5 font-display text-xl font-bold text-[#155E63] sm:text-2xl">
+                {metrics.completed}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Berat terverifikasi</p>
+              <p className="tabular-data mt-0.5 font-display text-xl font-bold text-foreground sm:text-2xl">
+                {formatKg(metrics.totalKg, 1)}
+              </p>
+            </div>
+          </div>
+
+          <Button asChild size="default">
+            <Link to="/orders/new">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Buat Booking</span>
+            </Link>
+          </Button>
+        </div>
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2.5 rounded-[24px] border border-border bg-card p-3.5">
-        <SelectDropdown
-          value={statusFilter}
-          onChange={(v) => setStatusFilter(v as '' | OrderStatus)}
-          ariaLabel="Filter status pesanan"
-          shape="pill"
-          className="w-full sm:w-52"
-          options={[
-            { value: '', label: 'Semua Status' },
-            { value: 'PENDING', label: 'Menunggu' },
-            { value: 'ASSIGNED', label: 'Kurir Ditugaskan' },
-            { value: 'ON_THE_WAY', label: 'Menuju Lokasi' },
-            { value: 'COMPLETED', label: 'Selesai' },
-            { value: 'CANCELLED', label: 'Dibatalkan' },
-          ]}
-        />
+      {/* Concentric Pill Filter Toolbar (matches Peta 100%) */}
+      <div className="relative z-20 rounded-[26px] border border-border bg-card p-2.5 lg:rounded-full">
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+          <div className="relative flex-1">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#67676F]"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari kode ECO-XXXX, alamat, atau jenis limbah..."
+              aria-label="Cari pesanan"
+              className="flex h-10 w-full rounded-full border border-border bg-background/70 pl-10 pr-10 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus-visible:border-[1.5px] focus-visible:border-primary focus-visible:bg-card focus-visible:outline-none"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label="Hapus kata pencarian"
+                className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
 
-        <SelectDropdown
-          value={modeFilter}
-          onChange={(v) => setModeFilter(v as '' | OrderMode)}
-          ariaLabel="Filter mode pesanan"
-          shape="pill"
-          className="w-full sm:w-60"
-          options={[
-            { value: '', label: 'Semua Mode' },
-            { value: 'PICKUP', label: 'Jemput Rumah (PICKUP)' },
-            { value: 'SELF_DROPOFF', label: 'Setor Mandiri (SELF_DROPOFF)' },
-          ]}
-        />
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:items-center">
+            <SelectDropdown
+              value={statusFilter}
+              onChange={(v) => setStatusFilter(v as '' | OrderStatus)}
+              ariaLabel="Filter status pesanan"
+              shape="pill"
+              className="w-full lg:w-48"
+              options={[
+                { value: '', label: 'Semua Status' },
+                { value: 'PENDING', label: 'Menunggu' },
+                { value: 'ASSIGNED', label: 'Kurir Ditugaskan' },
+                { value: 'ON_THE_WAY', label: 'Menuju Lokasi' },
+                { value: 'COMPLETED', label: 'Selesai' },
+                { value: 'CANCELLED', label: 'Dibatalkan' },
+              ]}
+            />
+
+            <SelectDropdown
+              value={modeFilter}
+              onChange={(v) => setModeFilter(v as '' | OrderMode)}
+              ariaLabel="Filter mode pesanan"
+              shape="pill"
+              className="w-full lg:w-52"
+              options={[
+                { value: '', label: 'Semua Mode' },
+                { value: 'PICKUP', label: 'Jemput Rumah' },
+                { value: 'SELF_DROPOFF', label: 'Setor Mandiri' },
+              ]}
+            />
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-4 text-xs font-semibold text-muted-foreground transition-colors hover:border-destructive/35 hover:bg-destructive-soft hover:text-destructive-ink active:scale-[0.97] sm:col-span-2 lg:col-span-1"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Reset</span>
+              </button>
+            )}
+          </div>
+        </div>
       </div>
 
+      {/* Content */}
       {loading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2" aria-busy="true">
           {[1, 2, 3, 4].map((n) => (
-            <Skeleton key={n} className="h-44 rounded-2xl" />
+            <Skeleton key={n} className="ios-card h-52" />
           ))}
         </div>
-      ) : orders.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center py-12 text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-              <ClipboardList className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <h2 className="mt-3 font-display text-base font-semibold text-foreground">
-              Belum ada pesanan setor limbah
-            </h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Buat pesanan jemput rumah atau setor mandiri untuk mulai mengumpulkan Eco-Points.
-            </p>
-            <Button asChild className="mt-4">
-              <Link to="/orders/new">Buat Booking Pertama</Link>
-            </Button>
-          </CardContent>
-        </Card>
+      ) : filteredOrders.length === 0 ? (
+        <div className="ios-card flex flex-col items-center border border-border bg-card px-6 py-14 text-center">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-[#67676F]">
+            <ClipboardList className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <h2 className="mt-4 font-display text-lg font-bold text-foreground">
+            {hasActiveFilters ? 'Tidak ada pesanan yang cocok' : 'Belum ada pesanan setor limbah'}
+          </h2>
+          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+            {hasActiveFilters
+              ? 'Ubah kata kunci pencarian atau reset filter status dan mode untuk melihat semua pesanan.'
+              : 'Buat pesanan jemput rumah atau setor mandiri ke drop-point Bandung untuk mulai mengumpulkan Eco-Points.'}
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+            {hasActiveFilters ? (
+              <Button variant="outline" onClick={handleResetFilters}>
+                Reset Filter
+              </Button>
+            ) : (
+              <Button asChild>
+                <Link to="/orders/new">Buat Booking Pertama</Link>
+              </Button>
+            )}
+          </div>
+        </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {orders.map((order) => (
-            <Card key={order.id} className="transition-colors hover:border-input">
-              <CardContent className="flex h-full flex-col justify-between gap-4 p-5">
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="tabular-data rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-bold text-foreground">
-                        {order.bookingCode}
-                      </span>
-                      <Badge variant="neutral">
-                        {order.mode === 'PICKUP' ? (
-                          <>
-                            <Truck className="h-3 w-3" aria-hidden="true" />
-                            <span>Pickup</span>
-                          </>
-                        ) : (
-                          <>
-                            <QrCode className="h-3 w-3" aria-hidden="true" />
-                            <span>Self Drop-Off</span>
-                          </>
-                        )}
-                      </Badge>
-                    </div>
-                    <OrderStatusBadge status={order.status} />
-                  </div>
+        <div className="space-y-7">
+          {activeOrders.length > 0 && (
+            <section className="space-y-3.5">
+              <div className="flex items-center justify-between px-1">
+                <h2 className="font-display text-base font-bold text-foreground">
+                  Pesanan Berjalan{' '}
+                  <span className="tabular-data ml-1 text-sm font-medium text-muted-foreground">
+                    ({activeOrders.length})
+                  </span>
+                </h2>
+                <span className="text-xs text-muted-foreground">
+                  Tunjukkan kode QR ke kurir saat setor mandiri
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {activeOrders.map((order) => renderOrderCard(order, true))}
+              </div>
+            </section>
+          )}
 
-                  <div className="space-y-1 text-xs text-muted-foreground">
-                    <p className="flex items-center gap-1.5">
-                      <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span className="tabular-data">
-                        {new Date(order.scheduledDate).toLocaleDateString('id-ID')} •{' '}
-                        {TIME_SLOT_LABELS[order.timeSlot]}
-                      </span>
-                    </p>
-                    <p className="flex items-start gap-1.5">
-                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span className="line-clamp-1">
-                        {order.mode === 'PICKUP' ? order.pickupAddress : order.dropPoint?.name}
-                      </span>
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {order.items.map((item) => (
-                      <span
-                        key={item.id}
-                        className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-slate-700"
-                      >
-                        {item.wasteCategory.name} ({formatKg(item.actualWeightKg ?? item.estimatedWeightKg, 1)})
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between border-t border-border pt-3">
-                  <div>
-                    {order.status === 'COMPLETED' && order.totalPointsEarned !== null ? (
-                      <span className="tabular-data text-sm font-bold text-accent-ink">
-                        +{formatPoints(order.totalPointsEarned)}
-                      </span>
-                    ) : (
-                      <span className="tabular-data text-xs text-muted-foreground">
-                        Estimasi {formatKg(order.totalEstimatedWeightKg, 1)}
-                      </span>
-                    )}
-                  </div>
-                  <Button asChild variant="outline" size="sm">
-                    <Link to={`/orders/${order.id}`}>
-                      <span>Detail &amp; Timeline</span>
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+          {historyOrders.length > 0 && (
+            <section className="space-y-3.5">
+              <div className="flex items-center justify-between px-1">
+                <h2 className="font-display text-base font-bold text-foreground">
+                  Riwayat Selesai &amp; Lainnya{' '}
+                  <span className="tabular-data ml-1 text-sm font-medium text-muted-foreground">
+                    ({historyOrders.length})
+                  </span>
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {historyOrders.map((order) => renderOrderCard(order, false))}
+              </div>
+            </section>
+          )}
         </div>
       )}
     </div>
