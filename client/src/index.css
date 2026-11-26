@@ -139,13 +139,25 @@
   @apply font-mono tabular-nums;
 }
 
-/* Smooth iOS card radii (concentric 30px outer / 20px inner; single-row bars use rounded-full) */
+/* Smooth iOS card radii (concentric 30px outer / 20px inner; upgraded to true continuous squircle where supported) */
 .ios-card {
   border-radius: 30px;
 }
 
 .ios-subcard {
   border-radius: 20px;
+}
+
+@supports (corner-shape: squircle) {
+  .ios-card {
+    border-radius: 42px;
+    corner-shape: squircle;
+  }
+
+  .ios-subcard {
+    border-radius: 28px;
+    corner-shape: squircle;
+  }
 }
 
 @keyframes popover-in {

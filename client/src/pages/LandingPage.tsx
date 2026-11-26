@@ -208,82 +208,63 @@ export function LandingPage() {
       </header>
 
       <main>
-        {/* BAND 1: Full-Viewport Editorial Bento Hero (100dvh - 4rem header) */}
+        {/* BAND 1: Full-Viewport Editorial Top Split + Panoramic Visual Canvas (100dvh - 4rem header) */}
         <section
           id="beranda"
-          className="animate-page-enter flex min-h-[calc(100dvh-4rem)] scroll-mt-16 items-center bg-background py-8 lg:py-10"
+          className="animate-page-enter flex min-h-[calc(100dvh-4rem)] scroll-mt-16 items-center bg-background py-6 lg:py-8"
         >
-          <div className="mx-auto grid w-full max-w-[1360px] grid-cols-1 items-center gap-10 px-4 lg:grid-cols-12 lg:gap-12 lg:px-8">
-            {/* Left (5 cols): Focused Editorial Headline, Copy & CTAs */}
-            <div className="flex flex-col justify-center lg:col-span-5">
-              <p className="text-sm font-semibold text-[#155E63]">
-                Kota Bandung
-              </p>
+          <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-8 px-4 lg:gap-9 lg:px-8">
+            {/* Top Row: Asymmetric Editorial Split (Headline left, concise copy & CTAs right) */}
+            <div className="grid grid-cols-1 items-end gap-6 lg:grid-cols-12 lg:gap-10">
+              <div className="lg:col-span-7">
+                <p className="text-sm font-semibold text-[#155E63]">
+                  Kota Bandung
+                </p>
 
-              <h1 className="mt-4 font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-foreground sm:text-5xl xl:text-[56px]">
-                Setor limbah terpilah, ubah jadi{' '}
-                <span className="text-[#155E63]">Eco-Points.</span>
-              </h1>
+                <h1 className="mt-3 font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground sm:text-5xl xl:text-[58px]">
+                  Setor limbah terpilah, ubah jadi{' '}
+                  <span className="text-[#155E63]">Eco-Points.</span>
+                </h1>
+              </div>
 
-              <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-[17px]">
-                Pesan penjemputan langsung ke rumah atau antar mandiri ke Drop-Point terdekat di Bandung. Setiap kilogram ditimbang transparan dan otomatis tercatat sebagai saldo poin serta reduksi CO₂e.
-              </p>
+              <div className="flex flex-col justify-end lg:col-span-5 lg:pb-1">
+                <p className="text-base leading-relaxed text-muted-foreground">
+                  Jemput langsung ke rumah atau antar mandiri ke Drop-Point Bandung. Setiap kilogram ditimbang transparan dan masuk otomatis ke saldo Eco-Points serta catatan reduksi CO₂e.
+                </p>
 
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Button
-                  asChild
-                  size="lg"
-                  className="min-h-[52px] w-full rounded-full px-7 text-sm sm:w-auto"
-                >
-                  <Link to={dashboardHref}>
-                    <span>{user ? 'Masuk ke Dashboard' : 'Mulai Setor Sekarang'}</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </Button>
-                <Button
-                  asChild
-                  variant="outline"
-                  size="lg"
-                  className="min-h-[52px] w-full rounded-full bg-card px-6 text-sm sm:w-auto"
-                >
-                  <a href="#jaringan-bandung">
-                    <Compass className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
-                    <span>Lihat Peta Bandung</span>
-                  </a>
-                </Button>
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <Button
+                    asChild
+                    size="lg"
+                    className="min-h-[50px] w-full rounded-full px-7 text-sm sm:w-auto"
+                  >
+                    <Link to={dashboardHref}>
+                      <span>{user ? 'Masuk ke Dashboard' : 'Mulai Setor Sekarang'}</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </Button>
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="lg"
+                    className="min-h-[50px] w-full rounded-full bg-card px-6 text-sm sm:w-auto"
+                  >
+                    <a href="#jaringan-bandung">
+                      <Compass className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
+                      <span>Lihat Peta Bandung</span>
+                    </a>
+                  </Button>
+                </div>
               </div>
             </div>
 
-            {/* Right (7 cols): Asymmetric Bento Stage (Widescreen Illustration + 3 Grounded Bento Stat Tiles) */}
-            <div className="grid grid-cols-12 gap-3 lg:col-span-7">
-              <div className="col-span-12 overflow-hidden rounded-[24px] border border-border/80 bg-[#EFECE7] shadow-[0_1px_2px_rgba(24,24,27,0.03)]">
-                <img
-                  src="/hero-ecodrop-illustration.jpg"
-                  alt="Ilustrasi vektor Drop-Point daur ulang dan armada jemput EcoDrop di Kota Bandung"
-                  className="h-[240px] w-full object-cover object-[center_64%] transition-transform duration-700 ease-out hover:scale-[1.02] sm:h-[320px] lg:h-[min(48dvh,380px)]"
-                />
-              </div>
-
-              <div className="col-span-4 flex min-h-[104px] flex-col justify-between rounded-[20px] border border-border/80 bg-card p-4 shadow-[0_1px_2px_rgba(24,24,27,0.03)] sm:min-h-[118px] sm:p-5">
-                <p className="text-xs font-medium text-muted-foreground">Drop-Point aktif</p>
-                <p className="tabular-data font-display text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
-                  {loading ? '-' : dropPoints.length}
-                </p>
-              </div>
-
-              <div className="col-span-4 flex min-h-[104px] flex-col justify-between rounded-[20px] border border-border/80 bg-card p-4 shadow-[0_1px_2px_rgba(24,24,27,0.03)] sm:min-h-[118px] sm:p-5">
-                <p className="text-xs font-medium text-muted-foreground">Kategori limbah</p>
-                <p className="tabular-data font-display text-2xl font-extrabold tracking-tight text-[#155E63] sm:text-3xl">
-                  {loading ? '-' : categories.length}
-                </p>
-              </div>
-
-              <div className="col-span-4 flex min-h-[104px] flex-col justify-between rounded-[20px] bg-[#155E63] p-4 text-white shadow-[0_1px_2px_rgba(24,24,27,0.06)] sm:min-h-[118px] sm:p-5">
-                <p className="text-xs font-medium text-white/80">Tarif terkunci</p>
-                <p className="tabular-data font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-                  100%
-                </p>
-              </div>
+            {/* Bottom Row: Full-Width Panoramic Swiss Illustration Stage with iOS Squircle Corners */}
+            <div className="ios-card overflow-hidden border border-border/75 bg-[#EFECE7] shadow-[0_1px_2px_rgba(24,24,27,0.03)]">
+              <img
+                src="/hero-ecodrop-wide.jpg"
+                alt="Ilustrasi vektor panorama Drop-Point daur ulang dan armada jemput EcoDrop di Kota Bandung"
+                className="h-[220px] w-full object-cover object-center transition-transform duration-700 ease-out hover:scale-[1.015] sm:h-[300px] lg:h-[min(52dvh,430px)]"
+              />
             </div>
           </div>
         </section>
