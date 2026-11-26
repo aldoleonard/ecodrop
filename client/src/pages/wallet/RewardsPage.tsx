@@ -1,9 +1,19 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Check, Copy, Gift, Loader2, PackageCheck, Ticket, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Check,
+  Copy,
+  Gift,
+  Loader2,
+  Package,
+  PackageCheck,
+  Sprout,
+  Ticket,
+  X,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { cn, formatDateTime, formatPoints } from '@/lib/utils';
@@ -12,12 +22,19 @@ import { useRealtimeStore } from '@/stores/realtime.store';
 import { ApiSuccessResponse } from '@/types/auth';
 import { RewardDto, RewardRedemptionDto } from '@/types/wallet';
 
+const CATEGORY_META: Record<string, { label: string; icon: typeof Ticket }> = {
+  VOUCHER: { label: 'Voucher', icon: Ticket },
+  DONATION: { label: 'Donasi', icon: Sprout },
+  MERCHANDISE: { label: 'Merchandise', icon: Package },
+};
+
 export function RewardsPage() {
   const user = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
   const lastWalletEventAt = useRealtimeStore((s) => s.lastWalletEventAt);
 
   const [tab, setTab] = useState<'catalog' | 'claims'>('catalog');
+  const [categoryFilter, setCategoryFilter] = useState<string>('');
   const [rewards, setRewards] = useState<RewardDto[]>([]);
   const [claims, setClaims] = useState<RewardRedemptionDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,6 +61,15 @@ export function RewardsPage() {
   useEffect(() => {
     void loadData();
   }, [loadData, lastWalletEventAt]);
+
+  useEffect(() => {
+    if (!confirmReward) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !redeeming) setConfirmReward(null);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [confirmReward, redeeming]);
 
   async function handleConfirmRedeem() {
     if (!confirmReward || redeeming) return;
@@ -75,80 +101,189 @@ export function RewardsPage() {
 
   const currentBalance = user?.pointsBalance ?? 0;
 
+  const categories = useMemo(
+    () => Array.from(new Set(rewards.map((r) => r.category))),
+    [rewards]
+  );
+
+  const visibleRewards = useMemo(
+    () => (categoryFilter ? rewards.filter((r) => r.category === categoryFilter) : rewards),
+    [rewards, categoryFilter]
+  );
+
+  const affordableCount = useMemo(
+    () => rewards.filter((r) => r.stock > 0 && currentBalance >= r.pointsCost).length,
+    [rewards, currentBalance]
+  );
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="space-y-6">
+      {/* Editorial Header + Full-Width Mobile 3-Column Metrics */}
+      <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
-            Katalog Reward &amp; Klaim
+          <p className="text-sm font-medium text-muted-foreground">Katalog Hadiah · Penukaran Atomik</p>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[32px]">
+            Tukar Eco-Points
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Tukarkan Eco-Points Anda dengan voucher mitra atau donasi bibit pohon secara atomik.
-          </p>
         </div>
-        <div className="rounded-xl border border-accent-border bg-accent-soft px-4 py-2 text-right">
-          <p className="text-[11px] font-medium text-accent-ink">Saldo Tersedia</p>
-          <p className="tabular-data text-lg font-bold text-accent-ink">{formatPoints(currentBalance)}</p>
+
+        <div className="grid w-full grid-cols-3 gap-4 border-t border-border/80 pt-4 sm:flex sm:w-auto sm:items-center sm:gap-9 lg:border-t-0 lg:pt-0">
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">Saldo tersedia</p>
+            <p className="tabular-data mt-0.5 font-display text-xl font-bold text-foreground sm:text-2xl">
+              {formatPoints(currentBalance)}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">Siap ditukar</p>
+            <p className="tabular-data mt-0.5 font-display text-xl font-bold text-[#155E63] sm:text-2xl">
+              {affordableCount} item
+            </p>
+          </div>
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">Klaim saya</p>
+            <p className="tabular-data mt-0.5 font-display text-xl font-bold text-foreground sm:text-2xl">
+              {claims.length}
+            </p>
+          </div>
         </div>
       </div>
 
-      <div className="flex gap-2 rounded-2xl border border-border bg-card p-1.5">
-        <button
-          type="button"
-          onClick={() => setTab('catalog')}
-          className={cn(
-            'flex-1 rounded-xl py-2.5 text-sm font-semibold transition-colors',
-            tab === 'catalog' ? 'bg-primary text-primary-foreground' : 'text-slate-700 hover:bg-muted'
-          )}
-        >
-          Katalog Hadiah ({rewards.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('claims')}
-          className={cn(
-            'flex-1 rounded-xl py-2.5 text-sm font-semibold transition-colors',
-            tab === 'claims' ? 'bg-primary text-primary-foreground' : 'text-slate-700 hover:bg-muted'
-          )}
-        >
-          Riwayat Klaim Saya ({claims.length})
-        </button>
+      {/* Concentric Pill Tab + Category Filter Bar */}
+      <div className="flex flex-col gap-2.5 rounded-[26px] border border-border bg-card p-2 lg:flex-row lg:items-center lg:justify-between lg:rounded-full">
+        <div className="grid grid-cols-2 gap-1.5 sm:inline-flex">
+          <button
+            type="button"
+            onClick={() => setTab('catalog')}
+            className={cn(
+              'rounded-full px-5 py-2.5 text-xs font-semibold transition-colors sm:text-sm',
+              tab === 'catalog'
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            )}
+          >
+            Katalog Hadiah ({rewards.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('claims')}
+            className={cn(
+              'rounded-full px-5 py-2.5 text-xs font-semibold transition-colors sm:text-sm',
+              tab === 'claims'
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            )}
+          >
+            Riwayat Klaim ({claims.length})
+          </button>
+        </div>
+
+        {tab === 'catalog' && categories.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 px-1 lg:pr-1">
+            <button
+              type="button"
+              onClick={() => setCategoryFilter('')}
+              className={cn(
+                'rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors',
+                categoryFilter === ''
+                  ? 'bg-muted font-semibold text-foreground'
+                  : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+              )}
+            >
+              Semua
+            </button>
+            {categories.map((cat) => {
+              const meta = CATEGORY_META[cat];
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategoryFilter((prev) => (prev === cat ? '' : cat))}
+                  className={cn(
+                    'rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors',
+                    categoryFilter === cat
+                      ? 'bg-muted font-semibold text-foreground'
+                      : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                  )}
+                >
+                  {meta?.label ?? cat}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
+      {/* Content */}
       {loading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
           {[1, 2, 3].map((n) => (
-            <Skeleton key={n} className="h-48 rounded-2xl" />
+            <Skeleton key={n} className="ios-card h-60" />
           ))}
         </div>
       ) : tab === 'catalog' ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {rewards.map((reward) => {
+          {visibleRewards.map((reward) => {
             const outOfStock = reward.stock <= 0;
             const insufficient = currentBalance < reward.pointsCost;
+            const shortfall = Math.max(0, reward.pointsCost - currentBalance);
+            const progressPct = Math.min(100, Math.round((currentBalance / Math.max(reward.pointsCost, 1)) * 100));
+            const catMeta = CATEGORY_META[reward.category] ?? { label: reward.category, icon: Gift };
+            const CatIcon = catMeta.icon;
+
             return (
-              <Card key={reward.id} className="flex flex-col justify-between">
-                <CardHeader>
+              <div
+                key={reward.id}
+                className="ios-card flex flex-col justify-between gap-5 border border-border bg-card p-5 transition-colors hover:border-foreground/25 sm:p-6"
+              >
+                <div className="space-y-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <Badge variant="primary">{reward.category}</Badge>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-medium text-foreground">
+                      <CatIcon className="h-3.5 w-3.5 shrink-0 text-[#67676F]" aria-hidden="true" />
+                      <span>{catMeta.label}</span>
+                    </span>
                     <span className="tabular-data text-xs text-muted-foreground">
-                      Stok: <strong className="text-foreground">{reward.stock}</strong>
+                      Stok <strong className="font-semibold text-foreground">{reward.stock}</strong>
                     </span>
                   </div>
-                  <CardTitle className="mt-2">{reward.name}</CardTitle>
-                  <CardDescription>{reward.description}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="flex items-center justify-between rounded-xl border border-accent-border bg-accent-soft/50 px-3.5 py-2.5">
-                    <span className="text-xs text-muted-foreground">Harga Tukar</span>
-                    <span className="tabular-data text-base font-bold text-accent-ink">
-                      {formatPoints(reward.pointsCost)}
-                    </span>
+
+                  <div>
+                    <h2 className="font-display text-base font-bold leading-snug text-foreground sm:text-lg">
+                      {reward.name}
+                    </h2>
+                    <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                      {reward.description}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  {/* Price Row + Progress when insufficient */}
+                  <div className="ios-subcard bg-muted/60 px-4 py-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-muted-foreground">Harga tukar</span>
+                      <span className="tabular-data font-display text-base font-bold text-foreground">
+                        {formatPoints(reward.pointsCost)}
+                      </span>
+                    </div>
+                    {insufficient && !outOfStock && (
+                      <div className="mt-2 space-y-1">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-border/90">
+                          <div
+                            className="h-full rounded-full bg-primary transition-[width] duration-300"
+                            style={{ width: `${progressPct}%` }}
+                          />
+                        </div>
+                        <p className="tabular-data text-[11px] text-muted-foreground">
+                          Terkumpul {progressPct}% · Kurang {formatPoints(shortfall)}
+                        </p>
+                      </div>
+                    )}
                   </div>
 
                   <Button
                     className="w-full"
-                    variant="accent"
+                    variant={outOfStock || insufficient ? 'secondary' : 'default'}
                     disabled={outOfStock || insufficient}
                     onClick={() => setConfirmReward(reward)}
                   >
@@ -157,36 +292,43 @@ export function RewardsPage() {
                       {outOfStock
                         ? 'Stok Habis'
                         : insufficient
-                          ? 'Saldo Belum Cukup'
+                          ? `Kurang ${formatPoints(shortfall)}`
                           : 'Tukar Poin'}
                     </span>
                   </Button>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             );
           })}
         </div>
       ) : claims.length === 0 ? (
-        <Card>
-          <CardContent className="p-10 text-center text-sm text-muted-foreground">
-            Belum ada riwayat penukaran reward. Pilih hadiah di Katalog Hadiah.
-          </CardContent>
-        </Card>
+        <div className="ios-card flex flex-col items-center border border-border bg-card px-6 py-14 text-center">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-[#67676F]">
+            <Ticket className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <h2 className="mt-4 font-display text-lg font-bold text-foreground">Belum ada riwayat klaim</h2>
+          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+            Tukarkan Eco-Points Anda dengan voucher mitra, donasi bibit pohon, atau merchandise di Katalog Hadiah.
+          </p>
+          <Button variant="outline" className="mt-5" onClick={() => setTab('catalog')}>
+            Lihat Katalog Hadiah
+          </Button>
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {claims.map((claim) => (
             <Card key={claim.id}>
-              <CardContent className="space-y-3 p-5">
-                <div className="flex items-center justify-between gap-2">
+              <CardContent className="space-y-4 p-5 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <Badge variant={claim.status === 'FULFILLED' ? 'available' : 'warning'}>
                     {claim.status === 'FULFILLED' ? (
                       <>
-                        <PackageCheck className="h-3 w-3" aria-hidden="true" />
+                        <PackageCheck className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Terpenuhi</span>
                       </>
                     ) : (
                       <>
-                        <Ticket className="h-3 w-3" aria-hidden="true" />
+                        <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Menunggu Pemenuhan</span>
                       </>
                     )}
@@ -198,22 +340,23 @@ export function RewardsPage() {
 
                 <div>
                   <h2 className="font-display text-base font-bold text-foreground">{claim.reward.name}</h2>
-                  <p className="tabular-data text-xs text-accent-ink">
-                    Ditukar dengan {formatPoints(claim.pointsSpent)}
+                  <p className="tabular-data mt-0.5 text-xs text-muted-foreground">
+                    Ditukar dengan <strong className="text-foreground">{formatPoints(claim.pointsSpent)}</strong>
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between rounded-xl border border-border bg-muted/60 px-3.5 py-2.5">
-                  <div>
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Kode Klaim</p>
-                    <p className="tabular-data text-base font-bold tracking-wider text-primary">
+                {/* Single-row button-height code bar -> rounded-full */}
+                <div className="flex items-center justify-between rounded-full border border-border bg-muted/55 py-2 pl-4 pr-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-xs text-muted-foreground">Kode klaim</span>
+                    <span className="code-mono text-sm font-bold tracking-wider text-foreground">
                       {claim.claimCode}
-                    </p>
+                    </span>
                   </div>
                   <Button variant="outline" size="sm" onClick={() => handleCopy(claim.claimCode)}>
                     {copiedCode === claim.claimCode ? (
                       <>
-                        <Check className="h-3.5 w-3.5 text-[#0E7490]" aria-hidden="true" />
+                        <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
                         <span>Tersalin</span>
                       </>
                     ) : (
@@ -233,41 +376,47 @@ export function RewardsPage() {
       {/* Confirm Redemption Modal */}
       {confirmReward && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-label="Konfirmasi Penukaran Reward"
         >
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-lg">
-            <div className="flex items-center justify-between">
+          <div className="ios-card animate-popover-in w-full max-w-md border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.18)]">
+            <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-lg font-bold text-foreground">Konfirmasi Penukaran</h2>
-              <Button variant="ghost" size="icon" onClick={() => setConfirmReward(null)} aria-label="Tutup">
+              <button
+                type="button"
+                onClick={() => !redeeming && setConfirmReward(null)}
+                aria-label="Tutup"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
                 <X className="h-4 w-4" aria-hidden="true" />
-              </Button>
+              </button>
             </div>
-            <p className="mt-2 text-sm text-slate-700">
-              Anda akan menukar <strong className="tabular-data">{formatPoints(confirmReward.pointsCost)}</strong>{' '}
-              untuk <strong>{confirmReward.name}</strong>.
+            <p className="mt-2 text-sm text-muted-foreground">
+              Anda akan menukar{' '}
+              <strong className="tabular-data text-foreground">{formatPoints(confirmReward.pointsCost)}</strong>{' '}
+              untuk <strong className="text-foreground">{confirmReward.name}</strong>.
             </p>
-            <div className="mt-4 rounded-xl border border-border bg-muted/60 p-3 text-xs">
+            <div className="ios-subcard mt-4 space-y-2 bg-muted/60 p-4 text-xs">
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Saldo Saat Ini</span>
-                <span className="tabular-data font-medium">{formatPoints(currentBalance)}</span>
+                <span className="text-muted-foreground">Saldo saat ini</span>
+                <span className="tabular-data font-medium text-foreground">{formatPoints(currentBalance)}</span>
               </div>
-              <div className="mt-1 flex justify-between">
-                <span className="text-muted-foreground">Sisa Saldo Setelah Tukar</span>
-                <span className="tabular-data font-bold text-accent-ink">
+              <div className="flex justify-between border-t border-border/70 pt-2">
+                <span className="text-muted-foreground">Sisa saldo setelah tukar</span>
+                <span className="tabular-data font-bold text-foreground">
                   {formatPoints(currentBalance - confirmReward.pointsCost)}
                 </span>
               </div>
             </div>
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
               <Button variant="outline" onClick={() => setConfirmReward(null)} disabled={redeeming}>
                 Batal
               </Button>
-              <Button variant="accent" onClick={() => void handleConfirmRedeem()} disabled={redeeming}>
+              <Button variant="default" onClick={() => void handleConfirmRedeem()} disabled={redeeming}>
                 {redeeming && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                <span>Ya, Tukar Sekarang</span>
+                <span>Ya, Tukar</span>
               </Button>
             </div>
           </div>

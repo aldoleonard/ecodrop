@@ -223,8 +223,8 @@ export function UserOrdersPage() {
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-5 border-t border-border/80 pt-4 lg:justify-end lg:gap-8 lg:border-t-0 lg:pt-0">
-          <div className="flex items-center gap-6 sm:gap-8">
+        <div className="flex flex-col gap-4 border-t border-border/80 pt-4 sm:flex-row sm:items-center sm:justify-between lg:gap-8 lg:border-t-0 lg:pt-0">
+          <div className="grid w-full grid-cols-3 gap-4 sm:flex sm:w-auto sm:items-center sm:gap-8">
             <div>
               <p className="text-xs font-medium text-muted-foreground">Berjalan</p>
               <p className="tabular-data mt-0.5 font-display text-xl font-bold text-foreground sm:text-2xl">
@@ -238,14 +238,14 @@ export function UserOrdersPage() {
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-muted-foreground">Berat terverifikasi</p>
+              <p className="text-xs font-medium text-muted-foreground">Terverifikasi</p>
               <p className="tabular-data mt-0.5 font-display text-xl font-bold text-foreground sm:text-2xl">
                 {formatKg(metrics.totalKg, 1)}
               </p>
             </div>
           </div>
 
-          <Button asChild size="default">
+          <Button asChild size="default" className="w-full sm:w-auto">
             <Link to="/orders/new">
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Buat Booking</span>
@@ -362,7 +362,7 @@ export function UserOrdersPage() {
         <div className="space-y-7">
           {activeOrders.length > 0 && (
             <section className="space-y-3.5">
-              <div className="flex items-center justify-between px-1">
+              <div className="flex flex-col gap-0.5 px-1 sm:flex-row sm:items-center sm:justify-between">
                 <h2 className="font-display text-base font-bold text-foreground">
                   Pesanan Berjalan{' '}
                   <span className="tabular-data ml-1 text-sm font-medium text-muted-foreground">
