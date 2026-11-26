@@ -129,7 +129,12 @@ export function UserShell() {
             : 'pt-6 lg:pt-8'
         )}
       >
-        <Outlet />
+        <div
+          key={location.pathname}
+          className={cn('animate-page-enter', isMapRoute && 'flex min-h-0 flex-1 flex-col')}
+        >
+          <Outlet />
+        </div>
       </main>
 
       {/* Mobile Bottom Dock */}

@@ -17,24 +17,24 @@
     --muted-foreground: 240 4% 42%;    /* #67676F — Calm Muted Ink (WCAG AA >= 5.5:1) */
     --border: 40 13% 89%;              /* #E8E6E1 — Hairline Border */
     --input: 40 10% 82%;               /* #D5D2CB — Control Border */
-    --ring: 211 40% 23%;               /* #243B53 — Steel Navy Focus Ring */
+    --ring: 184 65% 24%;               /* #155E63 — Deep Petrol Focus Ring */
 
-    /* Primary Action: Deep Charcoal (Clean, timeless, zero electric blue) */
+    /* Primary Chrome: Deep Charcoal (Clean, timeless, zero electric blue) */
     --primary: 240 6% 10%;             /* #18181B — Deep Charcoal */
     --primary-foreground: 0 0% 100%;   /* #FFFFFF */
     --primary-hover: 240 5% 18%;       /* #2B2B30 */
-    --primary-soft: 210 33% 95%;       /* #EEF2F6 — Calm Steel Tint */
+    --primary-soft: 180 35% 94%;       /* #E9F4F4 — Deep Petrol Soft Tint */
 
     /* Secondary / Dark Anchor Surface */
     --secondary: 240 6% 10%;           /* #18181B */
     --secondary-foreground: 0 0% 100%; /* #FFFFFF */
 
-    /* Calm Editorial Brand Accent: Steel Navy (Links, highlights, Eco-Points emphasis) */
-    --accent: 211 40% 23%;             /* #243B53 — Steel Navy */
+    /* Signature Brand Accent: Deep Petrol (Sustainability & Bandung Circular Identity) */
+    --accent: 184 65% 24%;             /* #155E63 — Deep Petrol */
     --accent-foreground: 0 0% 100%;    /* #FFFFFF */
-    --accent-soft: 210 33% 95%;        /* #EEF2F6 */
-    --accent-ink: 211 40% 23%;         /* #243B53 (WCAG AAA 10.6:1 on #EEF2F6) */
-    --accent-border: 211 31% 87%;      /* #D3DCE6 */
+    --accent-soft: 180 35% 94%;        /* #E9F4F4 */
+    --accent-ink: 184 65% 24%;         /* #155E63 (WCAG AAA 7.4:1 on #FFFFFF) */
+    --accent-border: 182 32% 83%;      /* #C5E0E1 */
 
     /* Restrained Semantic Danger */
     --destructive: 344 64% 37%;        /* #9B2242 — Muted Wine */
@@ -139,8 +139,24 @@
   animation: popover-in 160ms var(--ease-out) forwards;
 }
 
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter {
+  animation: page-enter 220ms var(--ease-out) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-popover-in {
+  .animate-popover-in,
+  .animate-page-enter {
     animation: none;
   }
   .skeleton-shimmer::after {
@@ -172,22 +188,16 @@
   animation: skeleton-sweep 1.5s var(--ease-out) infinite;
 }
 
-/* Custom thin hover-reveal scrollbar in Deep Petrol brand accent (no arrows, invisible at rest) */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
-
-*:hover {
-  scrollbar-color: rgba(21, 94, 99, 0.35) transparent;
-}
-
+/* Custom thin hover-reveal scrollbar in Deep Petrol (Chromium uses ::-webkit-scrollbar; Firefox fallback below) */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
-::-webkit-scrollbar-button {
+::-webkit-scrollbar-button,
+::-webkit-scrollbar-button:single-button,
+::-webkit-scrollbar-button:start:decrement,
+::-webkit-scrollbar-button:end:increment {
   display: none;
   width: 0;
   height: 0;
@@ -203,11 +213,21 @@
 }
 
 *:hover::-webkit-scrollbar-thumb {
-  background-color: rgba(21, 94, 99, 0.35);
+  background-color: rgba(21, 94, 99, 0.36);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(21, 94, 99, 0.62);
+  background-color: rgba(21, 94, 99, 0.65);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  *:hover {
+    scrollbar-color: rgba(21, 94, 99, 0.36) transparent;
+  }
 }
 
 .leaflet-container {
