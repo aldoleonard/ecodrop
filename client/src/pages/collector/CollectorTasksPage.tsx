@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
+  Award,
   Calendar,
   CheckCircle2,
   ExternalLink,
+  Hand,
   Loader2,
   MapPin,
   Navigation,
@@ -13,15 +16,18 @@ import {
   Search,
   Truck,
   X,
+  XCircle,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
 import { WeighingVerificationModal } from '@/components/shared/WeighingVerificationModal';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import { SelectDropdown } from '@/components/ui/select-dropdown';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
+import { getCollectorShiftProgress } from '@/lib/gamification';
 import { cn, formatKg, formatPoints } from '@/lib/utils';
 import { ApiSuccessResponse } from '@/types/auth';
 import { OrderDto, TIME_SLOT_LABELS } from '@/types/order';
@@ -35,17 +41,26 @@ const STATUS_FILTER_OPTIONS = [
 
 export function CollectorTasksPage() {
   const [orders, setOrders] = useState<OrderDto[]>([]);
+  const [availableOrders, setAvailableOrders] = useState<OrderDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [startingId, setStartingId] = useState<string | null>(null);
+  const [claimingId, setClaimingId] = useState<string | null>(null);
   const [weighTarget, setWeighTarget] = useState<OrderDto | null>(null);
+  const [declineTarget, setDeclineTarget] = useState<OrderDto | null>(null);
+  const [declineReason, setDeclineReason] = useState('');
+  const [declining, setDeclining] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
 
   const loadTasks = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await api.get<ApiSuccessResponse<OrderDto[]>>('/collector/orders');
-      setOrders(res.data.data);
+      const [manifestRes, availableRes] = await Promise.all([
+        api.get<ApiSuccessResponse<OrderDto[]>>('/collector/orders'),
+        api.get<ApiSuccessResponse<OrderDto[]>>('/collector/orders/available'),
+      ]);
+      setOrders(manifestRes.data.data);
+      setAvailableOrders(availableRes.data.data);
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Gagal memuat manifest penjemputan'));
     } finally {
@@ -57,6 +72,23 @@ export function CollectorTasksPage() {
     void loadTasks();
   }, [loadTasks]);
 
+  useEffect(() => {
+    if (!declineTarget) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !declining) {
+        setDeclineTarget(null);
+        setDeclineReason('');
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [declineTarget, declining]);
+
   async function handleStartTrip(order: OrderDto) {
     setStartingId(order.id);
     try {
@@ -67,6 +99,44 @@ export function CollectorTasksPage() {
       toast.error(getApiErrorMessage(err, 'Gagal memperbarui status perjalanan'));
     } finally {
       setStartingId(null);
+    }
+  }
+
+  async function handleClaimOrder(order: OrderDto) {
+    setClaimingId(order.id);
+    try {
+      await api.patch(`/collector/orders/${order.id}/claim`);
+      toast.success(`Tugas ${order.bookingCode} berhasil diambil ke manifest Anda`);
+      await loadTasks();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Gagal mengambil tugas penjemputan'));
+      await loadTasks();
+    } finally {
+      setClaimingId(null);
+    }
+  }
+
+  async function handleDeclineSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!declineTarget) return;
+    if (declineReason.trim().length < 5) {
+      toast.error('Alasan penolakan minimal 5 karakter');
+      return;
+    }
+
+    setDeclining(true);
+    try {
+      await api.patch(`/collector/orders/${declineTarget.id}/decline`, {
+        reason: declineReason.trim(),
+      });
+      toast.success(`Tugas ${declineTarget.bookingCode} dikembalikan ke antrean Admin`);
+      setDeclineTarget(null);
+      setDeclineReason('');
+      await loadTasks();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Gagal mengembalikan tugas'));
+    } finally {
+      setDeclining(false);
     }
   }
 
@@ -87,6 +157,11 @@ export function CollectorTasksPage() {
     return { activeCount, completedCount, totalWeighedKg };
   }, [orders]);
 
+  const shiftStats = useMemo(
+    () => getCollectorShiftProgress(metrics.completedCount, metrics.totalWeighedKg),
+    [metrics.completedCount, metrics.totalWeighedKg]
+  );
+
   const filteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return orders.filter((order) => {
@@ -99,6 +174,18 @@ export function CollectorTasksPage() {
       );
     });
   }, [orders, searchQuery, statusFilter]);
+
+  const filteredAvailable = useMemo(() => {
+    if (statusFilter !== 'ALL') return [];
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return availableOrders;
+    return availableOrders.filter(
+      (order) =>
+        order.bookingCode.toLowerCase().includes(q) ||
+        order.user.fullName.toLowerCase().includes(q) ||
+        (order.pickupAddress ?? '').toLowerCase().includes(q)
+    );
+  }, [availableOrders, searchQuery, statusFilter]);
 
   const activeOrders = useMemo(
     () => filteredOrders.filter((o) => o.status === 'ASSIGNED' || o.status === 'ON_THE_WAY'),
@@ -161,6 +248,47 @@ export function CollectorTasksPage() {
         </div>
       </div>
 
+      {/* Compact Shift Target & Rank Strip (Lightweight Collector Gamification) */}
+      {!loading && (
+        <div className="ios-card flex flex-col gap-4 border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
+              <Award className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-display text-sm font-bold text-foreground">
+                  {shiftStats.rankName}
+                </p>
+                <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground">
+                  {formatKg(metrics.totalWeighedKg, 1)} terkumpul
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {shiftStats.nextRankName
+                  ? `${formatKg(shiftStats.remainingKgToNextRank, 1)} lagi menuju ${shiftStats.nextRankName}`
+                  : 'Peringkat tertinggi kurir Bandung tercapai'}
+              </p>
+            </div>
+          </div>
+
+          <div className="w-full space-y-1.5 sm:w-64">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-muted-foreground">Target shift</span>
+              <span className="tabular-data font-bold text-foreground">
+                {shiftStats.completedCount}/{shiftStats.shiftTarget} selesai
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full rounded-full bg-[#155E63] transition-all duration-300"
+                style={{ width: `${shiftStats.shiftPercent}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Concentric Pill Filter Toolbar (matches Pesanan & Peta 100%) */}
       <div className="relative z-20 rounded-[26px] border border-border bg-card p-2.5 lg:rounded-full">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
@@ -222,7 +350,7 @@ export function CollectorTasksPage() {
           <Skeleton className="h-52 rounded-[30px]" />
           <Skeleton className="h-52 rounded-[30px]" />
         </div>
-      ) : orders.length === 0 ? (
+      ) : orders.length === 0 && availableOrders.length === 0 ? (
         <div className="ios-card border border-border bg-white p-10 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F6F5F2]">
             <Truck className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
@@ -231,7 +359,7 @@ export function CollectorTasksPage() {
             Belum ada tugas penjemputan
           </h2>
           <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
-            Tugas penjemputan yang ditugaskan Admin akan muncul otomatis di manifest ini. Anda tetap bisa memverifikasi setor mandiri warga di Drop-Point.
+            Pesanan Jemput Rumah baru dari warga atau tugas dari Admin akan muncul otomatis di sini.
           </p>
           <div className="mt-5 flex justify-center">
             <Button asChild variant="outline" className="min-h-[44px] rounded-full px-5">
@@ -242,7 +370,7 @@ export function CollectorTasksPage() {
             </Button>
           </div>
         </div>
-      ) : filteredOrders.length === 0 ? (
+      ) : filteredOrders.length === 0 && filteredAvailable.length === 0 ? (
         <div className="ios-card border border-border bg-white p-10 text-center">
           <h2 className="font-display text-base font-semibold text-foreground">
             Tidak ada tugas yang cocok dengan filter
@@ -274,7 +402,7 @@ export function CollectorTasksPage() {
                 <span className="text-xs text-muted-foreground">
                   {activeOrders.length > 0
                     ? 'Prioritaskan order berstatus Menuju Lokasi'
-                    : 'Pesanan Jemput Rumah dari warga muncul otomatis setelah ditugaskan Admin'}
+                    : 'Ambil tugas dari antrean tersedia di bawah atau tunggu penugasan Admin'}
                 </span>
               </div>
 
@@ -286,10 +414,10 @@ export function CollectorTasksPage() {
                     </span>
                     <div>
                       <p className="font-display text-sm font-bold text-foreground">
-                        Belum ada penjemputan rumah yang ditugaskan
+                        Belum ada penjemputan aktif di manifest Anda
                       </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        Saat Admin menugaskan pesanan Jemput Rumah ke akun Anda, rute dan tombol navigasi akan tampil di sini.
+                        Anda dapat mengambil pesanan warga secara mandiri dari antrean tersedia atau menunggu penugasan Admin.
                       </p>
                     </div>
                   </div>
@@ -385,47 +513,63 @@ export function CollectorTasksPage() {
                         </div>
 
                         {/* Field Action Buttons (min 48px touch target) */}
-                        <div className="mt-5 flex flex-col gap-2 border-t border-border/80 pt-4 sm:flex-row">
-                          {mapsUrl && (
-                            <Button
-                              asChild
-                              variant="outline"
-                              size="lg"
-                              className="min-h-[48px] flex-1 rounded-full"
-                            >
-                              <a href={mapsUrl} target="_blank" rel="noopener noreferrer">
-                                <Navigation className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
-                                <span>Google Maps</span>
-                                <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                              </a>
-                            </Button>
-                          )}
+                        <div className="mt-5 flex flex-col gap-2 border-t border-border/80 pt-4">
+                          <div className="flex flex-col gap-2 sm:flex-row">
+                            {mapsUrl && (
+                              <Button
+                                asChild
+                                variant="outline"
+                                size="lg"
+                                className="min-h-[48px] flex-1 rounded-full"
+                              >
+                                <a href={mapsUrl} target="_blank" rel="noopener noreferrer">
+                                  <Navigation className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
+                                  <span>Google Maps</span>
+                                  <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                                </a>
+                              </Button>
+                            )}
+
+                            {order.status === 'ASSIGNED' && (
+                              <Button
+                                size="lg"
+                                className="min-h-[48px] flex-1 rounded-full bg-[#18181B] text-white hover:bg-[#27272A]"
+                                disabled={startingId === order.id}
+                                onClick={() => void handleStartTrip(order)}
+                              >
+                                {startingId === order.id ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                                ) : (
+                                  <Truck className="h-4 w-4" aria-hidden="true" />
+                                )}
+                                <span>Mulai Jalan</span>
+                              </Button>
+                            )}
+
+                            {order.status === 'ON_THE_WAY' && (
+                              <Button
+                                size="lg"
+                                className="min-h-[48px] flex-1 rounded-full bg-[#155E63] text-white hover:bg-[#114C50]"
+                                onClick={() => setWeighTarget(order)}
+                              >
+                                <Scale className="h-4 w-4" aria-hidden="true" />
+                                <span>Timbang &amp; Selesaikan</span>
+                              </Button>
+                            )}
+                          </div>
 
                           {order.status === 'ASSIGNED' && (
-                            <Button
-                              size="lg"
-                              className="min-h-[48px] flex-1 rounded-full bg-[#18181B] text-white hover:bg-[#27272A]"
-                              disabled={startingId === order.id}
-                              onClick={() => void handleStartTrip(order)}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeclineTarget(order);
+                                setDeclineReason('');
+                              }}
+                              className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-full text-xs font-semibold text-muted-foreground transition-colors hover:bg-destructive-soft hover:text-destructive-ink"
                             >
-                              {startingId === order.id ? (
-                                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                              ) : (
-                                <Truck className="h-4 w-4" aria-hidden="true" />
-                              )}
-                              <span>Mulai Jalan</span>
-                            </Button>
-                          )}
-
-                          {order.status === 'ON_THE_WAY' && (
-                            <Button
-                              size="lg"
-                              className="min-h-[48px] flex-1 rounded-full bg-[#155E63] text-white hover:bg-[#114C50]"
-                              onClick={() => setWeighTarget(order)}
-                            >
-                              <Scale className="h-4 w-4" aria-hidden="true" />
-                              <span>Timbang &amp; Selesaikan</span>
-                            </Button>
+                              <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Tolak &amp; Kembalikan ke Antrean</span>
+                            </button>
                           )}
                         </div>
                       </article>
@@ -433,6 +577,106 @@ export function CollectorTasksPage() {
                   })}
                 </div>
               )}
+            </section>
+          )}
+
+          {/* Available Open Pickup Pool (Hybrid Self-Claim) */}
+          {filteredAvailable.length > 0 && (
+            <section className="space-y-3.5">
+              <div className="flex flex-col gap-0.5 px-1 sm:flex-row sm:items-center sm:justify-between">
+                <h2 className="font-display text-base font-bold text-foreground">
+                  Antrean Jemput Tersedia{' '}
+                  <span className="tabular-data ml-1 text-sm font-medium text-muted-foreground">
+                    ({filteredAvailable.length})
+                  </span>
+                </h2>
+                <span className="text-xs text-muted-foreground">
+                  Pesanan Jemput Rumah warga yang belum diambil kurir
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                {filteredAvailable.map((order) => (
+                  <article
+                    key={order.id}
+                    className="ios-card flex flex-col justify-between border border-border bg-card p-5 sm:p-6"
+                  >
+                    <div className="space-y-3.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="code-mono rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
+                          {order.bookingCode}
+                        </span>
+                        <OrderStatusBadge status={order.status} />
+                      </div>
+
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <h3 className="font-display text-base font-bold text-foreground">
+                            {order.user.fullName}
+                          </h3>
+                          <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+                            {order.user.phone}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-[11px] text-muted-foreground">Estimasi</p>
+                          <p className="font-display text-sm font-bold tabular-nums text-foreground">
+                            {formatKg(order.totalEstimatedWeightKg, 1)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5 text-sm text-foreground/85">
+                        <p className="flex items-start gap-2">
+                          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#155E63]" aria-hidden="true" />
+                          <span className="leading-snug">{order.pickupAddress}</span>
+                        </p>
+                        <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <Calendar className="h-3.5 w-3.5 shrink-0 text-[#67676F]" aria-hidden="true" />
+                          <span className="tabular-nums">
+                            {new Date(order.scheduledDate).toLocaleDateString('id-ID', {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                            })}{' '}
+                            · {TIME_SLOT_LABELS[order.timeSlot]}
+                          </span>
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {order.items.map((item) => (
+                          <span
+                            key={item.id}
+                            className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-foreground/85"
+                          >
+                            {item.wasteCategory.name}{' '}
+                            <span className="tabular-data text-muted-foreground">
+                              {formatKg(item.estimatedWeightKg, 1)}
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-5 border-t border-border/80 pt-4">
+                      <Button
+                        size="lg"
+                        className="min-h-[48px] w-full rounded-full bg-[#155E63] text-white hover:bg-[#114C50]"
+                        disabled={claimingId === order.id}
+                        onClick={() => void handleClaimOrder(order)}
+                      >
+                        {claimingId === order.id ? (
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Hand className="h-4 w-4" aria-hidden="true" />
+                        )}
+                        <span>Ambil Tugas Jemput Ini</span>
+                      </Button>
+                    </div>
+                  </article>
+                ))}
+              </div>
             </section>
           )}
 
@@ -536,6 +780,82 @@ export function CollectorTasksPage() {
           }}
         />
       )}
+
+      {/* Portaled Scroll-Locked Decline Task Modal (no backdrop-click dismissal) */}
+      {declineTarget &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Tolak Tugas ${declineTarget.bookingCode}`}
+          >
+            <div className="ios-card animate-popover-in w-full max-w-md border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-bold text-foreground">
+                  Kembalikan Tugas?
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!declining) {
+                      setDeclineTarget(null);
+                      setDeclineReason('');
+                    }
+                  }}
+                  aria-label="Tutup"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                Tugas <strong className="code-mono text-foreground">{declineTarget.bookingCode}</strong> akan
+                dikembalikan ke antrean <strong className="text-foreground">Menunggu</strong> dan Admin akan menerima notifikasi.
+              </p>
+
+              <form onSubmit={handleDeclineSubmit} className="mt-4 space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="decline-reason">Alasan penolakan (min. 5 karakter)</Label>
+                  <textarea
+                    id="decline-reason"
+                    rows={3}
+                    value={declineReason}
+                    onChange={(e) => setDeclineReason(e.target.value)}
+                    placeholder="Contoh: Kapasitas bak kendaraan sudah penuh untuk rute ini..."
+                    disabled={declining}
+                    className="w-full resize-none rounded-[20px] border border-input bg-white px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-[1.5px] focus:border-primary focus:outline-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-[44px] rounded-full"
+                    onClick={() => {
+                      setDeclineTarget(null);
+                      setDeclineReason('');
+                    }}
+                    disabled={declining}
+                  >
+                    Batal
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="destructive"
+                    className="min-h-[44px] rounded-full"
+                    disabled={declining || declineReason.trim().length < 5}
+                  >
+                    {declining && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    <span>Kembalikan Tugas</span>
+                  </Button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
