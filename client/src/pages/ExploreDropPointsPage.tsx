@@ -228,8 +228,8 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
           !embeddedInShell && 'mx-auto w-full max-w-[1360px] px-4 py-3 lg:px-8 lg:py-4'
         )}
       >
-        {/* Compact Filter Toolbar (z-[600] keeps custom dropdowns above Leaflet z-[400]) */}
-        <div className="ios-card relative z-[600] shrink-0 border border-border bg-card p-3">
+        {/* Concentric Pill Filter Toolbar (full-round on desktop 1-row to match inner pill controls) */}
+        <div className="relative z-[600] shrink-0 rounded-[26px] border border-border bg-card p-2.5 lg:rounded-full">
           <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
             {/* Search Pill with Custom Clear Button & Solid Focus Border */}
             <div className="relative flex-1">
@@ -313,15 +313,14 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
               </Button>
 
               {hasActiveFilters && (
-                <Button
+                <button
                   type="button"
-                  variant="secondary"
                   onClick={handleResetFilters}
-                  className="col-span-2 h-10 justify-center px-3.5 text-xs sm:col-span-4 lg:col-span-1"
+                  className="col-span-2 inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-4 text-xs font-semibold text-muted-foreground transition-colors hover:border-destructive/35 hover:bg-destructive-soft hover:text-destructive-ink active:scale-[0.97] sm:col-span-4 lg:col-span-1"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Reset</span>
-                </Button>
+                </button>
               )}
             </div>
           </div>

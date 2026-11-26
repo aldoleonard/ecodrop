@@ -101,13 +101,13 @@
   @apply font-mono tabular-nums;
 }
 
-/* Smooth iOS card radii (concentric 24px outer / 16px inner) */
+/* Smooth iOS card radii (concentric 30px outer / 20px inner; single-row bars use rounded-full) */
 .ios-card {
-  border-radius: 24px;
+  border-radius: 30px;
 }
 
 .ios-subcard {
-  border-radius: 16px;
+  border-radius: 20px;
 }
 
 @keyframes popover-in {

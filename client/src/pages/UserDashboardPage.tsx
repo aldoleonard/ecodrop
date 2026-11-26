@@ -105,30 +105,41 @@ export function UserDashboardPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          {/* Top Row Left (5 cols): Deep Charcoal Eco-Wallet Anchor Card */}
-          <div className="ios-card flex flex-col justify-between gap-6 bg-primary p-6 text-white selection:bg-white selection:text-foreground lg:col-span-5">
-            <div className="flex items-start justify-between gap-3">
+          {/* Top Row Left (5 cols): Deep Charcoal Eco-Wallet Anchor Card with subtle tactile sheen & dot pattern */}
+          <div className="ios-card relative flex flex-col justify-between gap-6 overflow-hidden border border-white/[0.08] bg-primary p-6 text-white selection:bg-white selection:text-foreground lg:col-span-5">
+            {/* Subtle Apple-Card-like anodized radial sheen & micro-dot texture */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                backgroundImage:
+                  'radial-gradient(circle at 92% 8%, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.03) 36%, transparent 64%), radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px)',
+                backgroundSize: '100% 100%, 20px 20px',
+              }}
+            />
+
+            <div className="relative z-10 flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-medium text-white/60">Saldo Eco-Points aktif</p>
                 <p className="tabular-data mt-1.5 font-display text-[38px] font-bold leading-none tracking-tight text-white">
                   {formatPoints(user?.pointsBalance ?? summary?.pointsBalance ?? 0)}
                 </p>
               </div>
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white/85">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/10 text-white/85">
                 <Wallet className="h-[18px] w-[18px]" aria-hidden="true" />
               </span>
             </div>
 
             {/* Ledger Breakdown */}
-            <div className="space-y-2.5">
+            <div className="relative z-10 space-y-2.5">
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="ios-subcard bg-white/[0.07] px-4 py-3">
+                <div className="ios-subcard border border-white/[0.06] bg-white/[0.06] px-4 py-3 backdrop-blur-[2px]">
                   <p className="text-[11px] text-white/55">Total poin masuk</p>
                   <p className="tabular-data mt-1 font-display text-base font-bold text-white">
                     {formatPoints(summary?.totalEarned ?? 0)}
                   </p>
                 </div>
-                <div className="ios-subcard bg-white/[0.07] px-4 py-3">
+                <div className="ios-subcard border border-white/[0.06] bg-white/[0.06] px-4 py-3 backdrop-blur-[2px]">
                   <p className="text-[11px] text-white/55">Total poin terpakai</p>
                   <p className="tabular-data mt-1 font-display text-base font-bold text-white">
                     {formatPoints(summary?.totalSpent ?? 0)}
@@ -136,7 +147,8 @@ export function UserDashboardPage() {
                 </div>
               </div>
 
-              <div className="ios-subcard flex items-center justify-between bg-white/[0.07] px-4 py-3 text-xs">
+              {/* Single-row button-height bar -> rounded-full for concentric harmony */}
+              <div className="flex items-center justify-between rounded-full border border-white/[0.06] bg-white/[0.06] px-4 py-3 text-xs backdrop-blur-[2px]">
                 <span className="inline-flex items-center gap-2 text-white/70">
                   <Lock className="h-3.5 w-3.5 text-white/60" aria-hidden="true" />
                   Poin tertahan (Payout hold)
@@ -148,7 +160,7 @@ export function UserDashboardPage() {
             </div>
 
             {/* 50/50 Full-Width Actions */}
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="relative z-10 grid grid-cols-2 gap-2.5">
               <Button asChild className="w-full bg-white text-foreground hover:bg-white/90">
                 <Link to="/rewards">
                   <Gift className="h-4 w-4" aria-hidden="true" />
@@ -352,9 +364,9 @@ export function UserDashboardPage() {
             </CardContent>
           </Card>
 
-          {/* Bottom Row Right (4 cols): Nearby Bandung Drop-Points Bento */}
-          <Card className="flex flex-col justify-between lg:col-span-4">
-            <CardHeader className="flex flex-row items-start justify-between gap-2">
+          {/* Bottom Row Right (4 cols): Nearby Bandung Drop-Points Bento (natural flow, zero top gap) */}
+          <Card className="flex flex-col lg:col-span-4">
+            <CardHeader className="flex flex-row items-start justify-between gap-2 pb-4">
               <div>
                 <CardTitle>Drop-Point Terdekat</CardTitle>
                 <CardDescription>Titik setor aktif di Bandung beserta kapasitasnya.</CardDescription>
@@ -367,7 +379,7 @@ export function UserDashboardPage() {
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </CardHeader>
-            <CardContent className="space-y-2.5">
+            <CardContent className="flex flex-1 flex-col justify-between gap-2.5">
               {nearbyPoints.length === 0 ? (
                 <p className="py-6 text-center text-xs text-muted-foreground">
                   Belum ada drop-point aktif yang tersedia.
