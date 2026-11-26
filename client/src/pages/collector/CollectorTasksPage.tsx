@@ -3,9 +3,11 @@ import { createPortal } from 'react-dom';
 import {
   Award,
   Calendar,
+  Check,
   CheckCircle2,
   ExternalLink,
   Hand,
+  Info,
   Loader2,
   MapPin,
   Navigation,
@@ -28,7 +30,7 @@ import { Label } from '@/components/ui/label';
 import { SelectDropdown } from '@/components/ui/select-dropdown';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
-import { getCollectorShiftProgress } from '@/lib/gamification';
+import { COLLECTOR_RANKS, getCollectorShiftProgress } from '@/lib/gamification';
 import { cn, formatKg, formatPoints } from '@/lib/utils';
 import { ApiSuccessResponse } from '@/types/auth';
 import { CollectorReputationDto, OrderDto, TIME_SLOT_LABELS } from '@/types/order';
@@ -51,6 +53,7 @@ export function CollectorTasksPage() {
   const [declineTarget, setDeclineTarget] = useState<OrderDto | null>(null);
   const [declineReason, setDeclineReason] = useState('');
   const [declining, setDeclining] = useState(false);
+  const [repModalOpen, setRepModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
 
@@ -92,6 +95,20 @@ export function CollectorTasksPage() {
       window.removeEventListener('keydown', handleKey);
     };
   }, [declineTarget, declining]);
+
+  useEffect(() => {
+    if (!repModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setRepModalOpen(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [repModalOpen]);
 
   async function handleStartTrip(order: OrderDto) {
     setStartingId(order.id);
@@ -287,19 +304,32 @@ export function CollectorTasksPage() {
             </div>
           </div>
 
-          <div className="w-full space-y-1.5 lg:w-64">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-muted-foreground">Target shift</span>
-              <span className="tabular-data font-bold text-foreground">
-                {shiftStats.completedCount}/{shiftStats.shiftTarget} selesai
-              </span>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+            <div className="w-full space-y-1.5 sm:w-56">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-muted-foreground">Target shift</span>
+                <span className="tabular-data font-bold text-foreground">
+                  {shiftStats.completedCount}/{shiftStats.shiftTarget} selesai
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-[#155E63] transition-all duration-300"
+                  style={{ width: `${shiftStats.shiftPercent}%` }}
+                />
+              </div>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-[#155E63] transition-all duration-300"
-                style={{ width: `${shiftStats.shiftPercent}%` }}
-              />
-            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setRepModalOpen(true)}
+              className="shrink-0 rounded-full"
+            >
+              <Info className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Detail Reputasi</span>
+            </Button>
           </div>
         </div>
       )}
@@ -564,7 +594,7 @@ export function CollectorTasksPage() {
                             {order.status === 'ON_THE_WAY' && (
                               <Button
                                 size="lg"
-                                className="min-h-[48px] flex-1 rounded-full bg-[#155E63] text-white hover:bg-[#114C50]"
+                                className="min-h-[48px] flex-1 rounded-full bg-[#18181B] text-white hover:bg-[#27272A]"
                                 onClick={() => setWeighTarget(order)}
                               >
                                 <Scale className="h-4 w-4" aria-hidden="true" />
@@ -677,7 +707,7 @@ export function CollectorTasksPage() {
                     <div className="mt-5 border-t border-border/80 pt-4">
                       <Button
                         size="lg"
-                        className="min-h-[48px] w-full rounded-full bg-[#155E63] text-white hover:bg-[#114C50]"
+                        className="min-h-[48px] w-full rounded-full bg-[#18181B] text-white hover:bg-[#27272A]"
                         disabled={claimingId === order.id}
                         onClick={() => void handleClaimOrder(order)}
                       >
@@ -867,6 +897,148 @@ export function CollectorTasksPage() {
                   </Button>
                 </div>
               </form>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Portaled Collector Reputation & Rank Detail Modal (no backdrop-click dismissal) */}
+      {repModalOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Detail Reputasi & Peringkat Kurir"
+          >
+            <div className="ios-card animate-popover-in max-h-[90vh] w-full max-w-lg overflow-y-auto border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
+                    <Award className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-foreground">
+                      Reputasi &amp; Peringkat Kurir
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      Rincian penilaian warga, ketepatan jadwal, dan jenjang kurir Bandung.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRepModalOpen(false)}
+                  aria-label="Tutup"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="mt-5 grid grid-cols-3 gap-2.5 text-center">
+                <div className="ios-subcard bg-muted/55 p-3">
+                  <p className="text-[11px] text-muted-foreground">Rating Warga</p>
+                  <p className="tabular-data mt-1 font-display text-base font-bold text-foreground">
+                    {reputation?.averageRating !== null && reputation?.averageRating !== undefined
+                      ? `${reputation.averageRating.toFixed(1)} / 5`
+                      : 'Baru'}
+                  </p>
+                </div>
+                <div className="ios-subcard bg-muted/55 p-3">
+                  <p className="text-[11px] text-muted-foreground">Tepat Waktu</p>
+                  <p className="tabular-data mt-1 font-display text-base font-bold text-[#155E63]">
+                    {reputation?.onTimeRate ?? 100}%
+                  </p>
+                </div>
+                <div className="ios-subcard bg-muted/55 p-3">
+                  <p className="text-[11px] text-muted-foreground">Penyelesaian</p>
+                  <p className="tabular-data mt-1 font-display text-base font-bold text-foreground">
+                    {reputation?.completionRate ?? 100}%
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 space-y-2">
+                <p className="text-xs font-semibold text-muted-foreground">Jenjang Kurir</p>
+                {COLLECTOR_RANKS.map((rank) => {
+                  const isCurrent = shiftStats.rankName === rank.name;
+                  const unlocked = metrics.totalWeighedKg >= rank.minKg;
+                  return (
+                    <div
+                      key={rank.name}
+                      className={cn(
+                        'ios-subcard flex items-start justify-between gap-3 border p-3.5',
+                        isCurrent ? 'border-[#155E63]/35 bg-[#E9F4F4]' : 'border-border bg-muted/45'
+                      )}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="font-display text-sm font-bold text-foreground">{rank.name}</p>
+                          {isCurrent && (
+                            <span className="rounded-full bg-[#155E63] px-2 py-0.5 text-[10px] font-semibold text-white">
+                              Aktif
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 text-xs text-muted-foreground">{rank.description}</p>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <span className="tabular-data text-xs font-bold text-foreground">
+                          {rank.minKg === 0 ? '0 kg' : `${rank.minKg}+ kg`}
+                        </span>
+                        {unlocked && (
+                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#155E63] text-white">
+                            <Check className="h-3 w-3" aria-hidden="true" />
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {reputation && reputation.recentReviews.length > 0 && (
+                <div className="mt-4 space-y-2">
+                  <p className="text-xs font-semibold text-muted-foreground">Ulasan Warga Terbaru</p>
+                  {reputation.recentReviews.map((rev) => (
+                    <div key={rev.id} className="ios-subcard space-y-1.5 bg-muted/45 p-3.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-foreground">
+                          {rev.reviewerName} · <span className="code-mono">{rev.bookingCode}</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-bold text-foreground">
+                          <Star className="h-3 w-3 fill-[#8A5A12] text-[#8A5A12]" aria-hidden="true" />
+                          <span>{rev.rating}.0</span>
+                        </span>
+                      </div>
+                      {rev.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {rev.tags.map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded-full bg-card px-2 py-0.5 text-[11px] font-medium text-[#155E63]"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {rev.comment && <p className="text-muted-foreground">"{rev.comment}"</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="mt-5 flex justify-end">
+                <Button
+                  type="button"
+                  onClick={() => setRepModalOpen(false)}
+                  className="min-h-[44px] rounded-full px-6"
+                >
+                  Tutup
+                </Button>
+              </div>
             </div>
           </div>,
           document.body
