@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SelectDropdown } from '@/components/ui/select-dropdown';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { cn, formatDateTime, formatKg, formatPoints, formatRupiah } from '@/lib/utils';
@@ -274,18 +275,21 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
                 Setiap transaksi poin dicatat permanen dan tidak pernah dihapus atau diubah.
               </CardDescription>
             </div>
-            <select
+            <SelectDropdown
               value={ledgerFilter}
-              onChange={(e) => setLedgerFilter(e.target.value as '' | LedgerType)}
-              aria-label="Filter tipe mutasi ledger"
-              className="h-10 rounded-lg border border-input bg-card px-3 text-sm text-foreground"
-            >
-              <option value="">Semua Tipe Mutasi</option>
-              <option value="CREDIT">Poin Masuk (CREDIT)</option>
-              <option value="DEBIT">Tukar Reward (DEBIT)</option>
-              <option value="HOLD">Penarikan Tertahan (HOLD)</option>
-              <option value="REFUND">Pengembalian (REFUND)</option>
-            </select>
+              onChange={(v) => setLedgerFilter(v as '' | LedgerType)}
+              ariaLabel="Filter tipe mutasi ledger"
+              shape="pill"
+              menuAlign="right"
+              className="w-full sm:w-56"
+              options={[
+                { value: '', label: 'Semua Tipe Mutasi' },
+                { value: 'CREDIT', label: 'Poin Masuk (CREDIT)' },
+                { value: 'DEBIT', label: 'Tukar Reward (DEBIT)' },
+                { value: 'HOLD', label: 'Penarikan Tertahan (HOLD)' },
+                { value: 'REFUND', label: 'Pengembalian (REFUND)' },
+              ]}
+            />
           </CardHeader>
           <CardContent>
             {ledger.length === 0 ? (
@@ -381,20 +385,22 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <Label htmlFor="pay-type">Jenis Tujuan</Label>
-                    <select
+                    <SelectDropdown
                       id="pay-type"
                       value={payoutForm.destinationType}
-                      onChange={(e) =>
+                      onChange={(v) =>
                         setPayoutForm({
                           ...payoutForm,
-                          destinationType: e.target.value as 'BANK' | 'EWALLET',
+                          destinationType: v as 'BANK' | 'EWALLET',
                         })
                       }
-                      className="h-10 w-full rounded-lg border border-input bg-card px-2.5 text-sm text-foreground"
-                    >
-                      <option value="EWALLET">E-Wallet</option>
-                      <option value="BANK">Transfer Bank</option>
-                    </select>
+                      shape="field"
+                      className="w-full"
+                      options={[
+                        { value: 'EWALLET', label: 'E-Wallet' },
+                        { value: 'BANK', label: 'Transfer Bank' },
+                      ]}
+                    />
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="pay-provider">Bank / Provider</Label>

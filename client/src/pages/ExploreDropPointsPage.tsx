@@ -20,6 +20,7 @@ import { DropPointCard } from '@/components/shared/DropPointCard';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SelectDropdown } from '@/components/ui/select-dropdown';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
 import {
@@ -242,46 +243,48 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:flex lg:items-center">
-              <select
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:items-center">
+              <SelectDropdown
                 value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-                aria-label="Filter kategori limbah"
-                className="h-10 rounded-lg border border-input bg-card px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <option value="">Semua Kategori</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setCategoryId}
+                ariaLabel="Filter kategori limbah"
+                shape="pill"
+                className="w-full lg:w-44"
+                options={[
+                  { value: '', label: 'Semua Kategori' },
+                  ...categories.map((cat) => ({ value: cat.id, label: cat.name })),
+                ]}
+              />
 
-              <select
+              <SelectDropdown
                 value={capacityStatus}
-                onChange={(e) => setCapacityStatus(e.target.value as '' | CapacityStatus)}
-                aria-label="Filter kapasitas"
-                className="h-10 rounded-lg border border-input bg-card px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <option value="">Semua Kapasitas</option>
-                <option value="AVAILABLE">Tersedia (&lt;70%)</option>
-                <option value="NEAR_FULL">Hampir Penuh (70–95%)</option>
-                <option value="FULL">Penuh (&gt;95%)</option>
-              </select>
+                onChange={(v) => setCapacityStatus(v as '' | CapacityStatus)}
+                ariaLabel="Filter kapasitas"
+                shape="pill"
+                className="w-full lg:w-48"
+                options={[
+                  { value: '', label: 'Semua Kapasitas' },
+                  { value: 'AVAILABLE', label: 'Tersedia (<70%)' },
+                  { value: 'NEAR_FULL', label: 'Hampir Penuh (70–95%)' },
+                  { value: 'FULL', label: 'Penuh (>95%)' },
+                ]}
+              />
 
-              <select
+              <SelectDropdown
                 value={radiusKm}
-                onChange={(e) => setRadiusKm(e.target.value)}
+                onChange={setRadiusKm}
                 disabled={!userPin}
-                aria-label="Filter radius jarak"
-                className="h-10 rounded-lg border border-input bg-card px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-              >
-                <option value="">Semua Jarak</option>
-                <option value="3">Radius ≤ 3 km</option>
-                <option value="5">Radius ≤ 5 km</option>
-                <option value="10">Radius ≤ 10 km</option>
-                <option value="20">Radius ≤ 20 km</option>
-              </select>
+                ariaLabel="Filter radius jarak"
+                shape="pill"
+                className="w-full lg:w-40"
+                options={[
+                  { value: '', label: 'Semua Jarak' },
+                  { value: '3', label: 'Radius ≤ 3 km' },
+                  { value: '5', label: 'Radius ≤ 5 km' },
+                  { value: '10', label: 'Radius ≤ 10 km' },
+                  { value: '20', label: 'Radius ≤ 20 km' },
+                ]}
+              />
 
               <Button
                 type="button"

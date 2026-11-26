@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SelectDropdown } from '@/components/ui/select-dropdown';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { cn, formatKg, formatKm } from '@/lib/utils';
@@ -374,19 +375,20 @@ export function AdminDispatchPage({ defaultStatus = 'PENDING' }: { defaultStatus
 
               <div className="space-y-1.5">
                 <Label htmlFor="assign-dp">Drop-Point Tujuan Penampungan</Label>
-                <select
+                <SelectDropdown
                   id="assign-dp"
                   value={selectedDropPointId}
-                  onChange={(e) => setSelectedDropPointId(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground"
-                >
-                  <option value="">Otomatis (Drop-point basis kurir)</option>
-                  {dropPoints.map((dp) => (
-                    <option key={dp.id} value={dp.id}>
-                      {dp.name} ({dp.occupancyPercent.toFixed(0)}% terisi)
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSelectedDropPointId}
+                  shape="field"
+                  className="w-full"
+                  options={[
+                    { value: '', label: 'Otomatis (Drop-point basis kurir)' },
+                    ...dropPoints.map((dp) => ({
+                      value: dp.id,
+                      label: `${dp.name} (${dp.occupancyPercent.toFixed(0)}% terisi)`,
+                    })),
+                  ]}
+                />
               </div>
 
               <div className="flex justify-end gap-2 pt-2">

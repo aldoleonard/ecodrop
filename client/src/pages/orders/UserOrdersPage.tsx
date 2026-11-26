@@ -6,6 +6,7 @@ import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { SelectDropdown } from '@/components/ui/select-dropdown';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { formatKg, formatPoints } from '@/lib/utils';
@@ -59,31 +60,35 @@ export function UserOrdersPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-border bg-card p-3.5">
-        <select
+      <div className="flex flex-wrap items-center gap-2.5 rounded-[24px] border border-border bg-card p-3.5">
+        <SelectDropdown
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as '' | OrderStatus)}
-          aria-label="Filter status pesanan"
-          className="h-10 rounded-lg border border-input bg-card px-3 text-sm text-foreground"
-        >
-          <option value="">Semua Status</option>
-          <option value="PENDING">Menunggu</option>
-          <option value="ASSIGNED">Kurir Ditugaskan</option>
-          <option value="ON_THE_WAY">Menuju Lokasi</option>
-          <option value="COMPLETED">Selesai</option>
-          <option value="CANCELLED">Dibatalkan</option>
-        </select>
+          onChange={(v) => setStatusFilter(v as '' | OrderStatus)}
+          ariaLabel="Filter status pesanan"
+          shape="pill"
+          className="w-full sm:w-52"
+          options={[
+            { value: '', label: 'Semua Status' },
+            { value: 'PENDING', label: 'Menunggu' },
+            { value: 'ASSIGNED', label: 'Kurir Ditugaskan' },
+            { value: 'ON_THE_WAY', label: 'Menuju Lokasi' },
+            { value: 'COMPLETED', label: 'Selesai' },
+            { value: 'CANCELLED', label: 'Dibatalkan' },
+          ]}
+        />
 
-        <select
+        <SelectDropdown
           value={modeFilter}
-          onChange={(e) => setModeFilter(e.target.value as '' | OrderMode)}
-          aria-label="Filter mode pesanan"
-          className="h-10 rounded-lg border border-input bg-card px-3 text-sm text-foreground"
-        >
-          <option value="">Semua Mode</option>
-          <option value="PICKUP">Jemput Rumah (PICKUP)</option>
-          <option value="SELF_DROPOFF">Setor Mandiri (SELF_DROPOFF)</option>
-        </select>
+          onChange={(v) => setModeFilter(v as '' | OrderMode)}
+          ariaLabel="Filter mode pesanan"
+          shape="pill"
+          className="w-full sm:w-60"
+          options={[
+            { value: '', label: 'Semua Mode' },
+            { value: 'PICKUP', label: 'Jemput Rumah (PICKUP)' },
+            { value: 'SELF_DROPOFF', label: 'Setor Mandiri (SELF_DROPOFF)' },
+          ]}
+        />
       </div>
 
       {loading ? (

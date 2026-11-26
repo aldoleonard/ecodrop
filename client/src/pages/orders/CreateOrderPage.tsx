@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SelectDropdown } from '@/components/ui/select-dropdown';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { cn, formatKg, formatPoints } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
@@ -303,19 +304,20 @@ export function CreateOrderPage() {
               {mode === 'SELF_DROPOFF' ? (
                 <div className="space-y-1.5">
                   <Label htmlFor="order-dp">Drop-Point Tujuan</Label>
-                  <select
+                  <SelectDropdown
                     id="order-dp"
                     value={dropPointId}
-                    onChange={(e) => setDropPointId(e.target.value)}
+                    onChange={setDropPointId}
                     disabled={loadingMaster}
-                    className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {dropPoints.map((dp) => (
-                      <option key={dp.id} value={dp.id}>
-                        {dp.name} ({dp.occupancyPercent.toFixed(0)}% terisi) — {dp.operatingHours}
-                      </option>
-                    ))}
-                  </select>
+                    shape="field"
+                    className="w-full"
+                    placeholder="Pilih drop-point tujuan..."
+                    options={dropPoints.map((dp) => ({
+                      value: dp.id,
+                      label: `${dp.name} (${dp.occupancyPercent.toFixed(0)}% terisi)`,
+                      description: dp.operatingHours,
+                    }))}
+                  />
                   {selectedDropPoint && (
                     <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                       <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
@@ -367,18 +369,17 @@ export function CreateOrderPage() {
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="order-slot">Slot Waktu</Label>
-                  <select
+                  <SelectDropdown
                     id="order-slot"
                     value={timeSlot}
-                    onChange={(e) => setTimeSlot(e.target.value as TimeSlot)}
-                    className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {(['MORNING', 'AFTERNOON', 'EVENING'] as TimeSlot[]).map((slot) => (
-                      <option key={slot} value={slot}>
-                        {TIME_SLOT_LABELS[slot]}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(v) => setTimeSlot(v as TimeSlot)}
+                    shape="field"
+                    className="w-full"
+                    options={(['MORNING', 'AFTERNOON', 'EVENING'] as TimeSlot[]).map((slot) => ({
+                      value: slot,
+                      label: TIME_SLOT_LABELS[slot],
+                    }))}
+                  />
                 </div>
               </div>
 
@@ -416,23 +417,25 @@ export function CreateOrderPage() {
                     <Label htmlFor={`item-cat-${idx}`} className="text-xs">
                       Kategori Limbah
                     </Label>
-                    <select
+                    <SelectDropdown
                       id={`item-cat-${idx}`}
                       value={row.wasteCategoryId}
-                      onChange={(e) =>
+                      onChange={(val) =>
                         setItems((prev) =>
-                          prev.map((it, i) => (i === idx ? { ...it, wasteCategoryId: e.target.value } : it))
+                          prev.map((it, i) => (i === idx ? { ...it, wasteCategoryId: val } : it))
                         )
                       }
-                      className="h-10 w-full rounded-lg border border-input bg-card px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <option value="">Pilih kategori...</option>
-                      {availableCategories.map((cat) => (
-                        <option key={cat.id} value={cat.id}>
-                          {cat.name} ({cat.pointsPerKg} PTS/kg)
-                        </option>
-                      ))}
-                    </select>
+                      shape="field"
+                      className="w-full"
+                      placeholder="Pilih kategori..."
+                      options={[
+                        { value: '', label: 'Pilih kategori...' },
+                        ...availableCategories.map((cat) => ({
+                          value: cat.id,
+                          label: `${cat.name} (${cat.pointsPerKg} PTS/kg)`,
+                        })),
+                      ]}
+                    />
                   </div>
 
                   <div className="space-y-1 sm:col-span-4">

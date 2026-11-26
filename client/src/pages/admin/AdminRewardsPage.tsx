@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SelectDropdown } from '@/components/ui/select-dropdown';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { cn, formatDateTime, formatPoints } from '@/lib/utils';
@@ -328,16 +329,18 @@ export function AdminRewardsPage() {
               <div className="grid grid-cols-3 gap-2.5">
                 <div className="space-y-1">
                   <Label htmlFor="rew-cat">Kategori</Label>
-                  <select
+                  <SelectDropdown
                     id="rew-cat"
                     value={formState.category}
-                    onChange={(e) => setFormState({ ...formState, category: e.target.value })}
-                    className="h-10 w-full rounded-lg border border-input bg-card px-2 text-xs text-foreground"
-                  >
-                    <option value="VOUCHER">VOUCHER</option>
-                    <option value="DONATION">DONATION</option>
-                    <option value="MERCHANDISE">MERCHANDISE</option>
-                  </select>
+                    onChange={(v) => setFormState({ ...formState, category: v })}
+                    shape="field"
+                    className="w-full"
+                    options={[
+                      { value: 'VOUCHER', label: 'VOUCHER' },
+                      { value: 'DONATION', label: 'DONATION' },
+                      { value: 'MERCHANDISE', label: 'MERCHANDISE' },
+                    ]}
+                  />
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="rew-pts">Poin</Label>
