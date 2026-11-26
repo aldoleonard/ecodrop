@@ -208,24 +208,24 @@ export function LandingPage() {
       </header>
 
       <main>
-        {/* BAND 1: Full-Viewport Editorial Hero with Real Photography (100dvh - 4rem header) */}
+        {/* BAND 1: Full-Viewport Editorial Bento Hero (100dvh - 4rem header) */}
         <section
           id="beranda"
           className="animate-page-enter flex min-h-[calc(100dvh-4rem)] scroll-mt-16 items-center bg-background py-8 lg:py-10"
         >
           <div className="mx-auto grid w-full max-w-[1360px] grid-cols-1 items-center gap-10 px-4 lg:grid-cols-12 lg:gap-12 lg:px-8">
-            {/* Left (6 cols): Editorial Headline, Copy, CTAs & Live Grounded Stats */}
-            <div className="flex flex-col justify-center lg:col-span-6">
+            {/* Left (5 cols): Focused Editorial Headline, Copy & CTAs */}
+            <div className="flex flex-col justify-center lg:col-span-5">
               <p className="text-sm font-semibold text-[#155E63]">
                 Kota Bandung
               </p>
 
-              <h1 className="mt-4 font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-foreground sm:text-5xl xl:text-[60px]">
+              <h1 className="mt-4 font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-foreground sm:text-5xl xl:text-[56px]">
                 Setor limbah terpilah, ubah jadi{' '}
                 <span className="text-[#155E63]">Eco-Points.</span>
               </h1>
 
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+              <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-[17px]">
                 Pesan penjemputan langsung ke rumah atau antar mandiri ke Drop-Point terdekat di Bandung. Setiap kilogram ditimbang transparan dan otomatis tercatat sebagai saldo poin serta reduksi CO₂e.
               </p>
 
@@ -252,35 +252,37 @@ export function LandingPage() {
                   </a>
                 </Button>
               </div>
-
-              <div className="mt-10 grid grid-cols-3 gap-6 border-t border-border/80 pt-6 sm:max-w-md">
-                <div>
-                  <p className="tabular-data font-display text-2xl font-bold text-foreground">
-                    {loading ? '-' : dropPoints.length}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">Drop-Point aktif</p>
-                </div>
-                <div>
-                  <p className="tabular-data font-display text-2xl font-bold text-[#155E63]">
-                    {loading ? '-' : categories.length}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">Kategori limbah</p>
-                </div>
-                <div>
-                  <p className="font-display text-2xl font-bold text-foreground">100%</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">Tarif terkunci</p>
-                </div>
-              </div>
             </div>
 
-            {/* Right (6 cols): Clean Editorial Vector Illustration */}
-            <div className="lg:col-span-6">
-              <div className="ios-card overflow-hidden border border-border/80 bg-[#EFECE7]">
+            {/* Right (7 cols): Asymmetric Bento Stage (Widescreen Illustration + 3 Grounded Bento Stat Tiles) */}
+            <div className="grid grid-cols-12 gap-3 lg:col-span-7">
+              <div className="col-span-12 overflow-hidden rounded-[24px] border border-border/80 bg-[#EFECE7] shadow-[0_1px_2px_rgba(24,24,27,0.03)]">
                 <img
                   src="/hero-ecodrop-illustration.jpg"
                   alt="Ilustrasi vektor Drop-Point daur ulang dan armada jemput EcoDrop di Kota Bandung"
-                  className="h-[360px] w-full object-cover object-center transition-transform duration-700 ease-out hover:scale-[1.02] sm:h-[460px] lg:h-[min(76dvh,600px)]"
+                  className="h-[240px] w-full object-cover object-[center_64%] transition-transform duration-700 ease-out hover:scale-[1.02] sm:h-[320px] lg:h-[min(48dvh,380px)]"
                 />
+              </div>
+
+              <div className="col-span-4 flex min-h-[104px] flex-col justify-between rounded-[20px] border border-border/80 bg-card p-4 shadow-[0_1px_2px_rgba(24,24,27,0.03)] sm:min-h-[118px] sm:p-5">
+                <p className="text-xs font-medium text-muted-foreground">Drop-Point aktif</p>
+                <p className="tabular-data font-display text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+                  {loading ? '-' : dropPoints.length}
+                </p>
+              </div>
+
+              <div className="col-span-4 flex min-h-[104px] flex-col justify-between rounded-[20px] border border-border/80 bg-card p-4 shadow-[0_1px_2px_rgba(24,24,27,0.03)] sm:min-h-[118px] sm:p-5">
+                <p className="text-xs font-medium text-muted-foreground">Kategori limbah</p>
+                <p className="tabular-data font-display text-2xl font-extrabold tracking-tight text-[#155E63] sm:text-3xl">
+                  {loading ? '-' : categories.length}
+                </p>
+              </div>
+
+              <div className="col-span-4 flex min-h-[104px] flex-col justify-between rounded-[20px] bg-[#155E63] p-4 text-white shadow-[0_1px_2px_rgba(24,24,27,0.06)] sm:min-h-[118px] sm:p-5">
+                <p className="text-xs font-medium text-white/80">Tarif terkunci</p>
+                <p className="tabular-data font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                  100%
+                </p>
               </div>
             </div>
           </div>
