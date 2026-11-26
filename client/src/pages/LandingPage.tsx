@@ -5,9 +5,13 @@ import {
   ArrowUpRight,
   Check,
   Compass,
+  Leaf,
   Minus,
   Plus,
+  QrCode,
   Scale,
+  Truck,
+  Wallet,
 } from 'lucide-react';
 import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
 import { Link } from 'react-router-dom';
@@ -292,19 +296,29 @@ export function LandingPage() {
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="ios-subcard bg-card p-4">
-                    <p className="font-display text-sm font-bold text-foreground">Jemput Rumah</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Kurir datang sesuai slot Pagi, Siang, atau Sore.
-                    </p>
+                  <div className="ios-subcard flex items-start gap-3.5 bg-card p-4">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-background text-foreground">
+                      <Truck className="h-4 w-4" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-display text-sm font-bold text-foreground">Jemput Rumah</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Kurir datang sesuai slot Pagi, Siang, atau Sore.
+                      </p>
+                    </div>
                   </div>
-                  <div className="ios-subcard bg-card p-4">
-                    <p className="font-display text-sm font-bold text-foreground">
-                      Setor Mandiri QR
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Antar langsung &amp; pindai QR di Drop-Point.
-                    </p>
+                  <div className="ios-subcard flex items-start gap-3.5 bg-card p-4">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#E9F4F4] text-[#155E63]">
+                      <QrCode className="h-4 w-4" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-display text-sm font-bold text-foreground">
+                        Setor Mandiri QR
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Antar langsung &amp; pindai QR di Drop-Point.
+                      </p>
+                    </div>
                   </div>
                 </div>
               </article>
@@ -320,13 +334,18 @@ export function LandingPage() {
                   </h3>
                 </div>
 
-                <div className="ios-subcard bg-card/90 p-4">
-                  <p className="font-display text-sm font-bold text-[#155E63]">
-                    Tarif terkunci saat booking
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Selisih berat di atas 20% wajib disertai catatan kurir.
-                  </p>
+                <div className="ios-subcard flex items-start gap-3.5 bg-card/90 p-4">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#E9F4F4] text-[#155E63]">
+                    <Scale className="h-4 w-4" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-display text-sm font-bold text-[#155E63]">
+                      Tarif terkunci saat booking
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Selisih berat di atas 20% wajib disertai catatan kurir.
+                    </p>
+                  </div>
                 </div>
               </article>
 
@@ -342,17 +361,27 @@ export function LandingPage() {
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-5">
-                  <div className="ios-subcard bg-white/[0.07] p-4">
-                    <p className="font-display text-sm font-bold text-white">Eco-Wallet</p>
-                    <p className="mt-1 text-xs text-zinc-300">
-                      Tukar reward atau cairkan ke e-wallet &amp; bank.
-                    </p>
+                  <div className="ios-subcard flex items-start gap-3.5 bg-white/[0.07] p-4">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-white/10 text-white">
+                      <Wallet className="h-4 w-4" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-display text-sm font-bold text-white">Eco-Wallet</p>
+                      <p className="mt-1 text-xs text-zinc-300">
+                        Tukar reward atau cairkan ke e-wallet &amp; bank.
+                      </p>
+                    </div>
                   </div>
-                  <div className="ios-subcard bg-white/[0.07] p-4">
-                    <p className="font-display text-sm font-bold text-white">Jejak CO₂e</p>
-                    <p className="mt-1 text-xs text-zinc-300">
-                      Rekap pengurangan karbon tercatat tiap transaksi.
-                    </p>
+                  <div className="ios-subcard flex items-start gap-3.5 bg-white/[0.07] p-4">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-white/10 text-[#94D2D6]">
+                      <Leaf className="h-4 w-4" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-display text-sm font-bold text-white">Jejak CO₂e</p>
+                      <p className="mt-1 text-xs text-zinc-300">
+                        Rekap pengurangan karbon tercatat tiap transaksi.
+                      </p>
+                    </div>
                   </div>
                 </div>
               </article>
