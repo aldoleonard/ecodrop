@@ -270,13 +270,13 @@ export function OrderDetailPage() {
                         {formatKg(item.estimatedWeightKg, 1)}
                       </td>
                       <td className="tabular-data px-4 py-3 text-right font-semibold text-foreground">
-                        {item.actualWeightKg !== null ? formatKg(item.actualWeightKg, 1) : '—'}
+                        {item.actualWeightKg !== null ? formatKg(item.actualWeightKg, 1) : '-'}
                       </td>
                       <td className="tabular-data px-4 py-3 text-right text-xs text-muted-foreground">
                         {item.pointsPerKgSnapshot} PTS/kg
                       </td>
                       <td className="tabular-data px-4 py-3 text-right font-bold text-[#155E63]">
-                        {item.pointsAwarded !== null ? `+${formatPoints(item.pointsAwarded)}` : '—'}
+                        {item.pointsAwarded !== null ? `+${formatPoints(item.pointsAwarded)}` : '-'}
                       </td>
                     </tr>
                   ))}
@@ -429,7 +429,7 @@ export function OrderDetailPage() {
                       <div className="ios-subcard border border-[#27272A] bg-[#202024] px-4 py-3">
                         <p className="text-[11px] text-[#A1A1AA]">CO₂e dicegah</p>
                         <p className="tabular-data mt-1 font-display text-base font-bold text-white">
-                          {order.totalCo2SavedKg !== null ? `${order.totalCo2SavedKg.toFixed(1)} kg` : '—'}
+                          {order.totalCo2SavedKg !== null ? `${order.totalCo2SavedKg.toFixed(1)} kg` : '-'}
                         </p>
                       </div>
                     </div>

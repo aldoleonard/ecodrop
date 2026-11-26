@@ -563,7 +563,7 @@ export function CreateOrderPage() {
                         {kg > 0 && <span className="tabular-data">({formatKg(kg, 1)})</span>}
                       </span>
                       <span className="tabular-data shrink-0 font-semibold text-foreground">
-                        {cat && kg > 0 ? `+${formatPoints(pts)}` : '—'}
+                        {cat && kg > 0 ? `+${formatPoints(pts)}` : '-'}
                       </span>
                     </div>
                   );

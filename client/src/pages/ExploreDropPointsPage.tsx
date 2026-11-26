@@ -615,7 +615,7 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
                     onClick={() => handleDropOffCta(selected)}
                   >
                     {selected.capacityStatus === 'FULL' ? (
-                      'Kapasitas Penuh — Pilih Titik Lain'
+                      'Kapasitas Penuh - Pilih Titik Lain'
                     ) : (
                       <>
                         <span>Setor ke Sini</span>

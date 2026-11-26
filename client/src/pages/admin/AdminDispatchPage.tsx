@@ -302,7 +302,7 @@ export function AdminDispatchPage({ defaultStatus = 'PENDING' }: { defaultStatus
             <div className="flex items-start justify-between">
               <div>
                 <h2 className="font-display text-lg font-bold text-foreground">
-                  Tugaskan Kurir — {assignTarget.bookingCode}
+                  Tugaskan Kurir - {assignTarget.bookingCode}
                 </h2>
                 <p className="text-xs text-muted-foreground">{assignTarget.pickupAddress}</p>
               </div>
