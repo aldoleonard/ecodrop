@@ -68,7 +68,7 @@ export function CollectorDropOffPage() {
         <p className="text-sm font-medium text-muted-foreground">
           Verifikasi lapangan · Kota Bandung
         </p>
-        <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[32px]">
           Verifikasi Setor Mandiri
         </h1>
         <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">
@@ -129,7 +129,7 @@ export function CollectorDropOffPage() {
                 type="button"
                 onClick={handleFillDemo}
                 disabled={searching}
-                className="code-mono rounded-full border border-border bg-[#F6F5F2] px-3 py-1 font-semibold text-foreground transition-colors hover:border-[#18181B] hover:bg-white disabled:opacity-50"
+                className="code-mono rounded-full bg-muted px-3 py-1 font-semibold text-foreground transition-colors hover:bg-primary hover:text-primary-foreground disabled:opacity-50"
               >
                 {DEMO_CODE}
               </button>
@@ -139,7 +139,7 @@ export function CollectorDropOffPage() {
           {foundOrder && (
             <section className="ios-card border border-border bg-white p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="code-mono rounded-full border border-border bg-[#F6F5F2] px-3.5 py-1 text-sm font-bold text-foreground">
+                <span className="code-mono rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
                   {foundOrder.bookingCode}
                 </span>
                 <OrderStatusBadge status={foundOrder.status} />
