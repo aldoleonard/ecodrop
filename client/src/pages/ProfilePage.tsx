@@ -1,9 +1,8 @@
 import { FormEvent, useState } from 'react';
-import { KeyRound, Loader2, MapPin, Save, UserCheck } from 'lucide-react';
+import { KeyRound, Loader2, Mail, MapPin, Phone, Save, ShieldCheck, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { CoordinatePickerMap } from '@/components/shared/CoordinatePickerMap';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -37,6 +36,12 @@ const passwordSchema = z
     path: ['confirmPassword'],
   });
 
+const ROLE_LABELS: Record<string, string> = {
+  USER: 'Warga Bandung',
+  COLLECTOR: 'Kurir Lapangan',
+  ADMIN: 'Admin Operasional',
+};
+
 export function ProfilePage() {
   const { user, setUser, logout } = useAuthStore();
 
@@ -53,6 +58,12 @@ export function ProfilePage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordErrors, setPasswordErrors] = useState<Record<string, string>>({});
   const [savingPassword, setSavingPassword] = useState(false);
+
+  const initials = (user?.fullName ?? 'U')
+    .split(' ')
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('');
 
   async function handleProfileSubmit(e: FormEvent) {
     e.preventDefault();
@@ -132,37 +143,23 @@ export function ProfilePage() {
   }
 
   return (
-    <div className="space-y-5 pb-16">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
-            Pengaturan Profil & Keamanan
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Kelola identitas akun, alamat default penjemputan, dan keamanan password Anda.
-          </p>
-        </div>
-        {user && (
-          <div className="flex items-center gap-2">
-            <Badge variant="primary">{user.role}</Badge>
-            {user.role === 'USER' && (
-              <Badge variant="points" className="tabular-data">
-                {formatPoints(user.pointsBalance)}
-              </Badge>
-            )}
-          </div>
-        )}
+    <div className="space-y-6">
+      {/* Editorial Header */}
+      <div>
+        <p className="text-sm font-medium text-muted-foreground">Pengaturan Akun · EcoDrop</p>
+        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[32px]">
+          Profil &amp; Keamanan
+        </h1>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      {/* Asymmetric Bento Layout (7 + 5 cols) */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Left (7 cols): Personal Info & Default Pickup Location */}
         <Card className="lg:col-span-7">
           <CardHeader>
-            <div className="flex items-center gap-2">
-              <UserCheck className="h-4 w-4 text-primary" aria-hidden="true" />
-              <CardTitle>Informasi Pribadi & Alamat Default</CardTitle>
-            </div>
+            <CardTitle>Informasi Pribadi &amp; Lokasi Default</CardTitle>
             <CardDescription>
-              Alamat dan koordinat default akan mengisi formulir booking penjemputan secara otomatis.
+              Alamat dan pin koordinat default otomatis mengisi formulir penjemputan dan mengurutkan peta terdekat.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -187,6 +184,7 @@ export function ProfilePage() {
                   <Input
                     id="prof-phone"
                     type="tel"
+                    className="tabular-data"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     aria-invalid={Boolean(profileErrors.phone)}
@@ -196,11 +194,6 @@ export function ProfilePage() {
                     <p className="text-xs text-destructive-ink">{profileErrors.phone}</p>
                   )}
                 </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="prof-email">Email Akun</Label>
-                <Input id="prof-email" value={user?.email ?? ''} disabled />
               </div>
 
               <div className="space-y-1.5">
@@ -214,30 +207,35 @@ export function ProfilePage() {
                 />
               </div>
 
-              <div className="space-y-3 rounded-xl border border-border bg-muted/70 p-3.5">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-                  <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                  <span>Klik pada peta untuk menaruh pin koordinat rumah Anda</span>
+              {/* Interactive Bandung Map Coordinate Picker */}
+              <div className="ios-subcard space-y-3 bg-muted/60 p-4">
+                <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#67676F]" aria-hidden="true" />
+                  <span>Klik peta untuk menentukan titik koordinat rumah Anda di Bandung</span>
                 </div>
-                <CoordinatePickerMap
-                  lat={defaultLat !== '' && !Number.isNaN(Number(defaultLat)) ? Number(defaultLat) : null}
-                  lng={defaultLng !== '' && !Number.isNaN(Number(defaultLng)) ? Number(defaultLng) : null}
-                  onChange={(lat, lng) => {
-                    setDefaultLat(String(lat));
-                    setDefaultLng(String(lng));
-                  }}
-                  heightClass="h-48"
-                />
+
+                <div className="overflow-hidden rounded-[16px] border border-border">
+                  <CoordinatePickerMap
+                    lat={defaultLat !== '' && !Number.isNaN(Number(defaultLat)) ? Number(defaultLat) : null}
+                    lng={defaultLng !== '' && !Number.isNaN(Number(defaultLng)) ? Number(defaultLng) : null}
+                    onChange={(lat, lng) => {
+                      setDefaultLat(String(lat));
+                      setDefaultLng(String(lng));
+                    }}
+                    heightClass="h-52"
+                  />
+                </div>
+
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-1">
-                    <Label htmlFor="prof-lat" className="text-xs">
+                    <Label htmlFor="prof-lat" className="text-xs text-muted-foreground">
                       Latitude
                     </Label>
                     <Input
                       id="prof-lat"
                       inputMode="decimal"
-                      placeholder="-6.2542"
-                      className="tabular-data"
+                      placeholder="-6.9125"
+                      className="code-mono text-xs"
                       value={defaultLat}
                       onChange={(e) => setDefaultLat(e.target.value)}
                       aria-invalid={Boolean(profileErrors.defaultLat)}
@@ -248,14 +246,14 @@ export function ProfilePage() {
                     )}
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="prof-lng" className="text-xs">
+                    <Label htmlFor="prof-lng" className="text-xs text-muted-foreground">
                       Longitude
                     </Label>
                     <Input
                       id="prof-lng"
                       inputMode="decimal"
-                      placeholder="106.8178"
-                      className="tabular-data"
+                      placeholder="107.6155"
+                      className="code-mono text-xs"
                       value={defaultLng}
                       onChange={(e) => setDefaultLng(e.target.value)}
                       aria-invalid={Boolean(profileErrors.defaultLng)}
@@ -268,94 +266,151 @@ export function ProfilePage() {
                 </div>
               </div>
 
-              <Button type="submit" disabled={savingProfile}>
-                {savingProfile ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    <span>Menyimpan...</span>
-                  </>
-                ) : (
-                  <>
-                    <Save className="h-4 w-4" aria-hidden="true" />
-                    <span>Simpan Profil</span>
-                  </>
-                )}
-              </Button>
+              <div className="flex justify-end pt-1">
+                <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={savingProfile}>
+                  {savingProfile ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      <span>Menyimpan...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4" aria-hidden="true" />
+                      <span>Simpan Perubahan</span>
+                    </>
+                  )}
+                </Button>
+              </div>
             </form>
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-5">
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <KeyRound className="h-4 w-4 text-primary" aria-hidden="true" />
-              <CardTitle>Ganti Password</CardTitle>
+        {/* Right (5 cols): Deep Charcoal Identity Card + Change Password Card */}
+        <div className="flex flex-col gap-4 lg:col-span-5">
+          {/* Deep Charcoal Account Identity Anchor Card */}
+          {user && (
+            <div className="ios-card relative overflow-hidden border border-[#27272A] bg-primary p-6 text-white selection:bg-white selection:text-foreground">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 420 240"
+                fill="none"
+                className="pointer-events-none absolute inset-0 h-full w-full"
+                preserveAspectRatio="xMaxYMax slice"
+              >
+                <circle cx="380" cy="220" r="95" stroke="#27272A" strokeWidth="1" />
+                <circle cx="380" cy="220" r="155" stroke="#232327" strokeWidth="1" />
+                <circle cx="380" cy="220" r="220" stroke="#1F1F23" strokeWidth="1" />
+              </svg>
+
+              <div className="relative z-10 flex items-center gap-4">
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[#2E2E33] bg-[#222226] font-display text-lg font-bold text-white">
+                  {initials}
+                </span>
+                <div className="min-w-0">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#242429] px-3 py-0.5 text-[11px] font-medium text-[#D4D4D8]">
+                    <ShieldCheck className="h-3 w-3 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
+                    <span>{ROLE_LABELS[user.role] ?? user.role}</span>
+                  </span>
+                  <h2 className="mt-1 truncate font-display text-lg font-bold text-white">
+                    {user.fullName}
+                  </h2>
+                </div>
+              </div>
+
+              <div className="relative z-10 mt-5 space-y-2 text-xs">
+                <div className="flex items-center gap-2.5 rounded-full border border-[#27272A] bg-[#202024] px-4 py-2.5 text-[#D4D4D8]">
+                  <Mail className="h-3.5 w-3.5 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
+                  <span className="truncate">{user.email}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2.5 rounded-full border border-[#27272A] bg-[#202024] px-4 py-2.5 text-[#D4D4D8]">
+                  <span className="inline-flex items-center gap-2.5">
+                    <Phone className="h-3.5 w-3.5 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
+                    <span className="tabular-data">{user.phone || 'Belum diatur'}</span>
+                  </span>
+                  {user.role === 'USER' && (
+                    <span className="tabular-data inline-flex items-center gap-1.5 font-semibold text-white">
+                      <Wallet className="h-3.5 w-3.5 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
+                      {formatPoints(user.pointsBalance)}
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
-            <CardDescription>
-              Demi keamanan, seluruh sesi aktif akan dicabut setelah password diganti.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handlePasswordSubmit} className="space-y-4" noValidate>
-              <div className="space-y-1.5">
-                <Label htmlFor="pw-current">Password Saat Ini</Label>
-                <Input
-                  id="pw-current"
-                  type="password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  aria-invalid={Boolean(passwordErrors.currentPassword)}
-                  disabled={savingPassword}
-                />
-                {passwordErrors.currentPassword && (
-                  <p className="text-xs text-destructive-ink">{passwordErrors.currentPassword}</p>
-                )}
-              </div>
+          )}
 
-              <div className="space-y-1.5">
-                <Label htmlFor="pw-new">Password Baru</Label>
-                <Input
-                  id="pw-new"
-                  type="password"
-                  placeholder="Minimal 8 karakter"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  aria-invalid={Boolean(passwordErrors.newPassword)}
-                  disabled={savingPassword}
-                />
-                {passwordErrors.newPassword && (
-                  <p className="text-xs text-destructive-ink">{passwordErrors.newPassword}</p>
-                )}
+          {/* Security: Change Password */}
+          <Card className="flex-1">
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <KeyRound className="h-4 w-4 shrink-0 text-[#67676F]" aria-hidden="true" />
+                <CardTitle>Keamanan Password</CardTitle>
               </div>
+              <CardDescription>
+                Seluruh sesi aktif akan otomatis keluar setelah password diperbarui.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handlePasswordSubmit} className="space-y-3.5" noValidate>
+                <div className="space-y-1.5">
+                  <Label htmlFor="pw-current">Password Saat Ini</Label>
+                  <Input
+                    id="pw-current"
+                    type="password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    aria-invalid={Boolean(passwordErrors.currentPassword)}
+                    disabled={savingPassword}
+                  />
+                  {passwordErrors.currentPassword && (
+                    <p className="text-xs text-destructive-ink">{passwordErrors.currentPassword}</p>
+                  )}
+                </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="pw-confirm">Konfirmasi Password Baru</Label>
-                <Input
-                  id="pw-confirm"
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  aria-invalid={Boolean(passwordErrors.confirmPassword)}
-                  disabled={savingPassword}
-                />
-                {passwordErrors.confirmPassword && (
-                  <p className="text-xs text-destructive-ink">{passwordErrors.confirmPassword}</p>
-                )}
-              </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="pw-new">Password Baru</Label>
+                  <Input
+                    id="pw-new"
+                    type="password"
+                    placeholder="Minimal 8 karakter"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    aria-invalid={Boolean(passwordErrors.newPassword)}
+                    disabled={savingPassword}
+                  />
+                  {passwordErrors.newPassword && (
+                    <p className="text-xs text-destructive-ink">{passwordErrors.newPassword}</p>
+                  )}
+                </div>
 
-              <Button type="submit" variant="secondary" disabled={savingPassword} className="w-full">
-                {savingPassword ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    <span>Memperbarui...</span>
-                  </>
-                ) : (
-                  'Perbarui Password'
-                )}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+                <div className="space-y-1.5">
+                  <Label htmlFor="pw-confirm">Konfirmasi Password Baru</Label>
+                  <Input
+                    id="pw-confirm"
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    aria-invalid={Boolean(passwordErrors.confirmPassword)}
+                    disabled={savingPassword}
+                  />
+                  {passwordErrors.confirmPassword && (
+                    <p className="text-xs text-destructive-ink">{passwordErrors.confirmPassword}</p>
+                  )}
+                </div>
+
+                <Button type="submit" variant="outline" size="lg" disabled={savingPassword} className="w-full">
+                  {savingPassword ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      <span>Memperbarui...</span>
+                    </>
+                  ) : (
+                    <span>Perbarui Password</span>
+                  )}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );

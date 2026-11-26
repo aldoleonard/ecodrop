@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Check,
   Copy,
@@ -14,6 +15,7 @@ import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { SelectDropdown } from '@/components/ui/select-dropdown';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { cn, formatDateTime, formatPoints } from '@/lib/utils';
@@ -64,11 +66,16 @@ export function RewardsPage() {
 
   useEffect(() => {
     if (!confirmReward) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape' && !redeeming) setConfirmReward(null);
     }
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [confirmReward, redeeming]);
 
   async function handleConfirmRedeem() {
@@ -149,8 +156,8 @@ export function RewardsPage() {
         </div>
       </div>
 
-      {/* Concentric Pill Tab + Category Filter Bar */}
-      <div className="flex flex-col gap-2.5 rounded-[26px] border border-border bg-card p-2 lg:flex-row lg:items-center lg:justify-between lg:rounded-full">
+      {/* Concentric Pill Tab + Custom Category Dropdown (consistent with Wallet/Peta/Pesanan) */}
+      <div className="relative z-20 flex flex-col gap-2.5 rounded-[26px] border border-border bg-card p-2 sm:flex-row sm:items-center sm:justify-between lg:rounded-full">
         <div className="grid grid-cols-2 gap-1.5 sm:inline-flex">
           <button
             type="button"
@@ -179,38 +186,21 @@ export function RewardsPage() {
         </div>
 
         {tab === 'catalog' && categories.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 px-1 lg:pr-1">
-            <button
-              type="button"
-              onClick={() => setCategoryFilter('')}
-              className={cn(
-                'rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors',
-                categoryFilter === ''
-                  ? 'bg-muted font-semibold text-foreground'
-                  : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
-              )}
-            >
-              Semua
-            </button>
-            {categories.map((cat) => {
-              const meta = CATEGORY_META[cat];
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setCategoryFilter((prev) => (prev === cat ? '' : cat))}
-                  className={cn(
-                    'rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors',
-                    categoryFilter === cat
-                      ? 'bg-muted font-semibold text-foreground'
-                      : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
-                  )}
-                >
-                  {meta?.label ?? cat}
-                </button>
-              );
-            })}
-          </div>
+          <SelectDropdown
+            value={categoryFilter}
+            onChange={setCategoryFilter}
+            ariaLabel="Filter kategori hadiah"
+            shape="pill"
+            menuAlign="right"
+            className="w-full sm:w-52"
+            options={[
+              { value: '', label: 'Semua Kategori' },
+              ...categories.map((cat) => ({
+                value: cat,
+                label: CATEGORY_META[cat]?.label ?? cat,
+              })),
+            ]}
+          />
         )}
       </div>
 
@@ -373,55 +363,61 @@ export function RewardsPage() {
         </div>
       )}
 
-      {/* Confirm Redemption Modal */}
-      {confirmReward && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Konfirmasi Penukaran Reward"
-        >
-          <div className="ios-card animate-popover-in w-full max-w-md border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.18)]">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-lg font-bold text-foreground">Konfirmasi Penukaran</h2>
-              <button
-                type="button"
-                onClick={() => !redeeming && setConfirmReward(null)}
-                aria-label="Tutup"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Anda akan menukar{' '}
-              <strong className="tabular-data text-foreground">{formatPoints(confirmReward.pointsCost)}</strong>{' '}
-              untuk <strong className="text-foreground">{confirmReward.name}</strong>.
-            </p>
-            <div className="ios-subcard mt-4 space-y-2 bg-muted/60 p-4 text-xs">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Saldo saat ini</span>
-                <span className="tabular-data font-medium text-foreground">{formatPoints(currentBalance)}</span>
+      {/* Confirm Redemption Modal (portaled to document.body -> edge-to-edge overlay, zero top gap, scroll-locked) */}
+      {confirmReward &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi Penukaran Reward"
+            onClick={() => !redeeming && setConfirmReward(null)}
+          >
+            <div
+              className="ios-card animate-popover-in w-full max-w-md border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-bold text-foreground">Konfirmasi Penukaran</h2>
+                <button
+                  type="button"
+                  onClick={() => !redeeming && setConfirmReward(null)}
+                  aria-label="Tutup"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
               </div>
-              <div className="flex justify-between border-t border-border/70 pt-2">
-                <span className="text-muted-foreground">Sisa saldo setelah tukar</span>
-                <span className="tabular-data font-bold text-foreground">
-                  {formatPoints(currentBalance - confirmReward.pointsCost)}
-                </span>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Anda akan menukar{' '}
+                <strong className="tabular-data text-foreground">{formatPoints(confirmReward.pointsCost)}</strong>{' '}
+                untuk <strong className="text-foreground">{confirmReward.name}</strong>.
+              </p>
+              <div className="ios-subcard mt-4 space-y-2 bg-muted/60 p-4 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Saldo saat ini</span>
+                  <span className="tabular-data font-medium text-foreground">{formatPoints(currentBalance)}</span>
+                </div>
+                <div className="flex justify-between border-t border-border/70 pt-2">
+                  <span className="text-muted-foreground">Sisa saldo setelah tukar</span>
+                  <span className="tabular-data font-bold text-foreground">
+                    {formatPoints(currentBalance - confirmReward.pointsCost)}
+                  </span>
+                </div>
+              </div>
+              <div className="mt-5 grid grid-cols-2 gap-2.5">
+                <Button variant="outline" onClick={() => setConfirmReward(null)} disabled={redeeming}>
+                  Batal
+                </Button>
+                <Button variant="default" onClick={() => void handleConfirmRedeem()} disabled={redeeming}>
+                  {redeeming && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                  <span>Ya, Tukar</span>
+                </Button>
               </div>
             </div>
-            <div className="mt-5 grid grid-cols-2 gap-2.5">
-              <Button variant="outline" onClick={() => setConfirmReward(null)} disabled={redeeming}>
-                Batal
-              </Button>
-              <Button variant="default" onClick={() => void handleConfirmRedeem()} disabled={redeeming}>
-                {redeeming && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                <span>Ya, Tukar</span>
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

@@ -222,14 +222,31 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
               </span>
             </div>
 
-            <div className="relative z-10 flex items-center justify-between rounded-full border border-[#27272A] bg-[#202024] px-4 py-3 text-xs">
-              <span className="inline-flex items-center gap-2 text-[#D4D4D8]">
-                <Lock className="h-3.5 w-3.5 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
-                <span>Poin tertahan (Payout hold)</span>
-              </span>
-              <span className="tabular-data font-semibold text-white">
-                {formatPoints(summary?.pendingHoldPoints ?? 0)}
-              </span>
+            <div className="relative z-10 space-y-2.5">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="ios-subcard border border-[#27272A] bg-[#202024] px-4 py-3">
+                  <p className="text-[11px] text-[#A1A1AA]">Total poin masuk</p>
+                  <p className="tabular-data mt-1 font-display text-base font-bold text-white">
+                    {formatPoints(totalEarned)}
+                  </p>
+                </div>
+                <div className="ios-subcard border border-[#27272A] bg-[#202024] px-4 py-3">
+                  <p className="text-[11px] text-[#A1A1AA]">Total poin terpakai</p>
+                  <p className="tabular-data mt-1 font-display text-base font-bold text-white">
+                    {formatPoints(summary?.totalSpent ?? 0)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between rounded-full border border-[#27272A] bg-[#202024] px-4 py-3 text-xs">
+                <span className="inline-flex items-center gap-2 text-[#D4D4D8]">
+                  <Lock className="h-3.5 w-3.5 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
+                  <span>Poin tertahan (Payout hold)</span>
+                </span>
+                <span className="tabular-data font-semibold text-white">
+                  {formatPoints(summary?.pendingHoldPoints ?? 0)}
+                </span>
+              </div>
             </div>
 
             <div className="relative z-10 grid grid-cols-2 gap-2.5">

@@ -118,7 +118,7 @@ export function SelectDropdown({
         onKeyDown={handleKeyDown}
         className={cn(
           'flex w-full items-center justify-between gap-2.5 border bg-card text-left text-sm text-foreground transition-colors duration-150 focus-visible:border-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50',
-          shape === 'pill' ? 'h-10 rounded-full px-4' : 'h-11 rounded-2xl px-4',
+          shape === 'pill' ? 'h-10 rounded-full px-4' : 'h-11 rounded-full px-4',
           open ? 'border-[1.5px] border-primary' : 'border-border hover:border-foreground/30'
         )}
       >
