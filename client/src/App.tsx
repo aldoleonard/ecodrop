@@ -106,6 +106,7 @@ export default function App() {
             <Route path="/collector/manifest" element={<CollectorTasksPage />} />
             <Route path="/collector/tasks" element={<Navigate to="/collector/manifest" replace />} />
             <Route path="/collector/dropoff" element={<CollectorDropOffPage />} />
+            <Route path="/collector/drop-points" element={<ExploreDropPointsPage embeddedInShell />} />
             <Route path="/collector/profile" element={<ProfilePage />} />
           </Route>
         </Route>
