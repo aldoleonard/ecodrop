@@ -75,12 +75,12 @@ export function NotificationBell() {
         )}
       </button>
 
-      {/* Dropdown Popover */}
+      {/* Dropdown Popover: fixed inset-x-3 on mobile (zero horizontal overflow), absolute right-0 on desktop */}
       {open && (
         <div
           role="region"
           aria-label="Daftar Notifikasi"
-          className="animate-popover-in absolute right-0 top-11 z-50 w-80 overflow-hidden rounded-[22px] border border-border bg-card shadow-[0_14px_36px_rgba(24,24,27,0.12)] sm:w-96"
+          className="animate-popover-in fixed inset-x-3 top-[68px] z-[80] overflow-hidden rounded-[22px] border border-border bg-card shadow-[0_14px_36px_rgba(24,24,27,0.14)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-[380px]"
         >
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <div>
@@ -110,11 +110,10 @@ export function NotificationBell() {
             )}
           </div>
 
-          {/* Exact 5 full items (5 * 84px + 4px dividers = 424px), zero half-sliced item */}
+          {/* Exact 5 full items (5 * 92px = 460px, border-b inside border-box -> 0px clipping) */}
           <div
             className={cn(
-              'divide-y divide-border',
-              notifications.length > 5 ? 'max-h-[424px] overflow-y-auto' : 'overflow-hidden'
+              notifications.length > 5 ? 'max-h-[460px] overflow-y-auto' : 'overflow-hidden'
             )}
           >
             {notifications.length === 0 ? (
@@ -128,7 +127,7 @@ export function NotificationBell() {
                   type="button"
                   onClick={() => handleSelectNotification(item)}
                   className={cn(
-                    'flex h-[84px] w-full flex-col justify-between px-4 py-2.5 text-left transition-colors hover:bg-muted/60',
+                    'flex h-[92px] w-full flex-col justify-between border-b border-border px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-muted/60',
                     !item.isRead && 'bg-accent-soft/50'
                   )}
                 >

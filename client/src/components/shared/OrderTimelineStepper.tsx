@@ -9,17 +9,58 @@ interface OrderTimelineStepperProps {
   histories: OrderStatusHistoryDto[];
 }
 
-export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineStepperProps) {
-  const flowSteps: OrderStatus[] =
-    mode === 'PICKUP'
-      ? ['PENDING', 'ASSIGNED', 'ON_THE_WAY', 'COMPLETED']
-      : ['PENDING', 'COMPLETED'];
+interface TimelineNode {
+  key: string;
+  label: string;
+  subtitle: string;
+  state: 'completed' | 'current' | 'upcoming';
+}
 
+function buildTimelineNodes(mode: OrderMode, status: OrderStatus): TimelineNode[] {
+  if (mode === 'SELF_DROPOFF') {
+    const isCompleted = status === 'COMPLETED';
+    return [
+      {
+        key: 'created',
+        label: 'Booking Dibuat',
+        subtitle: 'Selesai',
+        state: 'completed',
+      },
+      {
+        key: 'verify',
+        label: 'Verifikasi QR di Drop-Point',
+        subtitle: isCompleted ? 'Selesai' : 'Tunjukkan QR ke petugas',
+        state: isCompleted ? 'completed' : 'current',
+      },
+      {
+        key: 'done',
+        label: 'Selesai & Poin Masuk',
+        subtitle: isCompleted ? 'Status saat ini' : 'Menunggu timbang',
+        state: isCompleted ? 'current' : 'upcoming',
+      },
+    ];
+  }
+
+  const flowSteps: OrderStatus[] = ['PENDING', 'ASSIGNED', 'ON_THE_WAY', 'COMPLETED'];
   const currentIdx = flowSteps.indexOf(status);
+
+  return flowSteps.map((step, index) => {
+    const isCurrent = status === step;
+    const isCompleted = currentIdx > index;
+    return {
+      key: step,
+      label: ORDER_STATUS_META[step].label,
+      subtitle: isCurrent ? 'Status saat ini' : isCompleted ? 'Selesai' : 'Menunggu',
+      state: isCurrent ? 'current' : isCompleted ? 'completed' : 'upcoming',
+    };
+  });
+}
+
+export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineStepperProps) {
+  const nodes = buildTimelineNodes(mode, status);
 
   return (
     <div className="space-y-6">
-      {/* Clean Connected Horizontal Progress Track (no boxy bordered rectangles) */}
       {status === 'CANCELLED' ? (
         <div className="ios-subcard flex items-center gap-3 bg-muted/70 px-4 py-3 text-sm text-foreground">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-destructive text-white">
@@ -32,18 +73,15 @@ export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineS
         </div>
       ) : (
         <ol className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-0">
-          {flowSteps.map((step, index) => {
-            const reached = currentIdx >= index;
-            const isCurrent = status === step;
-            const isCompleted = reached && !isCurrent;
-            const meta = ORDER_STATUS_META[step];
+          {nodes.map((node, index) => {
             const isFirst = index === 0;
-            const isLast = index === flowSteps.length - 1;
-            const nextReached = currentIdx > index;
+            const isLast = index === nodes.length - 1;
+            const reached = node.state !== 'upcoming';
+            const nextReached = !isLast && nodes[index + 1]?.state !== 'upcoming';
 
             return (
               <li
-                key={step}
+                key={node.key}
                 className={cn(
                   'relative flex items-center gap-3 sm:flex-col sm:gap-2.5',
                   !isLast ? 'sm:flex-1' : 'sm:shrink-0',
@@ -54,9 +92,9 @@ export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineS
                   <span
                     className={cn(
                       'relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-colors',
-                      isCurrent
+                      node.state === 'current'
                         ? 'bg-primary text-primary-foreground'
-                        : isCompleted
+                        : node.state === 'completed'
                           ? 'bg-[#155E63] text-white'
                           : 'bg-muted text-[#67676F]'
                     )}
@@ -68,7 +106,6 @@ export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineS
                     )}
                   </span>
 
-                  {/* Full-width connecting track line spanning edge-to-edge */}
                   {!isLast && (
                     <div
                       aria-hidden="true"
@@ -84,18 +121,16 @@ export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineS
                   <p
                     className={cn(
                       'text-xs font-semibold sm:text-sm',
-                      isCurrent
+                      node.state === 'current'
                         ? 'text-foreground'
-                        : isCompleted
+                        : node.state === 'completed'
                           ? 'text-foreground/85'
                           : 'text-muted-foreground'
                     )}
                   >
-                    {meta.label}
+                    {node.label}
                   </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {isCurrent ? 'Status saat ini' : isCompleted ? 'Selesai' : 'Menunggu'}
-                  </p>
+                  <p className="text-[11px] text-muted-foreground">{node.subtitle}</p>
                 </div>
               </li>
             );
@@ -103,7 +138,7 @@ export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineS
         </ol>
       )}
 
-      {/* Clean Audit History Feed (sentence-case heading, subtle vertical cards) */}
+      {/* Clean Audit History Feed */}
       <div className="space-y-2.5">
         <p className="text-xs font-semibold text-muted-foreground">
           Riwayat status ({histories.length})
