@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import L from 'leaflet';
 import {
-  ArrowDown,
   ArrowRight,
   ArrowUpRight,
   Check,
+  Clock,
   Compass,
+  Leaf,
+  MapPin,
   Minus,
   Plus,
+  QrCode,
   Scale,
+  Truck,
 } from 'lucide-react';
 import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
 import { Link } from 'react-router-dom';
@@ -60,6 +64,14 @@ export function LandingPage() {
 
   const [simCategoryId, setSimCategoryId] = useState('');
   const [simWeightKg, setSimWeightKg] = useState(5);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -93,6 +105,11 @@ export function LandingPage() {
     [categories, simCategoryId]
   );
 
+  const highestRateCategory = useMemo(() => {
+    if (categories.length === 0) return null;
+    return [...categories].sort((a, b) => b.pointsPerKg - a.pointsPerKg)[0];
+  }, [categories]);
+
   const simPoints = selectedSimCategory
     ? Math.round(simWeightKg * selectedSimCategory.pointsPerKg)
     : 0;
@@ -108,8 +125,15 @@ export function LandingPage() {
 
   return (
     <div className="min-h-[100dvh] bg-background text-foreground">
-      {/* Minimal Sticky Header (exact h-16 = 4rem) */}
-      <header className="sticky top-0 z-40 h-16 border-b border-border/80 bg-background/90 backdrop-blur-md">
+      {/* Seamless Sticky Header: borderless at top, frosted hairline border on scroll */}
+      <header
+        className={cn(
+          'sticky top-0 z-40 h-16 transition-[background-color,border-color,backdrop-filter] duration-200',
+          scrolled
+            ? 'border-b border-border/80 bg-background/90 backdrop-blur-md'
+            : 'border-b border-transparent bg-background'
+        )}
+      >
         <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-4 px-4 lg:px-8">
           <Link to="/" className="inline-flex items-center">
             <EcoDropLogo size="md" />
@@ -117,7 +141,7 @@ export function LandingPage() {
 
           <nav
             aria-label="Navigasi Utama"
-            className="hidden items-center gap-7 text-sm font-medium text-muted-foreground md:flex"
+            className="hidden items-center gap-8 text-sm font-medium text-muted-foreground md:flex"
           >
             <a href="#cara-kerja" className="transition-colors hover:text-foreground">
               Cara Kerja
@@ -128,12 +152,8 @@ export function LandingPage() {
             <a href="#jaringan-bandung" className="transition-colors hover:text-foreground">
               Drop-Point
             </a>
-            <Link
-              to={mapHref}
-              className="inline-flex items-center gap-1.5 text-foreground transition-colors hover:text-[#155E63]"
-            >
-              <Compass className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
-              <span>Peta Publik</span>
+            <Link to={mapHref} className="transition-colors hover:text-foreground">
+              Peta Publik
             </Link>
           </nav>
 
@@ -160,28 +180,29 @@ export function LandingPage() {
       </header>
 
       <main>
-        {/* BAND 1: True Full-Viewport Hero (exact 100dvh - 4rem header on mobile, tablet, & desktop) */}
-        <section className="animate-page-enter flex min-h-[calc(100dvh-4rem)] flex-col justify-between bg-background">
-          <div className="mx-auto flex w-full max-w-[1360px] flex-1 flex-col justify-center px-4 py-12 sm:py-16 lg:px-8">
-            <div className="max-w-4xl">
+        {/* BAND 1: Full-Viewport Asymmetric Bento Hero (exact 100dvh - 4rem header across all devices) */}
+        <section className="animate-page-enter flex min-h-[calc(100dvh-4rem)] items-center bg-background py-8 sm:py-12">
+          <div className="mx-auto grid w-full max-w-[1360px] grid-cols-1 items-center gap-10 px-4 lg:grid-cols-12 lg:gap-10 lg:px-8">
+            {/* Left (6 cols): Editorial Headline, Copy, CTAs & Live Grounded Stats */}
+            <div className="flex flex-col justify-center lg:col-span-6">
               <p className="text-sm font-semibold text-[#155E63]">
-                Layanan daur ulang hiper-lokal · Kota Bandung
+                Daur ulang terverifikasi · Kota Bandung
               </p>
 
-              <h1 className="mt-4 font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-foreground sm:text-6xl lg:text-[68px]">
+              <h1 className="mt-4 font-display text-4xl font-extrabold leading-[1.07] tracking-tight text-foreground sm:text-5xl xl:text-[58px]">
                 Setor limbah terpilah, ubah jadi{' '}
                 <span className="text-[#155E63]">Eco-Points.</span>
               </h1>
 
-              <p className="mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-xl">
-                Pesan penjemputan langsung ke rumah atau antar mandiri ke Drop-Point terdekat di Bandung. Setiap kilogram ditimbang transparan dan otomatis tercatat sebagai saldo poin serta reduksi emisi CO₂e.
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+                Pesan penjemputan langsung ke rumah atau antar mandiri ke Drop-Point terdekat di Bandung. Setiap kilogram ditimbang transparan dan otomatis tercatat sebagai saldo poin serta reduksi CO₂e.
               </p>
 
-              <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Button
                   asChild
                   size="lg"
-                  className="min-h-[52px] w-full rounded-full px-8 text-sm sm:w-auto"
+                  className="min-h-[52px] w-full rounded-full px-7 text-sm sm:w-auto"
                 >
                   <Link to={dashboardHref}>
                     <span>{user ? 'Masuk ke Dashboard' : 'Mulai Setor Sekarang'}</span>
@@ -192,7 +213,7 @@ export function LandingPage() {
                   asChild
                   variant="outline"
                   size="lg"
-                  className="min-h-[52px] w-full rounded-full bg-card px-7 text-sm sm:w-auto"
+                  className="min-h-[52px] w-full rounded-full bg-card px-6 text-sm sm:w-auto"
                 >
                   <Link to={mapHref}>
                     <Compass className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
@@ -200,37 +221,143 @@ export function LandingPage() {
                   </Link>
                 </Button>
               </div>
-            </div>
-          </div>
 
-          {/* Bottom Edge of 100dvh Hero: Clean Editorial Metric Rail (no nested boxes) */}
-          <div className="border-t border-border/80">
-            <div className="mx-auto flex max-w-[1360px] flex-col justify-between gap-6 px-4 py-6 sm:flex-row sm:items-center lg:px-8">
-              <div className="grid grid-cols-3 gap-6 sm:flex sm:items-center sm:gap-12">
+              <div className="mt-10 grid grid-cols-3 gap-6 border-t border-border/80 pt-6 sm:max-w-md">
                 <div>
                   <p className="tabular-data font-display text-2xl font-bold text-foreground">
                     {loading ? '-' : dropPoints.length}
                   </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">Drop-Point Bandung</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">Drop-Point aktif</p>
                 </div>
                 <div>
                   <p className="tabular-data font-display text-2xl font-bold text-[#155E63]">
                     {loading ? '-' : categories.length}
                   </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">Kategori limbah aktif</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">Kategori limbah</p>
                 </div>
                 <div>
-                  <p className="font-display text-2xl font-bold text-foreground">2 Mode</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">Jemput &amp; Setor QR</p>
+                  <p className="font-display text-2xl font-bold text-foreground">100%</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">Tarif terkunci</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Right (6 cols): Real-Data Asymmetric Bento Composition (Deep Petrol + Deep Charcoal + Pure White) */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-6">
+              {/* Top Wide Bento Tile (Deep Petrol Brand Surface): Live Bandung Drop-Point Status */}
+              <div className="ios-card dark-surface relative overflow-hidden bg-[#155E63] p-6 text-white sm:col-span-2">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 420 220"
+                  fill="none"
+                  className="pointer-events-none absolute inset-0 h-full w-full"
+                  preserveAspectRatio="xMaxYMax slice"
+                >
+                  <circle cx="390" cy="200" r="85" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
+                  <circle cx="390" cy="200" r="145" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+                </svg>
+
+                <div className="relative z-10 space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-medium text-white/75">Jaringan aktif · Kota Bandung</p>
+                      <h2 className="mt-1 font-display text-xl font-bold text-white">
+                        {loading ? 'Memuat titik setor...' : `${dropPoints.length} Drop-Point siap menerima setoran`}
+                      </h2>
+                    </div>
+                    <Link
+                      to={mapHref}
+                      aria-label="Buka peta Drop-Point Bandung"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#18181B] transition-transform hover:scale-105"
+                    >
+                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {loading ? (
+                      <>
+                        <Skeleton className="ios-subcard h-20 bg-white/15" />
+                        <Skeleton className="ios-subcard h-20 bg-white/15" />
+                      </>
+                    ) : (
+                      dropPoints.slice(0, 2).map((dp) => (
+                        <Link
+                          key={dp.id}
+                          to={mapHref}
+                          className="ios-subcard block bg-white/10 p-3.5 transition-colors hover:bg-white/15"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-white">
+                              <MapPin className="h-3.5 w-3.5 shrink-0 text-white/80" aria-hidden="true" />
+                              <span className="truncate">{dp.name}</span>
+                            </span>
+                            <span className="tabular-data shrink-0 text-xs font-bold text-white">
+                              {Math.round(dp.occupancyPercent)}%
+                            </span>
+                          </div>
+                          <p className="mt-1 text-[11px] text-white/70">Buka {dp.operatingHours}</p>
+                          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/20">
+                            <div
+                              className="h-full rounded-full bg-white"
+                              style={{ width: `${Math.min(dp.occupancyPercent, 100)}%` }}
+                            />
+                          </div>
+                        </Link>
+                      ))
+                    )}
+                  </div>
                 </div>
               </div>
 
+              {/* Bottom-Left Bento Tile (Deep Charcoal): Dual Service Modes */}
+              <div className="ios-card dark-surface flex flex-col justify-between gap-5 border border-[#27272A] bg-[#18181B] p-6 text-white">
+                <div className="flex items-center justify-between">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#2E2E33] bg-[#222226] text-[#E4E4E7]">
+                    <Truck className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#2E2E33] bg-[#222226] text-[#E4E4E7]">
+                    <QrCode className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                </div>
+
+                <div>
+                  <p className="text-xs font-medium text-[#A1A1AA]">Fleksibel sesuai kebutuhan</p>
+                  <h3 className="mt-1 font-display text-lg font-bold text-white">
+                    Jemput Rumah &amp; Setor Mandiri QR
+                  </h3>
+                  <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[#A1A1AA]">
+                    <Clock className="h-3.5 w-3.5 shrink-0 text-[#D4D4D8]" aria-hidden="true" />
+                    <span>Slot Pagi · Siang · Sore</span>
+                  </p>
+                </div>
+              </div>
+
+              {/* Bottom-Right Bento Tile (Pure White): Live Highest Tariff Highlight */}
               <a
-                href="#cara-kerja"
-                className="hidden items-center gap-2 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
+                href="#tarif-simulasi"
+                className="ios-card group flex flex-col justify-between gap-5 border border-border bg-card p-6 transition-colors hover:border-[#155E63]/40"
               >
-                <span>Pelajari alur kerja</span>
-                <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                <div className="flex items-center justify-between">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
+                    <Leaf className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </div>
+
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">Insentif tertinggi saat ini</p>
+                  <p className="tabular-data mt-1 font-display text-2xl font-bold text-[#155E63]">
+                    {highestRateCategory ? `${formatPoints(highestRateCategory.pointsPerKg)}/kg` : '-'}
+                  </p>
+                  <p className="mt-1 truncate text-xs font-semibold text-foreground">
+                    {highestRateCategory
+                      ? `${highestRateCategory.name} · ${highestRateCategory.co2FactorPerKg.toFixed(1)} kg CO₂e`
+                      : 'Lihat seluruh tarif kategori'}
+                  </p>
+                </div>
               </a>
             </div>
           </div>
