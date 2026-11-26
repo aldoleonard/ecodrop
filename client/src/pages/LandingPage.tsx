@@ -227,25 +227,25 @@ export function LandingPage() {
           className="animate-page-enter flex min-h-[calc(100dvh-4rem)] scroll-mt-16 items-center bg-background py-6 lg:py-8"
         >
           <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-8 px-4 lg:gap-9 lg:px-8">
-            {/* Top Row: Asymmetric Editorial Split (Headline left, concise copy & CTAs right) */}
-            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-10">
-              <div className="lg:col-span-7">
-                <h1 className="font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground sm:text-5xl xl:text-[58px]">
+            {/* Top Row: Asymmetric Editorial Split (Headline left, equal-height copy & CTAs right) */}
+            <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12 lg:gap-10">
+              <div className="flex items-center lg:col-span-7">
+                <h1 className="font-display text-4xl font-extrabold leading-[1.04] tracking-tight text-foreground sm:text-5xl xl:text-[58px]">
                   Setor limbah terpilah, ubah jadi{' '}
                   <span className="text-[#155E63]">Eco-Points.</span>
                 </h1>
               </div>
 
-              <div className="flex flex-col justify-start lg:col-span-5 lg:pt-1">
-                <p className="text-base leading-relaxed text-muted-foreground">
-                  Jemput langsung ke rumah atau antar mandiri ke Drop-Point Bandung. Setiap kilogram ditimbang transparan dan masuk otomatis ke saldo Eco-Points serta catatan reduksi CO₂e.
+              <div className="flex flex-col justify-between gap-5 lg:col-span-5">
+                <p className="text-[15px] leading-relaxed text-muted-foreground">
+                  Jemput ke rumah atau antar ke Drop-Point Bandung. Timbangan transparan, poin dan catatan CO₂e masuk otomatis.
                 </p>
 
-                <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                   <Button
                     asChild
                     size="lg"
-                    className="min-h-[50px] w-full rounded-full px-7 text-sm sm:w-auto"
+                    className="min-h-[48px] w-full rounded-full px-7 text-sm sm:w-auto"
                   >
                     <Link to={dashboardHref}>
                       <span>{user ? 'Masuk ke Dashboard' : 'Mulai Setor Sekarang'}</span>
@@ -256,7 +256,7 @@ export function LandingPage() {
                     asChild
                     variant="outline"
                     size="lg"
-                    className="min-h-[50px] w-full rounded-full bg-card px-6 text-sm sm:w-auto"
+                    className="min-h-[48px] w-full rounded-full bg-card px-6 text-sm sm:w-auto"
                   >
                     <a href="#jaringan-bandung">
                       <Compass className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
@@ -273,7 +273,7 @@ export function LandingPage() {
               <img
                 src="/hero-ecodrop-wide.jpg"
                 alt="Ilustrasi vektor panorama Drop-Point daur ulang dan armada jemput EcoDrop di Kota Bandung"
-                className="aspect-[16/10] w-full object-cover object-[center_72%] transition-transform duration-700 ease-out hover:scale-[1.015] sm:aspect-[16/8] lg:aspect-auto lg:h-[min(54dvh,460px)]"
+                className="aspect-[16/10] w-full object-cover object-[center_72%] sm:aspect-[16/8] lg:aspect-auto lg:h-[min(56dvh,470px)]"
               />
             </div>
           </div>
