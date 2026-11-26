@@ -467,12 +467,8 @@ export function OrderDetailPage() {
             role="dialog"
             aria-modal="true"
             aria-label="Konfirmasi Pembatalan Pesanan"
-            onClick={() => !cancelling && setConfirmCancel(false)}
           >
-            <div
-              className="ios-card animate-popover-in w-full max-w-md border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]"
-              onClick={(e) => e.stopPropagation()}
-            >
+            <div className="ios-card animate-popover-in w-full max-w-md border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-lg font-bold text-foreground">Batalkan Pesanan?</h2>
                 <button
