@@ -95,6 +95,8 @@ model User {
   processedPayouts     PayoutRequest[]      @relation("AdminProcessedPayouts")
   evacuationLogs       EvacuationLog[]
   notifications        Notification[]
+  reviewsGiven         OrderReview[]        @relation("ReviewsGiven")
+  reviewsReceived      OrderReview[]        @relation("ReviewsReceived")
 
   @@index([role])
 }
@@ -191,10 +193,28 @@ model Order {
   dropPoint     DropPoint?           @relation(fields: [dropPointId], references: [id], onDelete: SetNull)
   items         OrderItem[]
   statusHistory OrderStatusHistory[]
+  review        OrderReview?
 
   @@index([userId, createdAt])
   @@index([collectorId, status, scheduledDate])
   @@index([status, mode, scheduledDate])
+}
+
+model OrderReview {
+  id          String   @id @default(uuid())
+  orderId     String   @unique
+  reviewerId  String
+  collectorId String
+  rating      Int
+  tags        String[] @default([])
+  comment     String?
+  createdAt   DateTime @default(now())
+
+  order     Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  reviewer  User  @relation("ReviewsGiven", fields: [reviewerId], references: [id], onDelete: Cascade)
+  collector User  @relation("ReviewsReceived", fields: [collectorId], references: [id], onDelete: Cascade)
+
+  @@index([collectorId, createdAt])
 }
 
 model OrderItem {
