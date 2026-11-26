@@ -195,7 +195,7 @@ export function LandingPage() {
               </Button>
             ) : (
               <>
-                <Button asChild variant="ghost" size="sm" className="rounded-full px-4">
+                <Button asChild variant="outline" size="sm" className="rounded-full bg-card px-5">
                   <Link to="/login">Masuk</Link>
                 </Button>
                 <Button asChild size="sm" className="rounded-full px-5">
@@ -217,7 +217,7 @@ export function LandingPage() {
             {/* Left (6 cols): Editorial Headline, Copy, CTAs & Live Grounded Stats */}
             <div className="flex flex-col justify-center lg:col-span-6">
               <p className="text-sm font-semibold text-[#155E63]">
-                Daur ulang terverifikasi · Kota Bandung
+                Kota Bandung
               </p>
 
               <h1 className="mt-4 font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-foreground sm:text-5xl xl:text-[60px]">
@@ -273,13 +273,13 @@ export function LandingPage() {
               </div>
             </div>
 
-            {/* Right (6 cols): Single Clean Full-Bleed Editorial Photograph (zero fake UI cards) */}
+            {/* Right (6 cols): Clean Editorial Vector Illustration */}
             <div className="lg:col-span-6">
-              <div className="ios-card overflow-hidden border border-border/80 bg-muted">
+              <div className="ios-card overflow-hidden border border-border/80 bg-[#EFECE7]">
                 <img
-                  src="/hero-ecodrop.jpg"
-                  alt="Titik pilah limbah daur ulang bersih di Kota Bandung dengan botol PET, kardus terikat rapi, dan wadah pilah Deep Petrol"
-                  className="h-[380px] w-full object-cover object-center transition-transform duration-700 ease-out hover:scale-[1.02] sm:h-[480px] lg:h-[min(78dvh,640px)]"
+                  src="/hero-ecodrop-illustration.jpg"
+                  alt="Ilustrasi vektor Drop-Point daur ulang dan armada jemput EcoDrop di Kota Bandung"
+                  className="h-[360px] w-full object-cover object-center transition-transform duration-700 ease-out hover:scale-[1.02] sm:h-[460px] lg:h-[min(76dvh,600px)]"
                 />
               </div>
             </div>
