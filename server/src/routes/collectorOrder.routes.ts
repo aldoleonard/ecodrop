@@ -1,8 +1,11 @@
 import { Router } from 'express';
 import { Role } from '@prisma/client';
 import {
+  getAvailablePickups,
   getCollectorManifest,
   getDropOffByCode,
+  patchClaimOrder,
+  patchDeclineOrder,
   patchOrderOnTheWay,
   postVerifyOrder,
 } from '../controllers/order.controller';
@@ -11,6 +14,7 @@ import { uploadProofImage } from '../middlewares/upload.middleware';
 import { validate } from '../middlewares/validate';
 import {
   bookingCodeParamSchema,
+  declineOrderSchema,
   listCollectorOrdersSchema,
   orderIdParamSchema,
 } from '../validators/order.validator';
@@ -23,6 +27,26 @@ router.get(
   authorize(Role.COLLECTOR),
   validate(listCollectorOrdersSchema),
   getCollectorManifest
+);
+router.get(
+  '/orders/available',
+  authenticate,
+  authorize(Role.COLLECTOR),
+  getAvailablePickups
+);
+router.patch(
+  '/orders/:id/claim',
+  authenticate,
+  authorize(Role.COLLECTOR),
+  validate(orderIdParamSchema),
+  patchClaimOrder
+);
+router.patch(
+  '/orders/:id/decline',
+  authenticate,
+  authorize(Role.COLLECTOR),
+  validate(declineOrderSchema),
+  patchDeclineOrder
 );
 router.get(
   '/dropoff/:bookingCode',

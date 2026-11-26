@@ -655,6 +655,206 @@ export async function listCollectorOrders(collectorId: string, filters: { status
   return rows.map(serializeOrder);
 }
 
+export async function listAvailablePickupOrders() {
+  const rows = await prisma.order.findMany({
+    where: {
+      mode: OrderMode.PICKUP,
+      status: OrderStatus.PENDING,
+      collectorId: null,
+    },
+    include: orderDetailInclude,
+  });
+
+  rows.sort((a, b) => {
+    const dateDiff = a.scheduledDate.getTime() - b.scheduledDate.getTime();
+    if (dateDiff !== 0) return dateDiff;
+    return SLOT_PRIORITY[a.timeSlot] - SLOT_PRIORITY[b.timeSlot];
+  });
+
+  return rows.map(serializeOrder);
+}
+
+export async function claimPickupOrder(orderId: string, collectorId: string) {
+  const collector = await prisma.user.findUnique({
+    where: { id: collectorId },
+    select: { id: true, fullName: true, role: true, baseDropPointId: true },
+  });
+
+  if (!collector || collector.role !== Role.COLLECTOR) {
+    throw new AppError(403, 'FORBIDDEN', 'Akun kurir tidak valid');
+  }
+
+  // Fallback to collector's base drop-point or first active drop-point if order has none yet
+  let targetDropPointId = collector.baseDropPointId;
+  if (!targetDropPointId) {
+    const fallbackDp = await prisma.dropPoint.findFirst({
+      where: { isActive: true },
+      select: { id: true },
+    });
+    targetDropPointId = fallbackDp?.id ?? null;
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+    // Atomic claim prevents two collectors from grabbing the same PENDING pickup concurrently
+    const claimed = await tx.order.updateMany({
+      where: {
+        id: orderId,
+        mode: OrderMode.PICKUP,
+        status: OrderStatus.PENDING,
+        collectorId: null,
+      },
+      data: {
+        status: OrderStatus.ASSIGNED,
+        collectorId: collector.id,
+        ...(targetDropPointId ? { dropPointId: targetDropPointId } : {}),
+      },
+    });
+
+    if (claimed.count === 0) {
+      throw new AppError(
+        409,
+        'ORDER_ALREADY_CLAIMED',
+        'Pesanan ini sudah diambil kurir lain atau tidak lagi tersedia'
+      );
+    }
+
+    await tx.orderStatusHistory.create({
+      data: {
+        orderId,
+        fromStatus: OrderStatus.PENDING,
+        toStatus: OrderStatus.ASSIGNED,
+        changedById: collector.id,
+        note: `Diambil langsung oleh kurir ${collector.fullName}`,
+      },
+    });
+
+    const next = await tx.order.findUniqueOrThrow({
+      where: { id: orderId },
+      include: orderDetailInclude,
+    });
+
+    await tx.notification.create({
+      data: {
+        userId: next.userId,
+        type: NotificationType.ORDER_ASSIGNED,
+        title: `Kurir Mengambil Pesanan ${next.bookingCode}`,
+        message: `Kurir ${collector.fullName} akan menjemput pesanan Anda sesuai jadwal.`,
+        referenceId: next.id,
+      },
+    });
+
+    return next;
+  });
+
+  const serialized = serializeOrder(updated);
+  const nowIso = new Date().toISOString();
+  emitToUser(updated.userId, 'order:updated', {
+    orderId: updated.id,
+    bookingCode: updated.bookingCode,
+    status: OrderStatus.ASSIGNED,
+    updatedAt: nowIso,
+  });
+  emitToUser(updated.userId, 'notification:new', {
+    type: NotificationType.ORDER_ASSIGNED,
+    title: `Kurir Mengambil Pesanan ${updated.bookingCode}`,
+    message: `Kurir ${collector.fullName} akan menjemput pesanan Anda sesuai jadwal.`,
+    referenceId: updated.id,
+    createdAt: nowIso,
+  });
+
+  return serialized;
+}
+
+export async function declineAssignedOrder(orderId: string, collectorId: string, reason: string) {
+  const [order, collector, admins] = await Promise.all([
+    prisma.order.findUnique({ where: { id: orderId } }),
+    prisma.user.findUnique({
+      where: { id: collectorId },
+      select: { id: true, fullName: true },
+    }),
+    prisma.user.findMany({
+      where: { role: Role.ADMIN },
+      select: { id: true },
+    }),
+  ]);
+
+  if (!order) {
+    throw new AppError(404, 'ORDER_NOT_FOUND', 'Pesanan tidak ditemukan');
+  }
+  if (order.collectorId !== collectorId) {
+    throw new AppError(403, 'FORBIDDEN', 'Anda tidak ditugaskan pada pesanan ini');
+  }
+  if (order.status !== OrderStatus.ASSIGNED) {
+    throw new AppError(
+      400,
+      'INVALID_STATUS',
+      'Hanya tugas berstatus Ditugaskan (ASSIGNED) yang dapat ditolak'
+    );
+  }
+
+  const collectorName = collector?.fullName ?? 'Kurir';
+  const cleanedReason = reason.trim();
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const next = await tx.order.update({
+      where: { id: orderId },
+      data: {
+        status: OrderStatus.PENDING,
+        collectorId: null,
+        statusHistory: {
+          create: {
+            fromStatus: OrderStatus.ASSIGNED,
+            toStatus: OrderStatus.PENDING,
+            changedById: collectorId,
+            note: `Dikembalikan ke antrean oleh ${collectorName}: ${cleanedReason}`,
+          },
+        },
+      },
+      include: orderDetailInclude,
+    });
+
+    if (admins.length > 0) {
+      await tx.notification.createMany({
+        data: admins.map((admin) => ({
+          userId: admin.id,
+          type: NotificationType.ORDER_CREATED,
+          title: `Tugas ${order.bookingCode} Ditolak Kurir`,
+          message: `${collectorName} mengembalikan tugas (${cleanedReason}). Silakan tugaskan kurir lain.`,
+          referenceId: order.id,
+        })),
+      });
+    }
+
+    return next;
+  });
+
+  const serialized = serializeOrder(updated);
+  const nowIso = new Date().toISOString();
+  emitToUser(order.userId, 'order:updated', {
+    orderId: order.id,
+    bookingCode: order.bookingCode,
+    status: OrderStatus.PENDING,
+    updatedAt: nowIso,
+  });
+  for (const admin of admins) {
+    emitToUser(admin.id, 'order:updated', {
+      orderId: order.id,
+      bookingCode: order.bookingCode,
+      status: OrderStatus.PENDING,
+      updatedAt: nowIso,
+    });
+    emitToUser(admin.id, 'notification:new', {
+      type: NotificationType.ORDER_CREATED,
+      title: `Tugas ${order.bookingCode} Ditolak Kurir`,
+      message: `${collectorName} mengembalikan tugas (${cleanedReason}). Silakan tugaskan kurir lain.`,
+      referenceId: order.id,
+      createdAt: nowIso,
+    });
+  }
+
+  return serialized;
+}
+
 export async function lookupSelfDropOffByCode(bookingCode: string) {
   const normalized = bookingCode.trim().toUpperCase();
   const order = await prisma.order.findUnique({

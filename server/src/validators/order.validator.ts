@@ -121,6 +121,15 @@ export const bookingCodeParamSchema = z.object({
   }),
 });
 
+export const declineOrderSchema = z.object({
+  params: z.object({
+    id: z.string().uuid('ID order tidak valid'),
+  }),
+  body: z.object({
+    reason: z.string().trim().min(5, 'Alasan penolakan wajib diisi minimal 5 karakter').max(300),
+  }),
+});
+
 export const verifyOrderItemSchema = z.object({
   orderItemId: z.string().uuid('orderItemId tidak valid'),
   actualWeightKg: z.coerce.number().min(0, 'Berat aktual tidak boleh negatif').max(500),

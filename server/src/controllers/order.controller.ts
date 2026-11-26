@@ -5,10 +5,13 @@ import {
   assignOrderToCollector,
   cancelOrderByAdmin,
   cancelOrderByUser,
+  claimPickupOrder,
   createOrder,
+  declineAssignedOrder,
   getOrderDetail,
   getRecommendedCollectors,
   listAdminOrders,
+  listAvailablePickupOrders,
   listCollectorOrders,
   listMyOrders,
   lookupSelfDropOffByCode,
@@ -134,6 +137,42 @@ export async function getCollectorManifest(req: Request, res: Response, next: Ne
     sendSuccess(res, {
       message: 'Manifest tugas kurir berhasil dimuat',
       data: orders,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getAvailablePickups(_req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const orders = await listAvailablePickupOrders();
+    sendSuccess(res, {
+      message: 'Daftar penjemputan tersedia berhasil dimuat',
+      data: orders,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function patchClaimOrder(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const order = await claimPickupOrder(String(req.params.id), req.user!.id);
+    sendSuccess(res, {
+      message: 'Tugas penjemputan berhasil diambil',
+      data: order,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function patchDeclineOrder(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const order = await declineAssignedOrder(String(req.params.id), req.user!.id, req.body.reason);
+    sendSuccess(res, {
+      message: 'Tugas dikembalikan ke antrean penjemputan',
+      data: order,
     });
   } catch (err) {
     next(err);
