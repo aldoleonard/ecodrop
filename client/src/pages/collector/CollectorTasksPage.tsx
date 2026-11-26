@@ -14,6 +14,7 @@ import {
   RotateCcw,
   Scale,
   Search,
+  Star,
   Truck,
   X,
   XCircle,
@@ -30,7 +31,7 @@ import { api, getApiErrorMessage } from '@/lib/api';
 import { getCollectorShiftProgress } from '@/lib/gamification';
 import { cn, formatKg, formatPoints } from '@/lib/utils';
 import { ApiSuccessResponse } from '@/types/auth';
-import { OrderDto, TIME_SLOT_LABELS } from '@/types/order';
+import { CollectorReputationDto, OrderDto, TIME_SLOT_LABELS } from '@/types/order';
 
 const STATUS_FILTER_OPTIONS = [
   { value: 'ALL', label: 'Semua Status' },
@@ -42,6 +43,7 @@ const STATUS_FILTER_OPTIONS = [
 export function CollectorTasksPage() {
   const [orders, setOrders] = useState<OrderDto[]>([]);
   const [availableOrders, setAvailableOrders] = useState<OrderDto[]>([]);
+  const [reputation, setReputation] = useState<CollectorReputationDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [startingId, setStartingId] = useState<string | null>(null);
   const [claimingId, setClaimingId] = useState<string | null>(null);
@@ -55,12 +57,14 @@ export function CollectorTasksPage() {
   const loadTasks = useCallback(async () => {
     setLoading(true);
     try {
-      const [manifestRes, availableRes] = await Promise.all([
+      const [manifestRes, availableRes, repRes] = await Promise.all([
         api.get<ApiSuccessResponse<OrderDto[]>>('/collector/orders'),
         api.get<ApiSuccessResponse<OrderDto[]>>('/collector/orders/available'),
+        api.get<ApiSuccessResponse<CollectorReputationDto>>('/collector/reputation'),
       ]);
       setOrders(manifestRes.data.data);
       setAvailableOrders(availableRes.data.data);
+      setReputation(repRes.data.data);
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Gagal memuat manifest penjemputan'));
     } finally {
@@ -248,31 +252,42 @@ export function CollectorTasksPage() {
         </div>
       </div>
 
-      {/* Compact Shift Target & Rank Strip (Lightweight Collector Gamification) */}
+      {/* Compact Reputation & Shift Target Strip */}
       {!loading && (
-        <div className="ios-card flex flex-col gap-4 border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
-              <Award className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="font-display text-sm font-bold text-foreground">
-                  {shiftStats.rankName}
+        <div className="ios-card flex flex-col gap-4 border border-border bg-card p-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+            <div className="flex items-center gap-3.5">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
+                <Award className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-display text-sm font-bold text-foreground">
+                    {shiftStats.rankName}
+                  </p>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-foreground">
+                    <Star className="h-3 w-3 fill-[#8A5A12] text-[#8A5A12]" aria-hidden="true" />
+                    <span>
+                      {reputation?.averageRating !== null && reputation?.averageRating !== undefined
+                        ? `${reputation.averageRating.toFixed(1)} (${reputation.totalReviews})`
+                        : 'Baru'}
+                    </span>
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Tepat waktu{' '}
+                  <strong className="tabular-data text-foreground">{reputation?.onTimeRate ?? 100}%</strong> ·
+                  Penyelesaian{' '}
+                  <strong className="tabular-data text-foreground">{reputation?.completionRate ?? 100}%</strong>
+                  {reputation && reputation.topTags.length > 0 && (
+                    <> · {reputation.topTags.slice(0, 2).map((t) => t.tag).join(', ')}</>
+                  )}
                 </p>
-                <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground">
-                  {formatKg(metrics.totalWeighedKg, 1)} terkumpul
-                </span>
               </div>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {shiftStats.nextRankName
-                  ? `${formatKg(shiftStats.remainingKgToNextRank, 1)} lagi menuju ${shiftStats.nextRankName}`
-                  : 'Peringkat tertinggi kurir Bandung tercapai'}
-              </p>
             </div>
           </div>
 
-          <div className="w-full space-y-1.5 sm:w-64">
+          <div className="w-full space-y-1.5 lg:w-64">
             <div className="flex items-center justify-between text-xs">
               <span className="font-medium text-muted-foreground">Target shift</span>
               <span className="tabular-data font-bold text-foreground">
