@@ -98,15 +98,15 @@ export function UserDashboardPage() {
 
       {loading && !summary ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12" aria-busy="true">
-          <Skeleton className="h-64 rounded-[26px] lg:col-span-5" />
-          <Skeleton className="h-64 rounded-[26px] lg:col-span-7" />
-          <Skeleton className="h-72 rounded-[26px] lg:col-span-8" />
-          <Skeleton className="h-72 rounded-[26px] lg:col-span-4" />
+          <Skeleton className="ios-card h-64 lg:col-span-5" />
+          <Skeleton className="ios-card h-64 lg:col-span-7" />
+          <Skeleton className="ios-card h-72 lg:col-span-8" />
+          <Skeleton className="ios-card h-72 lg:col-span-4" />
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           {/* Top Row Left (5 cols): Deep Charcoal Eco-Wallet Anchor Card */}
-          <div className="flex flex-col justify-between gap-6 rounded-[26px] bg-primary p-6 text-white selection:bg-white selection:text-foreground lg:col-span-5">
+          <div className="ios-card flex flex-col justify-between gap-6 bg-primary p-6 text-white selection:bg-white selection:text-foreground lg:col-span-5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-medium text-white/60">Saldo Eco-Points aktif</p>
@@ -122,13 +122,13 @@ export function UserDashboardPage() {
             {/* Ledger Breakdown */}
             <div className="space-y-2.5">
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="rounded-[18px] bg-white/[0.07] px-4 py-3">
+                <div className="ios-subcard bg-white/[0.07] px-4 py-3">
                   <p className="text-[11px] text-white/55">Total poin masuk</p>
                   <p className="tabular-data mt-1 font-display text-base font-bold text-white">
                     {formatPoints(summary?.totalEarned ?? 0)}
                   </p>
                 </div>
-                <div className="rounded-[18px] bg-white/[0.07] px-4 py-3">
+                <div className="ios-subcard bg-white/[0.07] px-4 py-3">
                   <p className="text-[11px] text-white/55">Total poin terpakai</p>
                   <p className="tabular-data mt-1 font-display text-base font-bold text-white">
                     {formatPoints(summary?.totalSpent ?? 0)}
@@ -136,7 +136,7 @@ export function UserDashboardPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between rounded-[18px] bg-white/[0.07] px-4 py-3 text-xs">
+              <div className="ios-subcard flex items-center justify-between bg-white/[0.07] px-4 py-3 text-xs">
                 <span className="inline-flex items-center gap-2 text-white/70">
                   <Lock className="h-3.5 w-3.5 text-white/60" aria-hidden="true" />
                   Poin tertahan (Payout hold)
@@ -184,7 +184,7 @@ export function UserDashboardPage() {
               </CardHeader>
               <CardContent>
                 {activeOrder ? (
-                  <div className="flex flex-col justify-between gap-4 rounded-[18px] bg-muted/65 p-4 sm:flex-row sm:items-center">
+                  <div className="ios-subcard flex flex-col justify-between gap-4 bg-muted/65 p-4 sm:flex-row sm:items-center">
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="code-mono rounded-full bg-card px-3 py-1 text-xs font-semibold text-foreground">
@@ -211,7 +211,7 @@ export function UserDashboardPage() {
                     </Button>
                   </div>
                 ) : (
-                  <div className="flex flex-col items-start justify-between gap-3 rounded-[18px] border border-dashed border-border p-4 sm:flex-row sm:items-center">
+                  <div className="ios-subcard flex flex-col items-start justify-between gap-3 border border-dashed border-border p-4 sm:flex-row sm:items-center">
                     <p className="text-sm text-muted-foreground">
                       Belum ada pesanan aktif. Jadwalkan penjemputan atau setor mandiri ke drop-point terdekat.
                     </p>
@@ -226,7 +226,7 @@ export function UserDashboardPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Link
                 to="/explore"
-                className="group flex items-center justify-between rounded-[26px] border border-border bg-card p-5 transition-colors hover:border-foreground/25"
+                className="ios-card group flex items-center justify-between border border-border bg-card p-5 transition-colors hover:border-foreground/25"
               >
                 <div className="flex items-center gap-3.5">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
@@ -245,7 +245,7 @@ export function UserDashboardPage() {
 
               <Link
                 to="/wallet/payout"
-                className="group flex items-center justify-between rounded-[26px] border border-border bg-card p-5 transition-colors hover:border-foreground/25"
+                className="ios-card group flex items-center justify-between border border-border bg-card p-5 transition-colors hover:border-foreground/25"
               >
                 <div className="flex items-center gap-3.5">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
@@ -301,7 +301,7 @@ export function UserDashboardPage() {
                           navigate(`/orders/${ord.id}`);
                         }
                       }}
-                      className="group grid grid-cols-1 items-center gap-2 rounded-[18px] px-3.5 py-3 transition-colors duration-150 hover:bg-muted/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-12 sm:gap-3"
+                      className="ios-subcard group grid grid-cols-1 items-center gap-2 px-3.5 py-3 transition-colors duration-150 hover:bg-muted/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-12 sm:gap-3"
                     >
                       <div className="flex items-center justify-between sm:col-span-3 sm:block">
                         <p className="code-mono text-xs font-semibold text-foreground">{ord.bookingCode}</p>
@@ -385,7 +385,7 @@ export function UserDashboardPage() {
                     <Link
                       key={dp.id}
                       to={`/orders/new?mode=SELF_DROPOFF&dropPointId=${dp.id}`}
-                      className="group block rounded-[18px] bg-muted/55 p-3.5 transition-colors hover:bg-muted"
+                      className="ios-subcard group block bg-muted/55 p-3.5 transition-colors hover:bg-muted"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">

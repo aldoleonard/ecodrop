@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Clock,
-  Compass,
   Crosshair,
   List,
   Map as MapIcon,
@@ -19,7 +18,6 @@ import { CAPACITY_META, CapacityProgressBar } from '@/components/shared/Capacity
 import { DropPointCard } from '@/components/shared/DropPointCard';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { SelectDropdown } from '@/components/ui/select-dropdown';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
@@ -184,33 +182,36 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
   const hasActiveFilters = Boolean(search.trim() || categoryId || capacityStatus || radiusKm);
 
   return (
-    <div className={cn(!embeddedInShell && 'min-h-screen bg-background')}>
+    <div
+      className={cn(
+        'flex flex-col overflow-hidden',
+        embeddedInShell ? 'min-h-0 flex-1' : 'h-[100dvh] bg-background'
+      )}
+    >
       {!embeddedInShell && (
-        <header className="sticky top-0 z-30 bg-background/85 px-4 pt-3 pb-2 backdrop-blur-md lg:px-6">
-          <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between rounded-full border border-border/80 bg-card/95 px-4 shadow-sm">
+        <header className="shrink-0 border-b border-border/80 bg-background/90 backdrop-blur-md">
+          <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between px-4 lg:px-8">
             <Link to="/" className="flex items-center gap-2.5 text-foreground">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#14171F] text-white">
-                <Recycle className="h-4 w-4" aria-hidden="true" />
+              <span className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-primary text-primary-foreground">
+                <Recycle className="h-[18px] w-[18px]" aria-hidden="true" />
               </span>
-              <span className="font-display text-base font-bold tracking-tight">
-                EcoDrop<span className="text-primary">.</span>
-              </span>
-              <span className="ml-1 hidden text-xs text-muted-foreground sm:inline">
-                Peta Titik Setor Bandung
+              <span className="font-display text-[17px] font-bold tracking-tight">EcoDrop</span>
+              <span className="hidden text-xs text-muted-foreground sm:inline">
+                · Peta Titik Setor Bandung
               </span>
             </Link>
 
             <div className="flex items-center gap-2">
               {user ? (
-                <Button asChild size="sm" className="rounded-full px-4">
-                  <Link to="/dashboard">Buka Dashboard</Link>
+                <Button asChild size="sm">
+                  <Link to="/dashboard">Buka Beranda</Link>
                 </Button>
               ) : (
                 <>
-                  <Button asChild variant="outline" size="sm" className="rounded-full px-4">
+                  <Button asChild variant="outline" size="sm">
                     <Link to="/login">Masuk</Link>
                   </Button>
-                  <Button asChild size="sm" className="rounded-full px-4">
+                  <Button asChild size="sm">
                     <Link to="/register">Daftar Warga</Link>
                   </Button>
                 </>
@@ -220,30 +221,34 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
         </header>
       )}
 
+      {/* Viewport-locked workspace (zero outer page scroll across mobile, tablet, desktop) */}
       <div
         className={cn(
-          'mx-auto max-w-[1440px]',
-          embeddedInShell ? 'space-y-4' : 'space-y-4 px-4 py-4 lg:px-6 lg:py-5'
+          'flex min-h-0 flex-1 flex-col gap-3',
+          !embeddedInShell && 'mx-auto w-full max-w-[1360px] px-4 py-3 lg:px-8 lg:py-4'
         )}
       >
-        {/* Filter Bar */}
-        <div className="rounded-[24px] border border-border/80 bg-card p-4 shadow-sm">
-          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
+        {/* Compact Filter Toolbar */}
+        <div className="ios-card shrink-0 border border-border bg-card p-3">
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+            {/* Search Pill */}
             <div className="relative flex-1">
               <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
               />
-              <Input
+              <input
+                type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari nama drop-point atau alamat..."
+                placeholder="Cari nama drop-point atau jalan di Bandung..."
                 aria-label="Cari drop-point"
-                className="pl-9"
+                className="flex h-10 w-full rounded-full border border-border bg-background/70 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground transition-[border-color,background-color] focus-visible:border-primary focus-visible:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:items-center">
+            {/* Filter Controls */}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:flex lg:items-center">
               <SelectDropdown
                 value={categoryId}
                 onChange={setCategoryId}
@@ -261,11 +266,11 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
                 onChange={(v) => setCapacityStatus(v as '' | CapacityStatus)}
                 ariaLabel="Filter kapasitas"
                 shape="pill"
-                className="w-full lg:w-48"
+                className="w-full lg:w-44"
                 options={[
                   { value: '', label: 'Semua Kapasitas' },
                   { value: 'AVAILABLE', label: 'Tersedia (<70%)' },
-                  { value: 'NEAR_FULL', label: 'Hampir Penuh (70–95%)' },
+                  { value: 'NEAR_FULL', label: 'Hampir Penuh' },
                   { value: 'FULL', label: 'Penuh (>95%)' },
                 ]}
               />
@@ -276,13 +281,13 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
                 disabled={!userPin}
                 ariaLabel="Filter radius jarak"
                 shape="pill"
-                className="w-full lg:w-40"
+                className="w-full lg:w-36"
                 options={[
                   { value: '', label: 'Semua Jarak' },
-                  { value: '3', label: 'Radius ≤ 3 km' },
-                  { value: '5', label: 'Radius ≤ 5 km' },
-                  { value: '10', label: 'Radius ≤ 10 km' },
-                  { value: '20', label: 'Radius ≤ 20 km' },
+                  { value: '3', label: '≤ 3 km' },
+                  { value: '5', label: '≤ 5 km' },
+                  { value: '10', label: '≤ 10 km' },
+                  { value: '20', label: '≤ 20 km' },
                 ]}
               />
 
@@ -291,150 +296,135 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
                 variant="outline"
                 onClick={handleLocateMe}
                 disabled={locating}
-                className="justify-center"
+                className="h-10 justify-center px-4"
               >
-                <Crosshair className="h-4 w-4 text-primary" aria-hidden="true" />
-                <span>{locating ? 'Mencari...' : 'Lokasi Saya'}</span>
+                <Crosshair className="h-4 w-4" aria-hidden="true" />
+                <span className="truncate">{locating ? 'Mencari...' : 'Lokasi Saya'}</span>
               </Button>
-            </div>
-          </div>
-
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5 text-xs text-muted-foreground">
-            <div className="flex flex-wrap items-center gap-2">
-              <Compass className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-              {userPin ? (
-                <span>
-                  Pin posisi aktif:{' '}
-                  <strong className="tabular-data font-medium text-foreground">
-                    {userPin.lat.toFixed(4)}, {userPin.lng.toFixed(4)}
-                  </strong>{' '}
-                  (diurutkan jarak Haversine terdekat). Klik peta untuk memindahkan pin.
-                </span>
-              ) : (
-                <span>
-                  Klik <strong>Lokasi Saya</strong> atau klik titik mana saja di peta untuk mengurutkan jarak terdekat.
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2">
-              {userPin && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setUserPin(null);
-                    setRadiusKm('');
-                  }}
-                  className="text-xs font-medium text-primary hover:underline"
-                >
-                  Hapus Pin
-                </button>
-              )}
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-destructive-ink hover:underline"
-                >
-                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                  Reset Filter
-                </button>
-              )}
             </div>
           </div>
         </div>
 
-        {/* Mobile View Toggle */}
-        <div className="flex rounded-full border border-border bg-card p-1 shadow-sm lg:hidden">
+        {/* Mobile & Tablet Segmented Switch */}
+        <div className="flex shrink-0 rounded-full border border-border bg-card p-1 lg:hidden">
           <button
             type="button"
             onClick={() => setMobileView('map')}
             className={cn(
-              'flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full text-sm font-medium transition-colors',
-              mobileView === 'map' ? 'bg-[#14171F] text-white' : 'text-muted-foreground'
+              'flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors',
+              mobileView === 'map' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
             )}
           >
-            <MapIcon className="h-4 w-4" aria-hidden="true" />
+            <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Peta</span>
           </button>
           <button
             type="button"
             onClick={() => setMobileView('list')}
             className={cn(
-              'flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full text-sm font-medium transition-colors',
-              mobileView === 'list' ? 'bg-[#14171F] text-white' : 'text-muted-foreground'
+              'flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors',
+              mobileView === 'list' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
             )}
           >
-            <List className="h-4 w-4" aria-hidden="true" />
+            <List className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Daftar ({dropPoints.length})</span>
           </button>
         </div>
 
-        {/* Split-Pane Bento Explorer */}
-        <div className="grid grid-cols-1 gap-4 lg:h-[calc(100vh-230px)] lg:min-h-[540px] lg:grid-cols-12">
-          {/* Left Panel: Drop-Point List */}
+        {/* Split-Pane Bento Explorer (fills 100% of remaining viewport height) */}
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-3.5 lg:grid-cols-12">
+          {/* Left Panel: Independently Scrollable Drop-Point List */}
           <div
             className={cn(
-              'flex flex-col gap-3 overflow-y-auto pr-0.5 lg:col-span-4',
+              'min-h-0 flex-col gap-2.5 lg:col-span-4',
               mobileView === 'map' ? 'hidden lg:flex' : 'flex'
             )}
           >
-            <div className="flex items-center justify-between px-1 text-xs text-muted-foreground">
+            <div className="flex shrink-0 items-center justify-between px-1 text-xs text-muted-foreground">
               <span>
-                Menampilkan <strong className="tabular-data text-foreground">{dropPoints.length}</strong>{' '}
-                drop-point aktif
+                <strong className="tabular-data font-semibold text-foreground">{dropPoints.length}</strong>{' '}
+                titik aktif{userPin ? ' · Urutan terdekat' : ''}
               </span>
-              {userPin && <span>Urutan: Terdekat</span>}
-            </div>
 
-            {loading ? (
-              <div className="space-y-3" aria-busy="true">
-                <span className="sr-only">Memuat daftar drop-point...</span>
-                {[1, 2, 3].map((n) => (
-                  <Skeleton key={n} className="h-40 rounded-2xl" />
-                ))}
-              </div>
-            ) : error ? (
-              <div className="rounded-2xl border border-rose-300 bg-destructive-soft p-5 text-sm text-destructive-ink">
-                <p className="font-medium">{error}</p>
-                <Button variant="outline" size="sm" onClick={() => void fetchDropPoints()} className="mt-3">
-                  Coba Lagi
-                </Button>
-              </div>
-            ) : dropPoints.length === 0 ? (
-              <div className="rounded-2xl border border-border bg-card p-6 text-center">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-                  <MapPin className="h-6 w-6" aria-hidden="true" />
-                </div>
-                <h2 className="mt-3 font-display text-base font-semibold text-foreground">
-                  Tidak ada drop-point yang cocok
-                </h2>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Ubah kombinasi kategori limbah, kapasitas, atau perlebar radius pencarian Anda.
-                </p>
+              <div className="flex items-center gap-3">
+                {userPin && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUserPin(null);
+                      setRadiusKm('');
+                    }}
+                    className="font-medium text-accent-ink hover:text-foreground hover:underline"
+                  >
+                    Hapus Pin
+                  </button>
+                )}
                 {hasActiveFilters && (
-                  <Button variant="outline" size="sm" onClick={handleResetFilters} className="mt-4">
-                    Reset Filter
-                  </Button>
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="inline-flex items-center gap-1 font-medium text-destructive hover:underline"
+                  >
+                    <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                    Reset
+                  </button>
                 )}
               </div>
-            ) : (
-              dropPoints.map((dp) => (
-                <DropPointCard
-                  key={dp.id}
-                  dropPoint={dp}
-                  selected={selected?.id === dp.id}
-                  onSelect={(item) => setSelected(item)}
-                />
-              ))
-            )}
+            </div>
+
+            <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1">
+              {loading ? (
+                <div className="space-y-2.5" aria-busy="true">
+                  <span className="sr-only">Memuat daftar drop-point...</span>
+                  {[1, 2, 3].map((n) => (
+                    <Skeleton key={n} className="ios-card h-36" />
+                  ))}
+                </div>
+              ) : error ? (
+                <div className="ios-card border border-destructive/20 bg-destructive-soft p-5 text-sm text-destructive-ink">
+                  <p className="font-medium">{error}</p>
+                  <Button variant="outline" size="sm" onClick={() => void fetchDropPoints()} className="mt-3">
+                    Coba Lagi
+                  </Button>
+                </div>
+              ) : dropPoints.length === 0 ? (
+                <div className="ios-card border border-border bg-card p-6 text-center">
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                    <MapPin className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <h2 className="mt-3 font-display text-base font-bold text-foreground">
+                    Tidak ada drop-point yang cocok
+                  </h2>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Ubah filter kategori, kapasitas, atau perlebar radius pencarian Anda.
+                  </p>
+                  {hasActiveFilters && (
+                    <Button variant="outline" size="sm" onClick={handleResetFilters} className="mt-4">
+                      Reset Filter
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                dropPoints.map((dp) => (
+                  <DropPointCard
+                    key={dp.id}
+                    dropPoint={dp}
+                    selected={selected?.id === dp.id}
+                    onSelect={(item) => {
+                      setSelected(item);
+                      setMobileView('map');
+                    }}
+                  />
+                ))
+              )}
+            </div>
           </div>
 
-          {/* Right Panel: Interactive Leaflet Map + Slide-Over Detail Drawer */}
+          {/* Right Panel: Full-Height Interactive Leaflet Map + Slide-Over Detail Sheet */}
           <div
             className={cn(
-              'relative overflow-hidden rounded-[28px] border border-border/80 bg-card shadow-sm lg:col-span-8',
-              mobileView === 'list' ? 'hidden lg:block' : 'block h-[520px] lg:h-full'
+              'ios-card relative min-h-0 overflow-hidden border border-border bg-card lg:col-span-8',
+              mobileView === 'list' ? 'hidden lg:block' : 'block flex-1'
             )}
           >
             <MapContainer
@@ -449,7 +439,7 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
                 userPin={userPin}
                 onMapClick={(lat, lng) => {
                   setUserPin({ lat, lng });
-                  toast.message('Pin lokasi diperbarui, menghitung ulang jarak Haversine...');
+                  toast.message('Pin lokasi diperbarui, mengurutkan ulang jarak terdekat...');
                 }}
               />
 
@@ -467,36 +457,51 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
               ))}
             </MapContainer>
 
-            {/* Map Legend */}
-            <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap gap-1.5 rounded-xl border border-border bg-card/95 px-2.5 py-2 text-[11px] shadow-md">
-              <span className="inline-flex items-center gap-1 font-medium text-[#0E7490]">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#0E7490]" />
-                Tersedia (&lt;70%)
+            {/* Quiet Top-Left Pin Hint (when no drawer open) */}
+            {!selected && (
+              <div className="pointer-events-none absolute left-14 top-3 z-[400] hidden items-center gap-2 rounded-full border border-border bg-card/95 px-3.5 py-1.5 text-[11px] font-medium text-foreground shadow-sm backdrop-blur-sm sm:inline-flex">
+                {userPin ? (
+                  <>
+                    <span className="text-muted-foreground">Pin aktif:</span>
+                    <span className="code-mono font-semibold">
+                      {userPin.lat.toFixed(4)}, {userPin.lng.toFixed(4)}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-muted-foreground">
+                    Klik titik mana saja di peta untuk menghitung jarak terdekat
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Calm Floating Map Legend */}
+            <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-3 rounded-full border border-border bg-card/95 px-3.5 py-1.5 text-[11px] font-medium shadow-sm backdrop-blur-sm">
+              <span className="inline-flex items-center gap-1.5 text-[#155E63]">
+                <span className="h-2 w-2 rounded-full bg-[#155E63]" />
+                Tersedia
               </span>
-              <span className="inline-flex items-center gap-1 font-medium text-[#854D0E]">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#A16207]" />
-                Hampir Penuh (70–95%)
+              <span className="inline-flex items-center gap-1.5 text-[#8A5A12]">
+                <span className="h-2 w-2 rounded-full bg-[#8A5A12]" />
+                Hampir Penuh
               </span>
-              <span className="inline-flex items-center gap-1 font-medium text-[#9F1239]">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#BE123C]" />
-                Penuh (&gt;95%)
+              <span className="inline-flex items-center gap-1.5 text-[#9B2242]">
+                <span className="h-2 w-2 rounded-full bg-[#9B2242]" />
+                Penuh
               </span>
             </div>
 
-            {/* Detail Drawer */}
+            {/* Slide-Over Detail Sheet */}
             {selected && (
               <aside
                 aria-label="Detail Drop-Point"
-                className="absolute inset-x-3 bottom-3 z-[500] max-h-[82%] overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-lg lg:inset-y-3 lg:left-auto lg:right-3 lg:max-h-none lg:w-[370px]"
+                className="ios-card animate-popover-in absolute inset-x-3 bottom-3 z-[500] flex max-h-[82%] flex-col border border-border bg-card p-5 shadow-[0_16px_40px_rgba(24,24,27,0.14)] lg:inset-y-3 lg:left-auto lg:right-3 lg:max-h-none lg:w-[368px]"
               >
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex shrink-0 items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge variant={CAPACITY_META[selected.capacityStatus].badgeVariant}>
                         {CAPACITY_META[selected.capacityStatus].label}
-                      </Badge>
-                      <Badge variant={selected.isActive ? 'primary' : 'neutral'}>
-                        {selected.isActive ? 'Buka' : 'Tutup'}
                       </Badge>
                       {selected.distanceKm !== null && (
                         <Badge variant="neutral" className="tabular-data">
@@ -508,59 +513,62 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
                       {selected.name}
                     </h2>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
+                  <button
+                    type="button"
                     onClick={() => setSelected(null)}
                     aria-label="Tutup detail drop-point"
-                    className="h-8 w-8 shrink-0"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
-                  </Button>
+                  </button>
                 </div>
 
-                <div className="mt-3 space-y-2 text-xs text-slate-700">
-                  <p className="flex items-start gap-2">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                    <span>{selected.address}</span>
-                  </p>
-                  <p className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                    <span className="tabular-data">Jam operasional: {selected.operatingHours}</span>
-                  </p>
-                </div>
+                <div className="mt-3 min-h-0 flex-1 space-y-4 overflow-y-auto pr-0.5">
+                  <div className="space-y-2 text-xs text-muted-foreground">
+                    <p className="flex items-start gap-2">
+                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground" aria-hidden="true" />
+                      <span className="text-foreground/85">{selected.address}</span>
+                    </p>
+                    <p className="flex items-center gap-2">
+                      <Clock className="h-3.5 w-3.5 shrink-0 text-foreground" aria-hidden="true" />
+                      <span className="tabular-data text-foreground/85">
+                        Jam operasional {selected.operatingHours}
+                      </span>
+                    </p>
+                  </div>
 
-                <div className="mt-4 rounded-xl border border-border bg-muted/50 p-3.5">
-                  <CapacityProgressBar
-                    currentLoadKg={selected.currentLoadKg}
-                    maxCapacityKg={selected.maxCapacityKg}
-                    occupancyPercent={selected.occupancyPercent}
-                    capacityStatus={selected.capacityStatus}
-                  />
-                </div>
+                  <div className="ios-subcard bg-muted/60 p-3.5">
+                    <CapacityProgressBar
+                      currentLoadKg={selected.currentLoadKg}
+                      maxCapacityKg={selected.maxCapacityKg}
+                      occupancyPercent={selected.occupancyPercent}
+                      capacityStatus={selected.capacityStatus}
+                    />
+                  </div>
 
-                <div className="mt-4">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Kategori Limbah & Tarif
-                  </h3>
-                  <div className="mt-2 divide-y divide-border rounded-xl border border-border">
-                    {selected.categories.map((cat) => (
-                      <div key={cat.id} className="flex items-center justify-between px-3 py-2 text-xs">
-                        <span className="font-medium text-foreground">{cat.name}</span>
-                        <div className="flex items-center gap-2">
-                          <span className="tabular-data font-semibold text-accent-ink">
-                            {formatPoints(cat.pointsPerKg)}/kg
-                          </span>
-                          <span className="tabular-data text-muted-foreground">
-                            {cat.co2FactorPerKg.toFixed(2)} kg CO₂e
-                          </span>
+                  <div>
+                    <h3 className="text-xs font-semibold text-muted-foreground">
+                      Kategori limbah &amp; tarif poin
+                    </h3>
+                    <div className="ios-subcard mt-2 divide-y divide-border border border-border bg-card">
+                      {selected.categories.map((cat) => (
+                        <div key={cat.id} className="flex items-center justify-between px-3.5 py-2.5 text-xs">
+                          <span className="font-medium text-foreground">{cat.name}</span>
+                          <div className="flex items-center gap-2.5">
+                            <span className="tabular-data font-semibold text-foreground">
+                              {formatPoints(cat.pointsPerKg)}/kg
+                            </span>
+                            <span className="tabular-data text-muted-foreground">
+                              {cat.co2FactorPerKg.toFixed(1)} kg CO₂e
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                 </div>
 
-                <div className="mt-5">
+                <div className="mt-4 shrink-0 pt-1">
                   <Button
                     size="lg"
                     className="w-full"

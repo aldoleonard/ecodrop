@@ -14,23 +14,23 @@ export const CAPACITY_META: Record<
 > = {
   AVAILABLE: {
     label: 'Tersedia',
-    barClass: 'bg-[#0E7490]',
+    barClass: 'bg-[#155E63]',
     badgeVariant: 'available',
-    textClass: 'text-[#0E7490]',
+    textClass: 'text-[#155E63]',
     icon: CheckCircle2,
   },
   NEAR_FULL: {
     label: 'Hampir Penuh',
-    barClass: 'bg-[#A16207]',
+    barClass: 'bg-[#8A5A12]',
     badgeVariant: 'warning',
-    textClass: 'text-[#854D0E]',
+    textClass: 'text-[#8A5A12]',
     icon: AlertTriangle,
   },
   FULL: {
     label: 'Penuh',
-    barClass: 'bg-[#BE123C]',
+    barClass: 'bg-[#9B2242]',
     badgeVariant: 'danger',
-    textClass: 'text-[#9F1239]',
+    textClass: 'text-[#9B2242]',
     icon: Ban,
   },
 };

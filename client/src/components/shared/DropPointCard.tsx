@@ -19,27 +19,32 @@ export function DropPointCard({ dropPoint, selected = false, onSelect }: DropPoi
       type="button"
       onClick={() => onSelect(dropPoint)}
       className={cn(
-        'w-full rounded-2xl border bg-card p-4 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'ios-card w-full border bg-card p-4 text-left transition-[border-color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         selected
-          ? 'border-primary bg-primary-soft/40 ring-1 ring-primary'
-          : 'border-border hover:border-input hover:bg-slate-50/70'
+          ? 'border-primary bg-card ring-1 ring-primary'
+          : 'border-border hover:border-foreground/25 hover:bg-card'
       )}
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-start justify-between gap-2.5">
         <div className="min-w-0">
-          <h3 className="truncate font-display text-[15px] font-semibold text-foreground">
+          <h3 className="truncate font-display text-[15px] font-bold text-foreground">
             {dropPoint.name}
           </h3>
-          <p className="mt-0.5 line-clamp-2 flex items-start gap-1 text-xs text-muted-foreground">
-            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{dropPoint.address}</span>
+          <p className="mt-0.5 line-clamp-1 flex items-center gap-1 text-xs text-muted-foreground">
+            <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">{dropPoint.address}</span>
           </p>
         </div>
 
         {dropPoint.distanceKm !== null && (
-          <Badge variant="neutral" className="tabular-data shrink-0">
+          <span
+            className={cn(
+              'tabular-data shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
+              selected ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'
+            )}
+          >
             {formatKm(dropPoint.distanceKm)}
-          </Badge>
+          </span>
         )}
       </div>
 
@@ -66,13 +71,13 @@ export function DropPointCard({ dropPoint, selected = false, onSelect }: DropPoi
         {visibleCategories.map((cat) => (
           <span
             key={cat.id}
-            className="rounded-md border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-slate-700"
+            className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium text-foreground/80"
           >
             {cat.name}
           </span>
         ))}
         {extraCount > 0 && (
-          <span className="tabular-data rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+          <span className="tabular-data rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
             +{extraCount} lainnya
           </span>
         )}

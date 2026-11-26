@@ -7,7 +7,7 @@ import {
   Recycle,
   Wallet,
 } from 'lucide-react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { NotificationBell } from '@/components/shared/NotificationBell';
 import { cn, formatPoints } from '@/lib/utils';
@@ -24,6 +24,8 @@ const USER_NAV = [
 export function UserShell() {
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isMapRoute = location.pathname === '/explore';
 
   const initials = (user?.fullName ?? 'U')
     .split(' ')
@@ -38,8 +40,15 @@ export function UserShell() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-background pb-24 lg:pb-12">
-      <header className="sticky top-0 z-30 border-b border-border/80 bg-background/90 backdrop-blur-md">
+    <div
+      className={cn(
+        'bg-background',
+        isMapRoute
+          ? 'flex h-[100dvh] flex-col overflow-hidden'
+          : 'min-h-[100dvh] pb-24 lg:pb-12'
+      )}
+    >
+      <header className="sticky top-0 z-30 shrink-0 border-b border-border/80 bg-background/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between gap-4 px-4 lg:px-8">
           {/* Brand */}
           <Link to="/dashboard" className="flex items-center gap-2.5 text-foreground">
@@ -112,7 +121,14 @@ export function UserShell() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1360px] px-4 pt-6 lg:px-8 lg:pt-8">
+      <main
+        className={cn(
+          'mx-auto w-full max-w-[1360px] px-4 lg:px-8',
+          isMapRoute
+            ? 'flex min-h-0 flex-1 flex-col overflow-hidden pb-[calc(64px+env(safe-area-inset-bottom,0px)+12px)] pt-3 lg:pb-4 lg:pt-4'
+            : 'pt-6 lg:pt-8'
+        )}
+      >
         <Outlet />
       </main>
 
