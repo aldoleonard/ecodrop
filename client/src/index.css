@@ -274,3 +274,23 @@
   background: transparent;
   border: none;
 }
+
+@media print {
+  header,
+  nav,
+  aside,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #18181b !important;
+  }
+
+  .ios-card,
+  .ios-subcard {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}

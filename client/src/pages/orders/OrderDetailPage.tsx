@@ -5,12 +5,14 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Calendar,
+  CalendarClock,
   Camera,
   Check,
   Copy,
   Leaf,
   Loader2,
   MapPin,
+  Printer,
   Star,
   Truck,
   Wallet,
@@ -24,13 +26,15 @@ import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
 import { OrderTimelineStepper } from '@/components/shared/OrderTimelineStepper';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
+import { SelectDropdown } from '@/components/ui/select-dropdown';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { cn, formatKg, formatPoints } from '@/lib/utils';
 import { useRealtimeStore } from '@/stores/realtime.store';
 import { ApiSuccessResponse } from '@/types/auth';
-import { OrderDto, OrderReviewDto, TIME_SLOT_LABELS } from '@/types/order';
+import { OrderDto, OrderReviewDto, TIME_SLOT_LABELS, TimeSlot } from '@/types/order';
 
 const API_ORIGIN = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/api\/?$/, '');
 const REVIEW_QUICK_TAGS = ['Tepat Waktu', 'Ramah', 'Timbangan Transparan', 'Rapi & Bersih'] as const;
@@ -46,6 +50,10 @@ export function OrderDetailPage() {
   const [reviewTags, setReviewTags] = useState<string[]>([]);
   const [reviewComment, setReviewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [rescheduleOpen, setRescheduleOpen] = useState(false);
+  const [rescheduleDate, setRescheduleDate] = useState('');
+  const [rescheduleSlot, setRescheduleSlot] = useState<TimeSlot>('MORNING');
+  const [rescheduling, setRescheduling] = useState(false);
   const lastOrderEventAt = useRealtimeStore((s) => s.lastOrderEventAt);
 
   const loadOrder = useCallback(async () => {
@@ -66,18 +74,47 @@ export function OrderDetailPage() {
   }, [loadOrder, lastOrderEventAt]);
 
   useEffect(() => {
-    if (!confirmCancel) return;
+    if (!confirmCancel && !rescheduleOpen) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape' && !cancelling) setConfirmCancel(false);
+      if (e.key === 'Escape') {
+        if (confirmCancel && !cancelling) setConfirmCancel(false);
+        if (rescheduleOpen && !rescheduling) setRescheduleOpen(false);
+      }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => {
       document.body.style.overflow = prev;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [confirmCancel, cancelling]);
+  }, [confirmCancel, cancelling, rescheduleOpen, rescheduling]);
+
+  function openRescheduleModal() {
+    if (!order) return;
+    setRescheduleDate(new Date(order.scheduledDate).toISOString().slice(0, 10));
+    setRescheduleSlot(order.timeSlot);
+    setRescheduleOpen(true);
+  }
+
+  async function handleRescheduleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!order || rescheduling || !rescheduleDate) return;
+    setRescheduling(true);
+    try {
+      const res = await api.patch<ApiSuccessResponse<OrderDto>>(`/orders/${order.id}/reschedule`, {
+        scheduledDate: rescheduleDate,
+        timeSlot: rescheduleSlot,
+      });
+      setOrder(res.data.data);
+      setRescheduleOpen(false);
+      toast.success('Jadwal pesanan berhasil diperbarui');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Gagal mengubah jadwal pesanan'));
+    } finally {
+      setRescheduling(false);
+    }
+  }
 
   async function handleConfirmCancel() {
     if (!order || cancelling) return;
@@ -229,17 +266,32 @@ export function OrderDetailPage() {
           </div>
         </div>
 
-        {order.status === 'PENDING' && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setConfirmCancel(true)}
-            className="w-full border-destructive/30 text-destructive-ink hover:bg-destructive-soft hover:text-destructive-ink sm:w-auto"
-          >
-            <XCircle className="h-4 w-4" aria-hidden="true" />
-            <span>Batalkan Pesanan</span>
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          {order.status === 'PENDING' && (
+            <>
+              <Button variant="outline" size="sm" onClick={openRescheduleModal} className="w-full sm:w-auto">
+                <CalendarClock className="h-4 w-4" aria-hidden="true" />
+                <span>Ubah Jadwal</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setConfirmCancel(true)}
+                className="w-full border-destructive/30 text-destructive-ink hover:bg-destructive-soft hover:text-destructive-ink sm:w-auto"
+              >
+                <XCircle className="h-4 w-4" aria-hidden="true" />
+                <span>Batalkan Pesanan</span>
+              </Button>
+            </>
+          )}
+
+          {order.status === 'COMPLETED' && (
+            <Button variant="outline" size="sm" onClick={() => window.print()} className="w-full sm:w-auto">
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              <span>Cetak Bukti Setoran</span>
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Discrepancy / Collector Notes Banner */}
@@ -681,6 +733,83 @@ export function OrderDetailPage() {
                   <span>Ya, Batalkan</span>
                 </Button>
               </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Portaled Reschedule Order Modal (no backdrop-click dismissal) */}
+      {rescheduleOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Ubah Jadwal Pesanan"
+          >
+            <div className="ios-card animate-popover-in w-full max-w-md border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-bold text-foreground">Ubah Jadwal Pesanan</h2>
+                <button
+                  type="button"
+                  onClick={() => !rescheduling && setRescheduleOpen(false)}
+                  aria-label="Tutup"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                Pilih tanggal dan slot waktu baru untuk pesanan{' '}
+                <strong className="code-mono text-foreground">{order.bookingCode}</strong>.
+              </p>
+
+              <form onSubmit={handleRescheduleSubmit} className="mt-4 space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="reschedule-date">Tanggal Baru</Label>
+                  <DatePicker
+                    id="reschedule-date"
+                    value={rescheduleDate}
+                    onChange={setRescheduleDate}
+                    minDate={new Date().toISOString().slice(0, 10)}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="reschedule-slot">Slot Waktu Baru</Label>
+                  <SelectDropdown
+                    id="reschedule-slot"
+                    value={rescheduleSlot}
+                    onChange={(v) => setRescheduleSlot(v as TimeSlot)}
+                    shape="field"
+                    className="w-full"
+                    options={(['MORNING', 'AFTERNOON', 'EVENING'] as TimeSlot[]).map((slot) => ({
+                      value: slot,
+                      label: TIME_SLOT_LABELS[slot],
+                    }))}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-[44px] rounded-full"
+                    onClick={() => setRescheduleOpen(false)}
+                    disabled={rescheduling}
+                  >
+                    Batal
+                  </Button>
+                  <Button
+                    type="submit"
+                    className="min-h-[44px] rounded-full"
+                    disabled={rescheduling || !rescheduleDate}
+                  >
+                    {rescheduling && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    <span>Simpan Jadwal</span>
+                  </Button>
+                </div>
+              </form>
             </div>
           </div>,
           document.body
