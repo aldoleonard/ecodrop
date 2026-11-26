@@ -58,6 +58,19 @@
     scrollbar-gutter: stable;
   }
 
+  /* Seamlessly match the dimmed backdrop over the reserved scrollbar gutter while any modal is open */
+  html:has([role='dialog'][aria-modal='true']) {
+    background-color: #7b7a79;
+  }
+
+  html:has([role='dialog'][aria-modal='true'])::-webkit-scrollbar-track {
+    background: #7b7a79;
+  }
+
+  html:has([role='dialog'][aria-modal='true'])::-webkit-scrollbar-thumb {
+    background-color: transparent;
+  }
+
   body {
     @apply bg-background font-sans text-foreground antialiased;
     overflow-x: clip;
@@ -66,6 +79,17 @@
   ::selection {
     background-color: #18181b;
     color: #ffffff;
+  }
+
+  /* High-contrast inverted text selection on dark surfaces */
+  .dark-surface ::selection,
+  .dark-surface::selection,
+  [class*='bg-[#18181B]'] ::selection,
+  [class*='bg-[#18181B]']::selection,
+  [class*='bg-secondary'] ::selection,
+  [class*='bg-secondary']::selection {
+    background-color: #ffffff;
+    color: #18181b;
   }
 
   /* Hide default browser number input spin arrows globally */
