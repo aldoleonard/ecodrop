@@ -271,65 +271,61 @@ export function LandingPage() {
               <div className="lg:col-span-7">
                 <p className="text-sm font-semibold text-[#155E63]">Cara kerja</p>
                 <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-                  Dari setor limbah sampai saldo masuk.
+                  Dari setor sampai saldo masuk.
                 </h2>
               </div>
               <p className="text-sm leading-relaxed text-muted-foreground lg:col-span-5">
-                Penjadwalan, verifikasi timbangan di lapangan, sampai pencairan poin berjalan dalam satu alur tercatat.
+                Tiga tahap tercatat otomatis dari penjadwalan hingga pencairan poin.
               </p>
             </div>
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
               {/* Step 01 (7 cols): Warm Paper Bento Tile with 2 Concrete Service Modes */}
-              <article className="ios-card flex flex-col justify-between gap-6 bg-background p-6 sm:p-8 lg:col-span-7">
+              <article className="ios-card flex flex-col justify-between gap-7 bg-background p-6 sm:p-8 lg:col-span-7">
                 <div>
-                  <span className="code-mono text-xs font-bold tracking-wider text-[#155E63]">
+                  <span className="tabular-data font-display text-3xl font-extrabold leading-none tracking-tight text-foreground sm:text-4xl">
                     01
                   </span>
                   <h3 className="mt-3 font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                    Pilih jemput rumah atau setor mandiri
+                    Pilih cara setor
                   </h3>
-                  <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                    Buat pesanan sesuai waktu dan jumlah limbah Anda. Kedua jalur memakai tarif dan sistem poin yang sama.
-                  </p>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="ios-subcard bg-card p-4">
                     <p className="font-display text-sm font-bold text-foreground">Jemput Rumah</p>
-                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                      Kurir datang sesuai slot Pagi, Siang, atau Sore yang Anda pilih.
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Kurir datang sesuai slot Pagi, Siang, atau Sore.
                     </p>
                   </div>
                   <div className="ios-subcard bg-card p-4">
                     <p className="font-display text-sm font-bold text-foreground">
                       Setor Mandiri QR
                     </p>
-                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                      Antar langsung ke Drop-Point terdekat dan pindai tiket QR di lokasi.
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Antar langsung &amp; pindai QR di Drop-Point.
                     </p>
                   </div>
                 </div>
               </article>
 
               {/* Step 02 (5 cols): Soft Petrol Bento Tile for Transparent On-Site Weighing */}
-              <article className="ios-card flex flex-col justify-between gap-6 bg-[#E9F4F4] p-6 sm:p-8 lg:col-span-5">
+              <article className="ios-card flex flex-col justify-between gap-7 bg-[#E9F4F4] p-6 sm:p-8 lg:col-span-5">
                 <div>
-                  <span className="code-mono text-xs font-bold tracking-wider text-[#155E63]">
+                  <span className="tabular-data font-display text-3xl font-extrabold leading-none tracking-tight text-[#155E63] sm:text-4xl">
                     02
                   </span>
                   <h3 className="mt-3 font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                    Timbangan aktual di hadapan Anda
+                    Timbang di tempat
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#2D4A4C]">
-                    Kurir menimbang tiap kategori di tempat memakai tarif snapshot yang sudah terkunci saat booking.
-                  </p>
                 </div>
 
                 <div className="ios-subcard bg-card/90 p-4">
-                  <p className="text-xs font-semibold text-[#155E63]">Perlindungan selisih berat</p>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    Jika berat aktual berbeda lebih dari 20% dari estimasi awal, kurir wajib mengisi catatan alasan sebelum transaksi diselesaikan.
+                  <p className="font-display text-sm font-bold text-[#155E63]">
+                    Tarif terkunci saat booking
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Selisih berat di atas 20% wajib disertai catatan kurir.
                   </p>
                 </div>
               </article>
@@ -337,28 +333,25 @@ export function LandingPage() {
               {/* Step 03 (12 cols): Deep Charcoal Anchor Bento Tile for Automated Points & CO2e */}
               <article className="ios-card dark-surface grid grid-cols-1 items-center gap-6 bg-[#18181B] p-6 text-white sm:p-8 lg:col-span-12 lg:grid-cols-12 lg:gap-10">
                 <div className="lg:col-span-7">
-                  <span className="code-mono text-xs font-bold tracking-wider text-[#94D2D6]">
+                  <span className="tabular-data font-display text-3xl font-extrabold leading-none tracking-tight text-white sm:text-4xl">
                     03
                   </span>
                   <h3 className="mt-3 font-display text-xl font-bold tracking-tight text-white sm:text-2xl">
-                    Eco-Points dan jejak CO₂e tercatat otomatis
+                    Poin &amp; jejak CO₂e masuk otomatis
                   </h3>
-                  <p className="mt-2 max-w-xl text-sm leading-relaxed text-zinc-300">
-                    Begitu timbangan dikonfirmasi, saldo poin langsung masuk ke Eco-Wallet bersama perhitungan reduksi karbon dari setiap kilogram yang Anda setor.
-                  </p>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-5">
                   <div className="ios-subcard bg-white/[0.07] p-4">
                     <p className="font-display text-sm font-bold text-white">Eco-Wallet</p>
-                    <p className="mt-1 text-xs leading-relaxed text-zinc-300">
-                      Tukar ke katalog reward atau cairkan ke e-wallet dan rekening bank.
+                    <p className="mt-1 text-xs text-zinc-300">
+                      Tukar reward atau cairkan ke e-wallet &amp; bank.
                     </p>
                   </div>
                   <div className="ios-subcard bg-white/[0.07] p-4">
                     <p className="font-display text-sm font-bold text-white">Jejak CO₂e</p>
-                    <p className="mt-1 text-xs leading-relaxed text-zinc-300">
-                      Rekap kontribusi lingkungan tersimpan otomatis per transaksi.
+                    <p className="mt-1 text-xs text-zinc-300">
+                      Rekap pengurangan karbon tercatat tiap transaksi.
                     </p>
                   </div>
                 </div>
