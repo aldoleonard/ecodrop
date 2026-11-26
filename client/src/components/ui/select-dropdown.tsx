@@ -42,11 +42,15 @@ export function SelectDropdown({
 
   const selectedOption = options.find((opt) => opt.value === value);
   const hasDescriptions = options.some((opt) => Boolean(opt.description));
+  const visibleLimit = hasDescriptions ? 3 : 5;
+  const needsScroll = options.length > visibleLimit;
+  // Exact height (border-box): items + 2px gaps + 12px padding + 2px border
+  const exactMaxHeight = hasDescriptions ? 3 * 56 + 4 + 12 + 2 : 5 * 44 + 8 + 12 + 2;
 
   function computeDirection() {
     const rect = rootRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const menuHeight = hasDescriptions ? 200 : 164;
+    const menuHeight = exactMaxHeight + 16;
     const spaceBelow = window.innerHeight - rect.bottom;
     const spaceAbove = rect.top;
     setOpenUpward(spaceBelow < menuHeight && spaceAbove > spaceBelow);
@@ -152,10 +156,10 @@ export function SelectDropdown({
         <div
           id={listboxId}
           role="listbox"
+          style={needsScroll ? { maxHeight: `${exactMaxHeight}px` } : undefined}
           className={cn(
-            'animate-popover-in absolute z-[700] min-w-[200px] w-full space-y-0.5 overflow-y-auto rounded-[20px] border border-border bg-card p-1.5 shadow-[0_14px_36px_rgba(24,24,27,0.12)]',
-            // Exact 3 full items visible without slicing the 4th item in half
-            hasDescriptions ? 'max-h-[184px]' : 'max-h-[148px]',
+            'animate-popover-in absolute z-[700] min-w-[200px] w-full space-y-0.5 rounded-[20px] border border-border bg-card p-1.5 shadow-[0_14px_36px_rgba(24,24,27,0.12)]',
+            needsScroll ? 'overflow-y-auto' : 'overflow-hidden',
             openUpward ? 'bottom-full mb-2' : 'top-full mt-2',
             menuAlign === 'right' ? 'right-0' : 'left-0'
           )}

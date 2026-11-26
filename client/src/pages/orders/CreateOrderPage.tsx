@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Loader2,
   MapPin,
+  Minus,
   Plus,
   QrCode,
   Trash2,
@@ -462,21 +463,57 @@ export function CreateOrderPage() {
                     <Label htmlFor={`item-kg-${idx}`} className="text-xs">
                       Estimasi Berat (kg)
                     </Label>
-                    <Input
-                      id={`item-kg-${idx}`}
-                      type="number"
-                      inputMode="decimal"
-                      step="0.1"
-                      min="0.1"
-                      max="500"
-                      className="tabular-data"
-                      value={row.estimatedWeightKg}
-                      onChange={(e) =>
-                        setItems((prev) =>
-                          prev.map((it, i) => (i === idx ? { ...it, estimatedWeightKg: e.target.value } : it))
-                        )
-                      }
-                    />
+                    <div className="flex h-11 items-center justify-between rounded-full border border-border bg-card px-1.5 transition-colors focus-within:border-[1.5px] focus-within:border-primary">
+                      <button
+                        type="button"
+                        aria-label="Kurangi berat 0.5 kg"
+                        onClick={() =>
+                          setItems((prev) =>
+                            prev.map((it, i) => {
+                              if (i !== idx) return it;
+                              const cur = Number(it.estimatedWeightKg) || 0;
+                              const next = Math.max(0.5, Math.round((cur - 0.5) * 10) / 10);
+                              return { ...it, estimatedWeightKg: String(next) };
+                            })
+                          )
+                        }
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-colors hover:bg-primary hover:text-primary-foreground active:scale-[0.95]"
+                      >
+                        <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                      <input
+                        id={`item-kg-${idx}`}
+                        type="number"
+                        inputMode="decimal"
+                        step="0.1"
+                        min="0.1"
+                        max="500"
+                        className="tabular-data w-full min-w-0 bg-transparent px-2 text-center text-sm font-semibold text-foreground focus:outline-none"
+                        value={row.estimatedWeightKg}
+                        onChange={(e) =>
+                          setItems((prev) =>
+                            prev.map((it, i) => (i === idx ? { ...it, estimatedWeightKg: e.target.value } : it))
+                          )
+                        }
+                      />
+                      <button
+                        type="button"
+                        aria-label="Tambah berat 0.5 kg"
+                        onClick={() =>
+                          setItems((prev) =>
+                            prev.map((it, i) => {
+                              if (i !== idx) return it;
+                              const cur = Number(it.estimatedWeightKg) || 0;
+                              const next = Math.min(500, Math.round((cur + 0.5) * 10) / 10);
+                              return { ...it, estimatedWeightKg: String(next) };
+                            })
+                          )
+                        }
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-colors hover:bg-primary hover:text-primary-foreground active:scale-[0.95]"
+                      >
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="flex justify-end sm:col-span-1">
