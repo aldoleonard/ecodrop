@@ -61,6 +61,11 @@
     overflow-x: clip;
   }
 
+  ::selection {
+    background-color: #18181b;
+    color: #ffffff;
+  }
+
   h1,
   h2,
   h3,

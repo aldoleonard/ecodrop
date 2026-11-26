@@ -2,7 +2,7 @@ import { BadgeCheck, Clock, Truck, UserCheck, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { OrderStatus } from '@/types/order';
 
-// Quiet architectural status micro-tags (calm semantic tint, no heavy borders or loud neon)
+// Smooth iOS borderless soft-tinted status pills (harmonizes with rounded-full buttons)
 export const ORDER_STATUS_META: Record<
   OrderStatus,
   {
@@ -13,22 +13,22 @@ export const ORDER_STATUS_META: Record<
 > = {
   PENDING: {
     label: 'Menunggu',
-    className: 'bg-[#FBF5E9] text-[#8A5A12]',
+    className: 'bg-[#FBF3E4] text-[#8A5A12]',
     icon: Clock,
   },
   ASSIGNED: {
     label: 'Kurir Ditugaskan',
-    className: 'bg-[#EEF2F6] text-[#243B53]',
+    className: 'bg-[#EDF1F6] text-[#243B53]',
     icon: UserCheck,
   },
   ON_THE_WAY: {
     label: 'Menuju Lokasi',
-    className: 'bg-[#EEF2F6] text-[#1B2D40]',
+    className: 'bg-[#EDF1F6] text-[#1B2D40]',
     icon: Truck,
   },
   COMPLETED: {
     label: 'Selesai',
-    className: 'bg-[#EEF6F6] text-[#155E63]',
+    className: 'bg-[#E9F4F4] text-[#155E63]',
     icon: BadgeCheck,
   },
   CANCELLED: {
@@ -44,7 +44,7 @@ export function OrderStatusBadge({ status, className }: { status: OrderStatus; c
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1 text-xs font-medium',
+        'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium',
         meta.className,
         className
       )}

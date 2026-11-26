@@ -5,43 +5,55 @@ import {
   Compass,
   Gift,
   Lock,
+  MapPin,
   Plus,
   Wallet,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
-import { formatKg, formatPoints } from '@/lib/utils';
+import { cn, formatKg, formatKm, formatPoints } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
 import { useRealtimeStore } from '@/stores/realtime.store';
 import { ApiSuccessResponse } from '@/types/auth';
 import { OrderDto, TIME_SLOT_LABELS } from '@/types/order';
+import { DropPoint } from '@/types/spatial';
 import { WalletSummary } from '@/types/wallet';
 
 export function UserDashboardPage() {
   const user = useAuthStore((s) => s.user);
+  const navigate = useNavigate();
   const lastOrderEventAt = useRealtimeStore((s) => s.lastOrderEventAt);
   const lastWalletEventAt = useRealtimeStore((s) => s.lastWalletEventAt);
 
   const [summary, setSummary] = useState<WalletSummary | null>(null);
   const [recentOrders, setRecentOrders] = useState<OrderDto[]>([]);
+  const [nearbyPoints, setNearbyPoints] = useState<DropPoint[]>([]);
   const [loading, setLoading] = useState(true);
 
   const loadDashboard = useCallback(async () => {
     try {
-      const [sumRes, ordRes] = await Promise.all([
+      const dpParams: Record<string, string> = { openOnly: 'true' };
+      if (user?.defaultLat != null && user?.defaultLng != null) {
+        dpParams.lat = String(user.defaultLat);
+        dpParams.lng = String(user.defaultLng);
+      }
+
+      const [sumRes, ordRes, dpRes] = await Promise.all([
         api.get<ApiSuccessResponse<WalletSummary>>('/wallet/summary'),
         api.get<ApiSuccessResponse<OrderDto[]>>('/orders/my', { params: { limit: 5 } }),
+        api.get<ApiSuccessResponse<DropPoint[]>>('/drop-points', { params: dpParams }),
       ]);
       setSummary(sumRes.data.data);
       setRecentOrders(ordRes.data.data);
+      setNearbyPoints(dpRes.data.data.slice(0, 3));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user?.defaultLat, user?.defaultLng]);
 
   useEffect(() => {
     void loadDashboard();
@@ -53,7 +65,7 @@ export function UserDashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Editorial Greeting + Inline Metrics (Sentence case, unified Manrope typography) */}
+      {/* Editorial Greeting + Inline Metrics */}
       <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
         <div>
           <p className="text-sm font-medium text-muted-foreground">Ruang Warga · Kota Bandung</p>
@@ -62,7 +74,7 @@ export function UserDashboardPage() {
           </h1>
         </div>
 
-        <div className="grid grid-cols-3 gap-4 border-t border-border/80 pt-4 lg:border-t-0 lg:pt-0 sm:flex sm:items-center sm:gap-9">
+        <div className="grid grid-cols-3 gap-4 border-t border-border/80 pt-4 sm:flex sm:items-center sm:gap-9 lg:border-t-0 lg:pt-0">
           <div>
             <p className="text-xs font-medium text-muted-foreground">Total limbah</p>
             <p className="tabular-data mt-1 font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
@@ -88,12 +100,13 @@ export function UserDashboardPage() {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12" aria-busy="true">
           <Skeleton className="h-64 rounded-[26px] lg:col-span-5" />
           <Skeleton className="h-64 rounded-[26px] lg:col-span-7" />
-          <Skeleton className="h-64 rounded-[26px] lg:col-span-12" />
+          <Skeleton className="h-72 rounded-[26px] lg:col-span-8" />
+          <Skeleton className="h-72 rounded-[26px] lg:col-span-4" />
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          {/* Left Anchor Bento (Deep Charcoal #18181B): Full Eco-Wallet Overview — zero empty void */}
-          <div className="flex flex-col justify-between gap-6 rounded-[26px] bg-primary p-6 text-white lg:col-span-5">
+          {/* Top Row Left (5 cols): Deep Charcoal Eco-Wallet Anchor Card */}
+          <div className="flex flex-col justify-between gap-6 rounded-[26px] bg-primary p-6 text-white selection:bg-white selection:text-foreground lg:col-span-5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-medium text-white/60">Saldo Eco-Points aktif</p>
@@ -106,7 +119,7 @@ export function UserDashboardPage() {
               </span>
             </div>
 
-            {/* Meaningful Ledger Breakdown inside card (eliminates empty middle void) */}
+            {/* Ledger Breakdown */}
             <div className="space-y-2.5">
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="rounded-[18px] bg-white/[0.07] px-4 py-3">
@@ -134,12 +147,9 @@ export function UserDashboardPage() {
               </div>
             </div>
 
-            {/* Consistent Monochrome + White Pill Actions (Zero AI-slop bright blue) */}
-            <div className="flex flex-wrap gap-2.5">
-              <Button
-                asChild
-                className="bg-white text-foreground hover:bg-white/90"
-              >
+            {/* 50/50 Full-Width Actions */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <Button asChild className="w-full bg-white text-foreground hover:bg-white/90">
                 <Link to="/rewards">
                   <Gift className="h-4 w-4" aria-hidden="true" />
                   <span>Tukar Reward</span>
@@ -148,14 +158,14 @@ export function UserDashboardPage() {
               <Button
                 asChild
                 variant="ghost"
-                className="border border-white/15 bg-white/[0.06] text-white hover:bg-white/15 hover:text-white"
+                className="w-full border border-white/15 bg-white/[0.06] text-white hover:bg-white/15 hover:text-white"
               >
                 <Link to="/wallet">Buka Eco-Wallet</Link>
               </Button>
             </div>
           </div>
 
-          {/* Right Bento Column: Active Order + 2 Compact Action Tiles */}
+          {/* Top Row Right (7 cols): Active Order + 2 Compact Action Tiles */}
           <div className="flex flex-col justify-between gap-4 lg:col-span-7">
             <Card className="flex-1">
               <CardHeader className="flex flex-row items-start justify-between gap-3">
@@ -177,7 +187,7 @@ export function UserDashboardPage() {
                   <div className="flex flex-col justify-between gap-4 rounded-[18px] bg-muted/65 p-4 sm:flex-row sm:items-center">
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="code-mono rounded-[8px] bg-card px-2.5 py-1 text-xs font-semibold text-foreground">
+                        <span className="code-mono rounded-full bg-card px-3 py-1 text-xs font-semibold text-foreground">
                           {activeOrder.bookingCode}
                         </span>
                         <OrderStatusBadge status={activeOrder.status} />
@@ -213,14 +223,13 @@ export function UserDashboardPage() {
               </CardContent>
             </Card>
 
-            {/* Two Balanced Bento Shortcut Tiles (Unified calm neutral styling) */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Link
                 to="/explore"
                 className="group flex items-center justify-between rounded-[26px] border border-border bg-card p-5 transition-colors hover:border-foreground/25"
               >
                 <div className="flex items-center gap-3.5">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                     <Compass className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div>
@@ -229,7 +238,7 @@ export function UserDashboardPage() {
                   </div>
                 </div>
                 <ArrowUpRight
-                  className="h-4 w-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  className="h-4 w-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground"
                   aria-hidden="true"
                 />
               </Link>
@@ -239,7 +248,7 @@ export function UserDashboardPage() {
                 className="group flex items-center justify-between rounded-[26px] border border-border bg-card p-5 transition-colors hover:border-foreground/25"
               >
                 <div className="flex items-center gap-3.5">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                     <Banknote className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div>
@@ -248,74 +257,168 @@ export function UserDashboardPage() {
                   </div>
                 </div>
                 <ArrowUpRight
-                  className="h-4 w-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  className="h-4 w-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground"
                   aria-hidden="true"
                 />
               </Link>
             </div>
           </div>
 
-          {/* Bottom Row: Clean Recent Orders Table with Generous Column Breathing Room */}
-          <Card className="lg:col-span-12">
-            <CardHeader className="flex flex-row items-center justify-between">
+          {/* Bottom Row Left (8 cols): Interactive Recent Orders Feed/Table */}
+          <Card className="lg:col-span-8">
+            <CardHeader className="flex flex-row items-center justify-between gap-3">
               <div>
                 <CardTitle>Pesanan Terbaru</CardTitle>
-                <CardDescription>Ringkasan 5 transaksi setor limbah terakhir Anda.</CardDescription>
+                <CardDescription>Klik baris mana saja untuk membuka detail dan timeline pesanan.</CardDescription>
               </div>
-              <Link
-                to="/orders"
-                className="text-xs font-semibold text-accent-ink transition-colors hover:text-foreground hover:underline"
-              >
-                Lihat semua
-              </Link>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/orders">Lihat semua</Link>
+              </Button>
             </CardHeader>
             <CardContent>
               {recentOrders.length === 0 ? (
-                <p className="py-8 text-center text-sm text-muted-foreground">Belum ada riwayat pesanan.</p>
+                <p className="py-10 text-center text-sm text-muted-foreground">Belum ada riwayat pesanan.</p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[640px] text-left text-sm">
-                    <thead className="border-b border-border text-xs text-muted-foreground">
-                      <tr>
-                        <th className="pb-3 pr-4 font-medium">Kode</th>
-                        <th className="pb-3 pr-4 font-medium">Mode</th>
-                        <th className="pb-3 pr-6 font-medium">Lokasi / Drop-Point</th>
-                        <th className="pb-3 pr-8 text-right font-medium">Berat</th>
-                        <th className="pb-3 pr-4 font-medium">Status</th>
-                        <th className="pb-3 text-right font-medium">Aksi</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/70">
-                      {recentOrders.map((ord) => (
-                        <tr key={ord.id} className="transition-colors hover:bg-muted/45">
-                          <td className="code-mono py-3.5 pr-4 text-xs font-semibold text-foreground">
-                            {ord.bookingCode}
-                          </td>
-                          <td className="py-3.5 pr-4 text-xs text-muted-foreground">
-                            {ord.mode === 'PICKUP' ? 'Jemput Rumah' : 'Setor Mandiri'}
-                          </td>
-                          <td className="max-w-[300px] truncate py-3.5 pr-6 text-foreground">
-                            {ord.mode === 'PICKUP' ? ord.pickupAddress : ord.dropPoint?.name}
-                          </td>
-                          <td className="tabular-data py-3.5 pr-8 text-right font-semibold text-foreground">
-                            {formatKg(ord.totalActualWeightKg ?? ord.totalEstimatedWeightKg, 1)}
-                          </td>
-                          <td className="py-3.5 pr-4">
-                            <OrderStatusBadge status={ord.status} />
-                          </td>
-                          <td className="py-3.5 text-right">
-                            <Link
-                              to={`/orders/${ord.id}`}
-                              className="text-xs font-semibold text-accent-ink transition-colors hover:text-foreground hover:underline"
-                            >
-                              Detail
-                            </Link>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="space-y-1.5">
+                  {/* Column Headers (Desktop/Tablet) */}
+                  <div className="hidden grid-cols-12 items-center px-3.5 pb-2 text-xs font-medium text-muted-foreground sm:grid">
+                    <span className="col-span-3">Pesanan</span>
+                    <span className="col-span-4">Lokasi / Drop-Point</span>
+                    <span className="col-span-2 text-right">Berat</span>
+                    <span className="col-span-2 pl-4">Status</span>
+                    <span className="col-span-1 text-right" aria-hidden="true" />
+                  </div>
+
+                  {recentOrders.map((ord) => (
+                    <div
+                      key={ord.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => navigate(`/orders/${ord.id}`)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          navigate(`/orders/${ord.id}`);
+                        }
+                      }}
+                      className="group grid grid-cols-1 items-center gap-2 rounded-[18px] px-3.5 py-3 transition-colors duration-150 hover:bg-muted/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-12 sm:gap-3"
+                    >
+                      <div className="flex items-center justify-between sm:col-span-3 sm:block">
+                        <p className="code-mono text-xs font-semibold text-foreground">{ord.bookingCode}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {ord.mode === 'PICKUP' ? 'Jemput Rumah' : 'Setor Mandiri'}
+                        </p>
+                      </div>
+
+                      <div className="min-w-0 sm:col-span-4">
+                        <p className="truncate text-sm font-medium text-foreground">
+                          {ord.mode === 'PICKUP' ? ord.pickupAddress : ord.dropPoint?.name}
+                        </p>
+                        <p className="tabular-data text-[11px] text-muted-foreground">
+                          {new Date(ord.scheduledDate).toLocaleDateString('id-ID', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                          })}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between sm:col-span-2 sm:justify-end">
+                        <span className="text-xs text-muted-foreground sm:hidden">Berat</span>
+                        <span className="tabular-data text-sm font-semibold text-foreground">
+                          {formatKg(ord.totalActualWeightKg ?? ord.totalEstimatedWeightKg, 1)}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between sm:col-span-2 sm:pl-4">
+                        <OrderStatusBadge status={ord.status} />
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground sm:hidden">
+                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </span>
+                      </div>
+
+                      <div className="hidden justify-end sm:col-span-1 sm:flex">
+                        <span
+                          aria-hidden="true"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-[background-color,border-color,color,transform] duration-150 group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground"
+                        >
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Bottom Row Right (4 cols): Nearby Bandung Drop-Points Bento */}
+          <Card className="flex flex-col justify-between lg:col-span-4">
+            <CardHeader className="flex flex-row items-start justify-between gap-2">
+              <div>
+                <CardTitle>Drop-Point Terdekat</CardTitle>
+                <CardDescription>Titik setor aktif di Bandung beserta kapasitasnya.</CardDescription>
+              </div>
+              <Link
+                to="/explore"
+                aria-label="Buka peta drop-point lengkap"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
+              >
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </CardHeader>
+            <CardContent className="space-y-2.5">
+              {nearbyPoints.length === 0 ? (
+                <p className="py-6 text-center text-xs text-muted-foreground">
+                  Belum ada drop-point aktif yang tersedia.
+                </p>
+              ) : (
+                nearbyPoints.map((dp) => {
+                  const barColor =
+                    dp.capacityStatus === 'FULL'
+                      ? 'bg-[#9B2242]'
+                      : dp.capacityStatus === 'NEAR_FULL'
+                        ? 'bg-[#8A5A12]'
+                        : 'bg-[#155E63]';
+
+                  return (
+                    <Link
+                      key={dp.id}
+                      to={`/orders/new?mode=SELF_DROPOFF&dropPointId=${dp.id}`}
+                      className="group block rounded-[18px] bg-muted/55 p-3.5 transition-colors hover:bg-muted"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-foreground">{dp.name}</p>
+                          <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
+                            <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            <span className="truncate">{dp.operatingHours}</span>
+                          </p>
+                        </div>
+                        {dp.distanceKm !== null && (
+                          <span className="tabular-data shrink-0 rounded-full bg-card px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
+                            {formatKm(dp.distanceKm)}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="mt-2.5 space-y-1">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="text-muted-foreground">Okupansi</span>
+                          <span className="tabular-data font-semibold text-foreground">
+                            {dp.occupancyPercent.toFixed(0)}%
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-border/80">
+                          <div
+                            className={cn('h-full rounded-full transition-[width] duration-300', barColor)}
+                            style={{ width: `${Math.min(dp.occupancyPercent, 100)}%` }}
+                          />
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })
               )}
             </CardContent>
           </Card>
