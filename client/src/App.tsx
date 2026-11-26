@@ -14,6 +14,7 @@ import { AdminWasteCategoriesPage } from '@/pages/admin/AdminWasteCategoriesPage
 import { CollectorDropOffPage } from '@/pages/collector/CollectorDropOffPage';
 import { CollectorTasksPage } from '@/pages/collector/CollectorTasksPage';
 import { ExploreDropPointsPage } from '@/pages/ExploreDropPointsPage';
+import { LandingPage } from '@/pages/LandingPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { CreateOrderPage } from '@/pages/orders/CreateOrderPage';
@@ -26,15 +27,6 @@ import { RewardsPage } from '@/pages/wallet/RewardsPage';
 import { WalletPage } from '@/pages/wallet/WalletPage';
 import { getHomePathForRole, useAuthStore } from '@/stores/auth.store';
 import { useRealtimeStore } from '@/stores/realtime.store';
-
-function PublicHome() {
-  const { user, isInitialized } = useAuthStore();
-  if (!isInitialized) return null;
-  if (user && (user.role === 'ADMIN' || user.role === 'COLLECTOR')) {
-    return <Navigate to={getHomePathForRole(user.role)} replace />;
-  }
-  return <ExploreDropPointsPage />;
-}
 
 function GuestOnly({ children }: { children: React.ReactNode }) {
   const { user, isInitialized } = useAuthStore();
@@ -66,7 +58,8 @@ export default function App() {
     <BrowserRouter>
       <Toaster position="top-right" richColors={false} toastOptions={{ duration: 4500 }} />
       <Routes>
-        <Route path="/" element={<PublicHome />} />
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/peta" element={<ExploreDropPointsPage />} />
         <Route
           path="/login"
           element={
