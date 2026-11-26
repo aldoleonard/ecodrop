@@ -457,6 +457,27 @@ export function CreateOrderPage() {
                         })),
                       ]}
                     />
+                    {(() => {
+                      const matched = availableCategories.find((c) => c.id === row.wasteCategoryId);
+                      if (!matched) return null;
+                      const lower = `${matched.slug} ${matched.name}`.toLowerCase();
+                      const tip =
+                        matched.description ||
+                        (lower.includes('jelantah') || lower.includes('minyak')
+                          ? 'Simpan dalam botol atau jerigen tertutup rapat agar tidak tumpah.'
+                          : lower.includes('e-waste') || lower.includes('elektronik')
+                            ? 'Pastikan dalam kondisi kering dan pisahkan baterai lepas bila ada.'
+                            : lower.includes('kardus') || lower.includes('kertas')
+                              ? 'Lipat rata, ikat rapi, dan hindari kondisi basah atau berminyak.'
+                              : lower.includes('plastik')
+                                ? 'Kosongkan isi cairan dan bilas singkat sebelum disetor.'
+                                : 'Pastikan limbah sudah terpilah sesuai kategorinya.');
+                      return (
+                        <p className="pt-1 text-[11px] leading-snug text-muted-foreground">
+                          Panduan pilah: {tip}
+                        </p>
+                      );
+                    })()}
                   </div>
 
                   <div className="space-y-1 sm:col-span-4">
