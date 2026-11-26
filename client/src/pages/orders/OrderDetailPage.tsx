@@ -330,8 +330,8 @@ export function OrderDetailPage() {
 
       {/* Balanced 2-Column Fixed-Height Row: Logistics Details (7) + QR Pass / Incentive (5) */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <Card className="flex h-full flex-col justify-between lg:col-span-7">
-          <CardHeader>
+        <Card className="flex flex-col lg:col-span-7">
+          <CardHeader className="pb-4">
             <CardTitle>
               {isPickup ? 'Detail Penjemputan & Petugas' : 'Detail Setor Mandiri & Petugas'}
             </CardTitle>
@@ -339,7 +339,7 @@ export function OrderDetailPage() {
               Informasi lokasi, jadwal layanan, petugas verifikasi, dan ringkasan poin pesanan.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-1 flex-col justify-between gap-3.5">
+          <CardContent className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="ios-subcard bg-muted/55 p-4">
                 <p className="text-xs text-muted-foreground">
@@ -374,7 +374,7 @@ export function OrderDetailPage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-full bg-muted/70 px-5 py-3.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-full bg-muted/70 px-5 py-3 text-xs">
               <span className="font-medium text-muted-foreground">
                 {order.totalPointsEarned !== null ? 'Total insentif diterima' : 'Estimasi poin dari tarif snapshot'}
               </span>

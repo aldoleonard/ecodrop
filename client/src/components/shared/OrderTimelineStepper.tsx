@@ -11,6 +11,7 @@ interface OrderTimelineStepperProps {
 
 interface TimelineNode {
   key: string;
+  stepNo: string;
   label: string;
   subtitle: string;
   state: 'completed' | 'current' | 'upcoming';
@@ -22,20 +23,23 @@ function buildTimelineNodes(mode: OrderMode, status: OrderStatus): TimelineNode[
     return [
       {
         key: 'created',
+        stepNo: '01',
         label: 'Booking Dibuat',
-        subtitle: 'Selesai',
+        subtitle: 'Tiket QR aktif',
         state: 'completed',
       },
       {
         key: 'verify',
-        label: 'Verifikasi QR di Drop-Point',
-        subtitle: isCompleted ? 'Selesai' : 'Tunjukkan QR ke petugas',
+        stepNo: '02',
+        label: 'Verifikasi di Drop-Point',
+        subtitle: isCompleted ? 'Terverifikasi petugas' : 'Tunjukkan QR ke petugas',
         state: isCompleted ? 'completed' : 'current',
       },
       {
         key: 'done',
+        stepNo: '03',
         label: 'Selesai & Poin Masuk',
-        subtitle: isCompleted ? 'Status saat ini' : 'Menunggu timbang',
+        subtitle: isCompleted ? 'Eco-Points dikreditkan' : 'Menunggu timbang',
         state: isCompleted ? 'current' : 'upcoming',
       },
     ];
@@ -49,8 +53,9 @@ function buildTimelineNodes(mode: OrderMode, status: OrderStatus): TimelineNode[
     const isCompleted = currentIdx > index;
     return {
       key: step,
+      stepNo: `0${index + 1}`,
       label: ORDER_STATUS_META[step].label,
-      subtitle: isCurrent ? 'Status saat ini' : isCompleted ? 'Selesai' : 'Menunggu',
+      subtitle: isCurrent ? 'Tahap saat ini' : isCompleted ? 'Selesai' : 'Menunggu',
       state: isCurrent ? 'current' : isCompleted ? 'completed' : 'upcoming',
     };
   });
@@ -58,11 +63,21 @@ function buildTimelineNodes(mode: OrderMode, status: OrderStatus): TimelineNode[
 
 export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineStepperProps) {
   const nodes = buildTimelineNodes(mode, status);
+  const currentIdx = Math.max(
+    0,
+    nodes.findIndex((n) => n.state === 'current')
+  );
+  const progressPercent =
+    status === 'COMPLETED'
+      ? 100
+      : nodes.length > 1
+        ? Math.round(((currentIdx + 0.5) / nodes.length) * 100)
+        : 100;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {status === 'CANCELLED' ? (
-        <div className="ios-subcard flex items-center gap-3 bg-muted/70 px-4 py-3 text-sm text-foreground">
+        <div className="ios-subcard flex items-center gap-3 bg-muted/70 px-4 py-3.5 text-sm text-foreground">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-destructive text-white">
             <XCircle className="h-4 w-4" aria-hidden="true" />
           </span>
@@ -72,70 +87,81 @@ export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineS
           </div>
         </div>
       ) : (
-        <div className="relative">
-          {/* Continuous full-width track line behind circles on sm+ (mathematically impossible to gap/break) */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute left-4 right-4 top-4 hidden h-[2px] -translate-y-1/2 bg-border sm:block"
-          >
+        <div className="space-y-3">
+          {/* Sleek Continuous Progress Bar */}
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full bg-[#155E63] transition-[width] duration-300"
-              style={{
-                width: `${
-                  nodes.length > 1
-                    ? (Math.max(0, nodes.findIndex((n) => n.state === 'current')) / (nodes.length - 1)) * 100
-                    : 100
-                }%`,
-              }}
+              className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
+              style={{ width: `${progressPercent}%` }}
             />
           </div>
 
-          <ol className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-0">
-            {nodes.map((node, index) => {
-              const isFirst = index === 0;
-              const isLast = index === nodes.length - 1;
-              const reached = node.state !== 'upcoming';
+          {/* Segmented Editorial Step Tiles */}
+          <ol
+            className={cn(
+              'grid grid-cols-1 gap-2.5',
+              nodes.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-4'
+            )}
+          >
+            {nodes.map((node) => {
+              const isCurrent = node.state === 'current';
+              const isCompleted = node.state === 'completed';
 
               return (
                 <li
                   key={node.key}
                   className={cn(
-                    'relative z-10 flex items-center gap-3 sm:flex-col sm:gap-2.5',
-                    isFirst ? 'sm:items-start' : isLast ? 'sm:items-end' : 'sm:items-center'
+                    'ios-subcard flex items-start justify-between gap-3 border p-3.5 transition-colors',
+                    isCurrent
+                      ? 'border-[#18181B] bg-[#18181B] text-white'
+                      : isCompleted
+                        ? 'border-border bg-muted/55 text-foreground'
+                        : 'border-border/70 bg-card text-muted-foreground'
                   )}
                 >
-                  <span
-                    className={cn(
-                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ring-4 ring-card transition-colors',
-                      node.state === 'current'
-                        ? 'bg-primary text-primary-foreground'
-                        : node.state === 'completed'
-                          ? 'bg-[#155E63] text-white'
-                          : 'bg-muted text-[#67676F]'
-                    )}
-                  >
-                    {reached ? (
-                      <Check className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                  </span>
-
-                  <div className={cn(isFirst ? 'sm:text-left' : isLast ? 'sm:text-right' : 'sm:text-center')}>
+                  <div className="min-w-0">
                     <p
                       className={cn(
-                        'text-xs font-semibold sm:text-sm',
-                        node.state === 'current'
-                          ? 'text-foreground'
-                          : node.state === 'completed'
-                            ? 'text-foreground/85'
-                            : 'text-muted-foreground'
+                        'code-mono text-[11px] font-semibold',
+                        isCurrent ? 'text-[#A1A1AA]' : isCompleted ? 'text-[#155E63]' : 'text-muted-foreground/70'
+                      )}
+                    >
+                      Tahap {node.stepNo}
+                    </p>
+                    <p
+                      className={cn(
+                        'mt-0.5 text-sm font-bold leading-snug',
+                        isCurrent ? 'text-white' : isCompleted ? 'text-foreground' : 'text-muted-foreground'
                       )}
                     >
                       {node.label}
                     </p>
-                    <p className="text-[11px] text-muted-foreground">{node.subtitle}</p>
+                    <p
+                      className={cn(
+                        'mt-0.5 text-xs',
+                        isCurrent ? 'text-[#D4D4D8]' : 'text-muted-foreground'
+                      )}
+                    >
+                      {node.subtitle}
+                    </p>
                   </div>
+
+                  <span
+                    className={cn(
+                      'flex h-7 w-7 shrink-0 items-center justify-center rounded-full',
+                      isCurrent
+                        ? 'bg-white text-[#18181B]'
+                        : isCompleted
+                          ? 'bg-[#E9F4F4] text-[#155E63]'
+                          : 'bg-muted text-[#67676F]'
+                    )}
+                  >
+                    {isCompleted || isCurrent ? (
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </span>
                 </li>
               );
             })}
@@ -143,32 +169,39 @@ export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineS
         </div>
       )}
 
-      {/* Clean Audit History Feed */}
-      <div className="space-y-2.5">
+      {/* Compact Chronological Audit Rail */}
+      <div className="space-y-2.5 border-t border-border/80 pt-4">
         <p className="text-xs font-semibold text-muted-foreground">
-          Riwayat status ({histories.length})
+          Riwayat aktivitas ({histories.length})
         </p>
-        <div className="space-y-1.5">
-          {histories.map((h) => (
-            <div
-              key={h.id}
-              className="ios-subcard flex flex-col gap-1 bg-muted/45 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="space-y-0.5">
-                <p className="font-semibold text-foreground">
-                  {ORDER_STATUS_META[h.toStatus].label}
-                  <span className="font-normal text-muted-foreground">
-                    {' · '}oleh {h.changedBy.fullName}
-                  </span>
-                </p>
-                {h.note && <p className="text-muted-foreground">{h.note}</p>}
-              </div>
-              <span className="tabular-data shrink-0 text-[11px] text-muted-foreground">
-                {formatDateTime(h.createdAt)}
-              </span>
-            </div>
-          ))}
-        </div>
+        <ol className="relative space-y-3 border-l border-border pl-4 ml-1.5">
+          {histories.map((h, idx) => {
+            const isLatest = idx === histories.length - 1;
+            return (
+              <li key={h.id} className="relative flex flex-col gap-0.5 text-xs sm:flex-row sm:items-baseline sm:justify-between">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full border-2 border-card',
+                    isLatest ? 'bg-[#18181B]' : 'bg-[#155E63]'
+                  )}
+                />
+                <div className="min-w-0 pr-2">
+                  <p className="font-semibold text-foreground">
+                    {ORDER_STATUS_META[h.toStatus].label}
+                    <span className="font-normal text-muted-foreground">
+                      {' · '}oleh {h.changedBy.fullName}
+                    </span>
+                  </p>
+                  {h.note && <p className="mt-0.5 text-muted-foreground">{h.note}</p>}
+                </div>
+                <span className="tabular-data shrink-0 text-[11px] text-muted-foreground">
+                  {formatDateTime(h.createdAt)}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
       </div>
     </div>
   );
