@@ -52,7 +52,6 @@ const PROCESS_STEPS = [
 ] as const;
 
 const NAV_SECTIONS = [
-  { id: 'beranda', label: 'Beranda' },
   { id: 'cara-kerja', label: 'Cara Kerja' },
   { id: 'tarif-simulasi', label: 'Tarif & Simulasi' },
   { id: 'jaringan-bandung', label: 'Peta Publik' },
@@ -69,10 +68,16 @@ export function LandingPage() {
   const [simCategoryId, setSimCategoryId] = useState('');
   const [simWeightKg, setSimWeightKg] = useState(5);
   const [scrolled, setScrolled] = useState(false);
-  const [activeSection, setActiveSection] = useState<NavSectionId>('beranda');
+  const [activeSection, setActiveSection] = useState<NavSectionId | null>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 12);
+      if (y < 160) {
+        setActiveSection(null);
+      }
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -86,6 +91,10 @@ export function LandingPage() {
 
     const observer = new IntersectionObserver(
       (entries) => {
+        if (window.scrollY < 160) {
+          setActiveSection(null);
+          return;
+        }
         const visible = entries
           .filter((entry) => entry.isIntersecting)
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
@@ -157,7 +166,11 @@ export function LandingPage() {
         )}
       >
         <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-4 px-4 lg:px-8">
-          <Link to="/" className="inline-flex items-center">
+          <Link
+            to="/"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="inline-flex items-center"
+          >
             <EcoDropLogo size="md" />
           </Link>
 
@@ -215,19 +228,15 @@ export function LandingPage() {
         >
           <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-8 px-4 lg:gap-9 lg:px-8">
             {/* Top Row: Asymmetric Editorial Split (Headline left, concise copy & CTAs right) */}
-            <div className="grid grid-cols-1 items-end gap-6 lg:grid-cols-12 lg:gap-10">
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-10">
               <div className="lg:col-span-7">
-                <p className="text-sm font-semibold text-[#155E63]">
-                  Kota Bandung
-                </p>
-
-                <h1 className="mt-3 font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground sm:text-5xl xl:text-[58px]">
+                <h1 className="font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground sm:text-5xl xl:text-[58px]">
                   Setor limbah terpilah, ubah jadi{' '}
                   <span className="text-[#155E63]">Eco-Points.</span>
                 </h1>
               </div>
 
-              <div className="flex flex-col justify-end lg:col-span-5 lg:pb-1">
+              <div className="flex flex-col justify-start lg:col-span-5 lg:pt-1">
                 <p className="text-base leading-relaxed text-muted-foreground">
                   Jemput langsung ke rumah atau antar mandiri ke Drop-Point Bandung. Setiap kilogram ditimbang transparan dan masuk otomatis ke saldo Eco-Points serta catatan reduksi CO₂e.
                 </p>
@@ -259,11 +268,12 @@ export function LandingPage() {
             </div>
 
             {/* Bottom Row: Full-Width Panoramic Swiss Illustration Stage with iOS Squircle Corners */}
+            {/* shortcut: temporary mountain-backdrop illustration, swap to urban Bandung van scene when image quota resets */}
             <div className="ios-card overflow-hidden border border-border/75 bg-[#EFECE7] shadow-[0_1px_2px_rgba(24,24,27,0.03)]">
               <img
                 src="/hero-ecodrop-wide.jpg"
                 alt="Ilustrasi vektor panorama Drop-Point daur ulang dan armada jemput EcoDrop di Kota Bandung"
-                className="h-[220px] w-full object-cover object-center transition-transform duration-700 ease-out hover:scale-[1.015] sm:h-[300px] lg:h-[min(52dvh,430px)]"
+                className="aspect-[16/10] w-full object-cover object-[center_72%] transition-transform duration-700 ease-out hover:scale-[1.015] sm:aspect-[16/8] lg:aspect-auto lg:h-[min(54dvh,460px)]"
               />
             </div>
           </div>
