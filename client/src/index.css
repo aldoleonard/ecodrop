@@ -4,87 +4,78 @@
 
 @layer base {
   :root {
-    /* Warm Alabaster Bento Canvas + Obsidian Ink + Klein Cobalt + Royal Iris */
-    --background: 45 18% 94%;          /* #F3F2EE — Warm Architectural Paper */
-    --foreground: 224 22% 10%;         /* #14171F — Obsidian Ink */
-    --card: 0 0% 100%;                 /* #FFFFFF — Crisp Bento Tile */
-    --card-foreground: 224 22% 10%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 224 22% 10%;
+    /* EcoDrop Design System v2: Warm Stone, Deep Ink & Single Cobalt Indigo Accent */
+    --background: 60 11% 95%;          /* #F4F4F1 — Matte Warm Stone Canvas */
+    --foreground: 223 16% 8%;          /* #111318 — Deep Ink */
+    --card: 0 0% 100%;                 /* #FFFFFF — Pure Bento Surface */
+    --card-foreground: 223 16% 8%;     /* #111318 */
+    --popover: 0 0% 100%;              /* #FFFFFF */
+    --popover-foreground: 223 16% 8%;  /* #111318 */
 
-    --muted: 40 16% 96%;               /* #F7F6F2 — Soft Nested Surface */
-    --muted-foreground: 222 12% 40%;   /* #5A6070 — High-contrast Warm Slate */
-    --border: 40 14% 87%;              /* #E3E0D8 — Warm Hairline Divider */
-    --input: 220 12% 52%;              /* #767E8E — Interactive Control Border (>=3:1) */
-    --ring: 225 81% 53%;               /* #2454E8 — Klein Cobalt Focus */
+    /* Subtle Surfaces & Hairline Borders */
+    --muted: 60 10% 91%;               /* #ECECE7 — Nested Tile / Track */
+    --muted-foreground: 225 8% 39%;    /* #5C606C — Muted Ink (WCAG AA >= 5.7:1) */
+    --border: 60 9% 89%;               /* #E6E6E1 — Hairline Structural Border */
+    --input: 60 7% 80%;                /* #CECEC8 — Crisp Control Border */
+    --ring: 230 100% 58%;              /* #2B4EFF — Focus Ring */
 
-    --primary: 225 81% 53%;            /* #2454E8 — Klein Cobalt */
-    --primary-foreground: 0 0% 100%;
-    --primary-hover: 226 75% 44%;      /* #1D44C4 */
-    --primary-soft: 224 100% 96%;      /* #EEF3FF */
+    /* Single Brand Accent: Cobalt Indigo (Unified across Brand, Focus & Eco-Points) */
+    --primary: 230 100% 58%;           /* #2B4EFF — Cobalt Indigo */
+    --primary-foreground: 0 0% 100%;   /* #FFFFFF */
+    --primary-hover: 230 85% 48%;      /* #1B3BE0 */
+    --primary-soft: 230 100% 97%;      /* #EEF1FF */
 
-    --secondary: 224 22% 10%;          /* #14171F — Obsidian Solid Action */
-    --secondary-foreground: 0 0% 100%;
+    /* Primary Solid Chrome: Deep Ink */
+    --secondary: 223 16% 8%;           /* #111318 — Deep Ink */
+    --secondary-foreground: 0 0% 100%; /* #FFFFFF */
 
-    --accent: 254 86% 58%;             /* #6338F0 — Royal Iris (Eco-Points) */
-    --accent-foreground: 0 0% 100%;
-    --accent-soft: 255 100% 97%;       /* #F3EFFF */
-    --accent-ink: 254 68% 48%;         /* #4F28CC */
-    --accent-border: 254 91% 91%;      /* #DDD3FE */
+    /* Eco-Points Alias -> Unified with Cobalt Indigo (Zero competing purple) */
+    --accent: 230 100% 58%;            /* #2B4EFF */
+    --accent-foreground: 0 0% 100%;    /* #FFFFFF */
+    --accent-soft: 230 100% 97%;       /* #EEF1FF */
+    --accent-ink: 231 76% 48%;         /* #1E3AD8 (WCAG AA 7.8:1 on #EEF1FF) */
+    --accent-border: 228 100% 89%;     /* #C9D4FF */
 
-    --destructive: 345 83% 41%;        /* #BE123C — Deep Crimson */
+    /* Destructive / Critical Status */
+    --destructive: 344 74% 44%;        /* #C41E4A — Rose Crimson */
     --destructive-foreground: 0 0% 100%;
-    --destructive-soft: 350 100% 96%;  /* #FFF0F3 */
-    --destructive-ink: 343 80% 35%;    /* #9F1239 */
+    --destructive-soft: 349 85% 96%;   /* #FDECEF */
+    --destructive-ink: 344 76% 37%;    /* #A3163C */
 
-    --radius: 0.75rem;
-    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --radius: 1.25rem;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   * {
     @apply border-border;
+    -webkit-tap-highlight-color: transparent;
   }
 
   html {
-    -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
-    overscroll-behavior: none;
+    scroll-behavior: smooth;
   }
 
   body {
-    font-family: "Instrument Sans", system-ui, sans-serif;
-    background-color: hsl(var(--background));
-    color: hsl(var(--foreground));
+    @apply bg-background font-sans text-foreground antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    overflow-x: clip;
   }
 
-  h1, h2, h3, h4 {
-    font-family: "Bricolage Grotesque", system-ui, sans-serif;
-    letter-spacing: -0.025em;
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display tracking-tight;
   }
 
   button,
   a,
-  [role="button"] {
+  [role='button'],
+  [role='option'] {
     touch-action: manipulation;
-  }
-
-  button,
-  [role="button"] {
     user-select: none;
-    -webkit-user-select: none;
-  }
-
-  button:not(:disabled),
-  a[href],
-  select:not(:disabled),
-  [role="button"]:not([aria-disabled="true"]) {
     cursor: pointer;
-  }
-
-  button:disabled,
-  select:disabled,
-  input:disabled {
-    cursor: not-allowed;
   }
 
   @media (pointer: coarse) {
@@ -97,22 +88,49 @@
 }
 
 .tabular-data {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-variant-numeric: tabular-nums;
+  @apply font-mono tabular-nums;
 }
 
-/* Keep OSM tiles calm and non-green so semantic capacity pins stand out clearly. */
-.leaflet-tile-pane {
-  filter: saturate(0.2) brightness(1.03) contrast(0.96);
+/* Smooth keyframe for custom dropdown & popover menus */
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-popover-in {
+  animation: popover-in 160ms var(--ease-out) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  .animate-popover-in {
+    animation: none;
   }
+}
+
+/* Leaflet overrides aligned with Warm Stone & Deep Ink */
+.leaflet-container {
+  font-family: 'DM Sans', system-ui, sans-serif;
+  background-color: #ecece7;
+  z-index: 1;
+}
+
+.leaflet-tile-pane {
+  filter: saturate(0.68) contrast(0.97) brightness(1.03);
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 20px;
+  border: 1px solid hsl(var(--border));
+  box-shadow: 0 12px 32px rgba(17, 19, 24, 0.12);
+}
+
+.custom-dp-marker {
+  background: transparent;
+  border: none;
 }

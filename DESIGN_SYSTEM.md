@@ -1,98 +1,68 @@
 # Design System — EcoDrop Suite
 
-> **Status Dokumen:** Draft Final (Menunggu Persetujuan Eksekusi)  
-> **Versi:** 1.0  
-> **Tanggal:** 2026-11-25  
+> **Status Dokumen:** Aktif (Design System v2 — Unified Bento & iOS Smooth Radii)  
+> **Versi:** 2.0  
+> **Tanggal:** 2026-11-26  
 > **Referensi Produk:** [PRD.md](./PRD.md)  
-> **Target Implementasi:** React + Tailwind CSS + shadcn/ui + Leaflet (`react-leaflet`) + Recharts + Lucide React
+> **Target Implementasi:** React + Tailwind CSS + Custom Primitives + Leaflet (`react-leaflet`) + Bespoke SVG Charts + Lucide React
 
 ---
 
 ## 1. Design Philosophy & Aesthetic Direction
 
-### 1.1 Tema Visual: *Civic Slate & Maritime Cobalt*
-EcoDrop Suite adalah platform **reverse logistics** dan **buku besar poin lingkungan (ledger)** yang dipakai oleh tiga profil operasional berbeda (Warga, Kurir lapangan di bawah sinar matahari, dan Admin pengelola data padat). Tema visual yang dipilih adalah **Civic Slate & Maritime Cobalt**:
+### 1.1 Tema Visual: *Warm Stone, Deep Ink & Cobalt Indigo*
+EcoDrop Suite adalah platform **reverse logistics** dan **buku besar poin lingkungan (ledger)** untuk tiga peran (Warga, Kurir lapangan, dan Admin operasional). Design System v2 mengunci **1 warna aksen brand tunggal** agar seluruh halaman bersih, terpadu, dan bebas warna yang saling bertabrakan:
 
-- **Light-Mode Primary yang Presisi:** Kanvas terang dingin (`#F4F6F9`) dengan permukaan kartu putih bersih (`#FFFFFF`) menjamin keterbacaan optimal bagi kurir di lapangan terbuka, kejernihan peta Leaflet, serta kenyamanan membaca tabel analitik Admin berjam-jam.
-- **Identitas Infrastruktur & Fintech Ledger:** Warna brand utama **Maritime Cobalt (`#0C4A6E`)** memancarkan kesan infrastruktur kota yang tepercaya dan tegas, sementara aksen **Sovereign Plum (`#6D28D9`)** dikhususkan secara disiplin untuk nilai mata uang **Eco-Points** dan *reward* agar saldo langsung tertangkap mata tanpa mencampuradukkannya dengan status operasional.
-- **Ketegasan Data di Atas Dekorasi:** Seluruh angka berat (`kg`), poin (`PTS`), emisi (`kg CO₂e`), kode booking (`ECO-XXXX`), dan koordinat menggunakan font monospace *tabular* sehingga kolom angka sejajar presisi dan mudah dibandingkan secara visual.
+- **Monokrom Hangat sebagai Mayoritas Chrome (90% UI):** Kanvas **Warm Stone (`#F4F4F1`)**, kartu **Pure White (`#FFFFFF`)** dengan garis tepi halus `#E6E6E1`, dan aksi/navigasi utama **Deep Ink (`#111318`)**.
+- **Satu Aksen Brand Tunggal — Cobalt Indigo (`#2B4EFF`):** Dipakai secara konsisten untuk fokus, penekanan CTA hero, saldo Eco-Points, dan sorotan grafik aktif. Tidak ada warna ungu/biru lain yang bersaing di tombol atau ikon.
+- **Tipografi Editorial & Presisi:** **`Outfit`** (Display/Heading, kurva geometris selaras dengan radius iOS), **`DM Sans`** (Body UI dengan optical sizing), dan **`IBM Plex Mono`** (`tabular-nums` untuk `kg`, `PTS`, `kg CO₂e`, `ECO-XXXX`, koordinat).
+- **Smooth iOS Corner Radius (Konsentris & Konsisten):**
+  - Semua **Button, Pill Nav, Badge, Segmented Control, Filter Dropdown Trigger**: `rounded-full`.
+  - **Input Form & Popover Menu Dropdown**: `rounded-2xl` (`16px`–`20px`).
+  - **Bento Card & Panel**: `rounded-[28px]` dengan sub-kartu konsentris `rounded-[20px]`.
+  - **Modal & Drawer**: `rounded-[32px]`.
+- **Sidebar-Free Floating Header Bar:** Seluruh role (`USER`, `COLLECTOR`, `ADMIN`) menggunakan floating top header bar + mobile bottom dock/sheet, tanpa sidebar generik.
 
-### 1.2 Prinsip Bento Grid / Card
-Pendekatan **Bento Grid / Card** digunakan secara fungsional untuk memisahkan domain informasi dengan bobot berbeda dalam satu layar:
-- **Ukuran Kartu Mengikuti Bobot Keputusan:** Kartu utama (seperti saldo Eco-Points, peta interaktif, atau antrean *Smart Dispatch*) mendapat porsi grid lebih lebar (`col-span-8` / `col-span-6`), sementara metrik pendukung dan ringkasan dampak mendapat sel ringkas (`col-span-3` / `col-span-4`).
-- **Struktur Berbasis Garis Tipis, Bukan Bayangan Tebal:** Hierarki dibentuk oleh kontras permukaan (`#F4F6F9` kanvas vs `#FFFFFF` kartu vs `#EDF1F7` sub-permukaan) dan garis tepi `1px solid #DCE3EC`. Elevasi bayangan (*shadow*) dibatasi khusus untuk lapisan mengambang (*drawer*, *popover*, *tooltip*, kontrol peta).
-
-### 1.3 Daftar Pantangan Visual (Hard Rules & Anti-AI-Slop)
-1. **DILARANG Warna Hijau & Terakota:** Tidak ada warna dominan hijau (emerald/forest/mint/lime) maupun terakota/burnt orange di elemen brand, tombol utama, navigasi, atau ilustrasi.
-2. **DILARANG Gradasi Generik & Efek Neon:** Tidak ada gradasi biru-ungu, *mesh gradient* dekoratif, *colored glow*, atau *backdrop-blur glassmorphism* massal di seluruh kartu. Semua permukaan inti bersifat solid matte.
-3. **DILARANG Emoji & Ilustrasi Klise:** Tidak ada emoji di label UI, heading, atau tombol; tidak ada ilustrasi daun kartun, bumi tersenyum, atau karakter 3D generik. Gunakan ikon Lucide konsisten (`strokeWidth={1.75}`) hanya jika memperjelas makna.
-4. **DILARANG *Pill-Everything* & *Decorative Pulse*:** Radius sudut dibedakan per tingkat komponen (kartu, tombol, badge); titik status hanya boleh menandai status *real-time* yang nyata tanpa animasi *ping/pulse* terus-menerus.
-5. **DILARANG Angka Fiktif:** Setiap KPI, delta tren, atau baris feed wajib berasal dari data API/database nyata atau menampilkan *empty state* yang jujur.
+### 1.2 Daftar Pantangan Visual (Hard Rules & Anti-AI-Slop)
+1. **DILARANG Warna Hijau & Terakota** sebagai warna dominan brand/tombol/navigasi.
+2. **DILARANG Mencampur Warna Tombol Tanpa Hirarki:** Tombol primer selalu **Deep Ink (`#111318`)**, tombol aksen hero maksimal 1 per layar **Cobalt Indigo (`#2B4EFF`)**, tombol sekunder **Putih border `#E6E6E1`**.
+3. **DILARANG Native `<select>` Default Browser:** Seluruh dropdown filter dan formulir wajib menggunakan komponen kustom `<SelectDropdown />`.
+4. **DILARANG Grafik Default Generik:** Dashboard analitik menggunakan visualisasi kustom (pill-bar bertrek & radial ring interaktif) yang selaras dengan sistem Bento.
+5. **DILARANG Gradasi Neon, Emoji di UI, & Angka Fiktif.**
 
 ---
 
 ## 2. Color System & Semantic Design Tokens
 
-### 2.1 Palet Utama & Pemetaan Variabel CSS (Tailwind + shadcn/ui)
-Didefinisikan dalam `client/src/index.css` menggunakan format HSL yang kompatibel langsung dengan konvensi `shadcn/ui`:
+### 2.1 Palet Utama & Pemetaan Variabel CSS
+Didefinisikan dalam `client/src/index.css`:
 
 ```css
 :root {
-  /* Surfaces & Neutrals */
-  --background: 216 26% 97%;         /* #F4F6F9 — Canvas / Page Background */
-  --foreground: 222 47% 11%;         /* #0F172A — Primary Ink */
-  --card: 0 0% 100%;                 /* #FFFFFF — Bento Card Surface */
-  --card-foreground: 222 47% 11%;    /* #0F172A */
-  --popover: 0 0% 100%;              /* #FFFFFF */
-  --popover-foreground: 222 47% 11%; /* #0F172A */
-
-  /* Subtle Surface & Borders */
-  --muted: 216 33% 95%;              /* #EDF1F7 — Nested Surface / Table Head / Chips */
-  --muted-foreground: 216 18% 39%;   /* #526075 — Secondary / Metadata Ink */
-  --border: 214 27% 89%;             /* #DCE3EC — Structural Bento Card Border */
-  --input: 212 16% 55%;              /* #7A8B9E — Interactive Control Border (>=3:1 vs #FFF) */
-  --ring: 202 80% 24%;               /* #0C4A6E — Focus Ring */
-
-  /* Brand Actions (Non-Green, Non-Terracotta) */
-  --primary: 202 80% 24%;            /* #0C4A6E — Maritime Cobalt (Primary CTA) */
-  --primary-foreground: 0 0% 100%;   /* #FFFFFF */
-  --primary-hover: 197 79% 15%;      /* #083344 — Maritime Deep Hover */
-  --primary-soft: 204 94% 94%;       /* #E0F2FE — Active Nav / Selected Surface */
-
-  --secondary: 217 33% 17%;          /* #1E293B — Carbon Slate (Secondary Solid CTA) */
-  --secondary-foreground: 0 0% 100%; /* #FFFFFF */
-
-  /* Domain Accent — Eksklusif Eco-Points & Reward Currency */
-  --accent: 263 70% 50%;             /* #6D28D9 — Sovereign Plum */
-  --accent-foreground: 0 0% 100%;    /* #FFFFFF */
-  --accent-soft: 250 100% 98%;       /* #F5F3FF — Eco-Points Card/Chip Tint */
-  --accent-ink: 263 69% 42%;         /* #5B21B6 — High-Contrast Plum Text */
-  --accent-border: 251 91% 91%;      /* #DDD6FE */
-
-  /* Destructive / Critical */
-  --destructive: 345 83% 41%;        /* #BE123C — Crimson Rose */
-  --destructive-foreground: 0 0% 100%;
-  --destructive-soft: 356 100% 95%;  /* #FFE4E6 */
-  --destructive-ink: 343 80% 35%;    /* #9F1239 */
-
-  /* Radii Base */
-  --radius: 0.5rem;                  /* 8px — Default Control Radius */
+  --background: 60 11% 95%;          /* #F4F4F1 — Warm Stone Canvas */
+  --foreground: 223 16% 8%;          /* #111318 — Deep Ink */
+  --card: 0 0% 100%;                 /* #FFFFFF — Pure Bento Surface */
+  --muted: 60 10% 91%;               /* #ECECE7 — Nested Tile / Track */
+  --muted-foreground: 225 8% 39%;    /* #5C606C — Muted Ink */
+  --border: 60 9% 89%;               /* #E6E6E1 — Hairline Border */
+  --input: 60 7% 80%;                /* #CECEC8 — Control Border */
+  --primary: 230 100% 58%;           /* #2B4EFF — Cobalt Indigo (Single Brand Accent) */
+  --secondary: 223 16% 8%;           /* #111318 — Deep Ink (Primary Chrome) */
+  --destructive: 344 74% 44%;        /* #C41E4A — Rose Crimson */
 }
 ```
 
 | Token Peran | Nama Warna | HEX | Penggunaan Spesifik |
 | :--- | :--- | :---: | :--- |
-| **Canvas** | Architectural Paper | `#F4F6F9` | Latar belakang utama seluruh halaman aplikasi. |
-| **Bento Card** | Pure White | `#FFFFFF` | Permukaan seluruh kartu Bento, modal, dan drawer. |
-| **Subtle Surface** | Mist Slate | `#EDF1F7` | Sub-panel di dalam kartu, header tabel, area filter, *skeleton base*. |
-| **Card Border** | Hairline Cool | `#DCE3EC` | Border struktural `1px` untuk Bento Card dan divider. |
-| **Input Border** | Steel Slate | `#7A8B9E` | Border input, select, checkbox (`3.49:1` terhadap `#FFFFFF`, lulus WCAG 1.4.11). |
-| **Primary Ink** | Obsidian Slate | `#0F172A` | Judul, angka KPI, teks utama. |
-| **Body Ink** | Graphite Slate | `#334155` | Paragraf isi, deskripsi kartu, isi tabel. |
-| **Muted Ink** | Slate Metal | `#526075` | Label kecil, timestamp, metadata, sumbu grafik. |
-| **Primary Brand** | Maritime Cobalt | `#0C4A6E` | Tombol utama, link aktif, marker terpilih, *focus ring*. |
-| **Secondary Brand** | Carbon Slate | `#1E293B` | Tombol sekunder tegas (misal *Export CSV*, aksi admin). |
-| **Eco-Points Accent** | Sovereign Plum | `#6D28D9` | **Khusus** saldo Eco-Points, nominal poin reward, dan badge `REFUND`. |
+| **Canvas** | Warm Stone | `#F4F4F1` | Latar belakang utama seluruh halaman. |
+| **Bento Surface** | Pure White | `#FFFFFF` | Kartu Bento, modal, drawer, popover menu. |
+| **Nested Surface** | Soft Alabaster | `#ECECE7` | Sub-tile, track chart, hover state, skeleton. |
+| **Primary Chrome & Ink** | Deep Ink | `#111318` | Heading, tombol primer, pill nav aktif, 1 kartu anchor gelap per dashboard. |
+| **Muted Ink** | Slate Graphite | `#5C606C` | Metadata, label kecil, sumbu grafik (`>= 5.7:1` WCAG AA). |
+| **Single Brand Accent** | Cobalt Indigo | `#2B4EFF` | Focus ring, CTA hero (maks 1/layar), saldo Eco-Points, sorotan grafik aktif. |
+| **Status: Available / Done** | Deep Cerulean | `#0D6E8A` | Tersedia `<70%`, `COMPLETED`, `CREDIT`. |
+| **Status: Warning / Pending** | Amber Ochre | `#9A6300` | Hampir Penuh `70–95%`, `PENDING`, `HOLD`. |
+| **Status: Critical / Error** | Rose Crimson | `#C41E4A` | Penuh `>95%`, `DEBIT`, `REJECTED`, aksi hapus. |
 
 ### 2.2 Warna Semantik Khusus Domain
 
