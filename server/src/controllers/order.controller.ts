@@ -8,6 +8,8 @@ import {
   claimPickupOrder,
   createOrder,
   declineAssignedOrder,
+  getCollectorReputation,
+  getCommunityLeaderboard,
   getOrderDetail,
   getRecommendedCollectors,
   listAdminOrders,
@@ -16,6 +18,7 @@ import {
   listMyOrders,
   lookupSelfDropOffByCode,
   markOrderOnTheWay,
+  submitOrderReview,
   verifyAndCompleteOrder,
 } from '../services/order.service';
 import { sendSuccess } from '../utils/apiResponse';
@@ -239,6 +242,51 @@ export async function postVerifyOrder(req: Request, res: Response, next: NextFun
     });
   } catch (err) {
     removeUploadedFileSafe(uploadedPath);
+    next(err);
+  }
+}
+
+export async function postOrderReview(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const review = await submitOrderReview(String(req.params.id), req.user!.id, req.body);
+    sendSuccess(res, {
+      statusCode: 201,
+      message: 'Terima kasih! Penilaian kurir berhasil disimpan',
+      data: review,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getMyCollectorReputation(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const reputation = await getCollectorReputation(req.user!.id);
+    sendSuccess(res, {
+      message: 'Data reputasi kurir berhasil dimuat',
+      data: reputation,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getBandungLeaderboard(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const leaderboard = await getCommunityLeaderboard(req.user!.id);
+    sendSuccess(res, {
+      message: 'Papan peringkat kontributor Bandung berhasil dimuat',
+      data: leaderboard,
+    });
+  } catch (err) {
     next(err);
   }
 }

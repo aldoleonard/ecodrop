@@ -130,6 +130,17 @@ export const declineOrderSchema = z.object({
   }),
 });
 
+export const createReviewSchema = z.object({
+  params: z.object({
+    id: z.string().uuid('ID order tidak valid'),
+  }),
+  body: z.object({
+    rating: z.coerce.number().int().min(1, 'Rating minimal 1 bintang').max(5, 'Rating maksimal 5 bintang'),
+    tags: z.array(z.string().trim().min(2).max(40)).max(4, 'Maksimal 4 tag penilaian').default([]),
+    comment: z.string().trim().max(300, 'Komentar maksimal 300 karakter').optional(),
+  }),
+});
+
 export const verifyOrderItemSchema = z.object({
   orderItemId: z.string().uuid('orderItemId tidak valid'),
   actualWeightKg: z.coerce.number().min(0, 'Berat aktual tidak boleh negatif').max(500),

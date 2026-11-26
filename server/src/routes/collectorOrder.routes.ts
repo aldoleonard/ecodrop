@@ -4,6 +4,7 @@ import {
   getAvailablePickups,
   getCollectorManifest,
   getDropOffByCode,
+  getMyCollectorReputation,
   patchClaimOrder,
   patchDeclineOrder,
   patchOrderOnTheWay,
@@ -21,6 +22,12 @@ import {
 
 const router = Router();
 
+router.get(
+  '/reputation',
+  authenticate,
+  authorize(Role.COLLECTOR),
+  getMyCollectorReputation
+);
 router.get(
   '/orders',
   authenticate,

@@ -35,6 +35,7 @@ const orderDetailInclude = {
       changedBy: { select: { id: true, fullName: true, role: true } },
     },
   },
+  review: true,
 } satisfies Prisma.OrderInclude;
 
 type OrderWithDetail = Prisma.OrderGetPayload<{ include: typeof orderDetailInclude }>;
@@ -83,6 +84,15 @@ function serializeOrder(order: OrderWithDetail) {
       createdAt: h.createdAt,
       changedBy: h.changedBy,
     })),
+    review: order.review
+      ? {
+          id: order.review.id,
+          rating: order.review.rating,
+          tags: order.review.tags,
+          comment: order.review.comment,
+          createdAt: order.review.createdAt,
+        }
+      : null,
   };
 }
 
@@ -1147,4 +1157,228 @@ export async function verifyAndCompleteOrder(
       newPointsBalance: result.newPointsBalance,
     };
   });
+}
+
+export async function submitOrderReview(
+  orderId: string,
+  userId: string,
+  payload: { rating: number; tags: string[]; comment?: string }
+) {
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    include: { review: true },
+  });
+
+  if (!order) {
+    throw new AppError(404, 'ORDER_NOT_FOUND', 'Pesanan tidak ditemukan');
+  }
+  if (order.userId !== userId) {
+    throw new AppError(403, 'FORBIDDEN', 'Anda hanya dapat memberi penilaian pada pesanan Anda sendiri');
+  }
+  if (order.status !== OrderStatus.COMPLETED) {
+    throw new AppError(400, 'INVALID_STATUS', 'Penilaian hanya dapat diberikan setelah pesanan selesai');
+  }
+  if (!order.collectorId) {
+    throw new AppError(400, 'NO_COLLECTOR', 'Pesanan ini tidak memiliki kurir untuk dinilai');
+  }
+  if (order.review) {
+    throw new AppError(409, 'ALREADY_REVIEWED', 'Pesanan ini sudah pernah dinilai');
+  }
+
+  const collectorId = order.collectorId;
+  const cleanedComment = payload.comment?.trim() || null;
+
+  const review = await prisma.$transaction(async (tx) => {
+    const created = await tx.orderReview.create({
+      data: {
+        orderId: order.id,
+        reviewerId: userId,
+        collectorId,
+        rating: payload.rating,
+        tags: payload.tags,
+        comment: cleanedComment,
+      },
+    });
+
+    await tx.notification.create({
+      data: {
+        userId: collectorId,
+        type: NotificationType.ORDER_COMPLETED,
+        title: `Penilaian Baru (${payload.rating}/5 ★) untuk ${order.bookingCode}`,
+        message: cleanedComment
+          ? `"${cleanedComment}"`
+          : payload.tags.length > 0
+            ? `Warga memberi apresiasi: ${payload.tags.join(', ')}.`
+            : 'Warga telah memberikan penilaian atas penjemputan Anda.',
+        referenceId: order.id,
+      },
+    });
+
+    return created;
+  });
+
+  const nowIso = new Date().toISOString();
+  emitToUser(collectorId, 'notification:new', {
+    type: NotificationType.ORDER_COMPLETED,
+    title: `Penilaian Baru (${payload.rating}/5 ★) untuk ${order.bookingCode}`,
+    message: cleanedComment ?? 'Warga telah memberikan penilaian atas penjemputan Anda.',
+    referenceId: order.id,
+    createdAt: nowIso,
+  });
+
+  return {
+    id: review.id,
+    rating: review.rating,
+    tags: review.tags,
+    comment: review.comment,
+    createdAt: review.createdAt,
+  };
+}
+
+export async function getCollectorReputation(collectorId: string) {
+  const [reviews, completedOrders, declinedCount] = await Promise.all([
+    prisma.orderReview.findMany({
+      where: { collectorId },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        reviewer: { select: { fullName: true } },
+        order: { select: { bookingCode: true } },
+      },
+    }),
+    prisma.order.findMany({
+      where: { collectorId, status: OrderStatus.COMPLETED },
+      select: { scheduledDate: true, completedAt: true },
+    }),
+    prisma.orderStatusHistory.count({
+      where: {
+        changedById: collectorId,
+        fromStatus: OrderStatus.ASSIGNED,
+        toStatus: OrderStatus.PENDING,
+      },
+    }),
+  ]);
+
+  const totalReviews = reviews.length;
+  const averageRating =
+    totalReviews > 0
+      ? Math.round((reviews.reduce((sum, r) => sum + r.rating, 0) / totalReviews) * 10) / 10
+      : null;
+
+  // On-time: completed on or before the end of the scheduled date
+  let onTimeCount = 0;
+  for (const order of completedOrders) {
+    if (!order.completedAt) continue;
+    const deadline = new Date(order.scheduledDate);
+    deadline.setHours(23, 59, 59, 999);
+    if (order.completedAt.getTime() <= deadline.getTime()) {
+      onTimeCount += 1;
+    }
+  }
+  const onTimeRate =
+    completedOrders.length > 0 ? Math.round((onTimeCount / completedOrders.length) * 100) : 100;
+
+  const totalHandled = completedOrders.length + declinedCount;
+  const completionRate =
+    totalHandled > 0 ? Math.round((completedOrders.length / totalHandled) * 100) : 100;
+
+  const tagCounts = new Map<string, number>();
+  for (const rev of reviews) {
+    for (const tag of rev.tags) {
+      tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+    }
+  }
+  const topTags = Array.from(tagCounts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4)
+    .map(([tag, count]) => ({ tag, count }));
+
+  return {
+    averageRating,
+    totalReviews,
+    onTimeRate,
+    completionRate,
+    completedCount: completedOrders.length,
+    declinedCount,
+    topTags,
+    recentReviews: reviews.slice(0, 3).map((r) => ({
+      id: r.id,
+      rating: r.rating,
+      tags: r.tags,
+      comment: r.comment,
+      createdAt: r.createdAt,
+      reviewerName: r.reviewer.fullName,
+      bookingCode: r.order.bookingCode,
+    })),
+  };
+}
+
+const BANDUNG_COLLECTIVE_GOAL_KG = 500;
+
+export async function getCommunityLeaderboard(currentUserId: string) {
+  const completedOrders = await prisma.order.findMany({
+    where: { status: OrderStatus.COMPLETED },
+    select: {
+      userId: true,
+      totalActualWeightKg: true,
+      totalEstimatedWeightKg: true,
+      totalCo2SavedKg: true,
+      user: { select: { id: true, fullName: true } },
+    },
+  });
+
+  const byUser = new Map<
+    string,
+    { userId: string; fullName: string; totalKg: number; totalCo2Kg: number; completedOrders: number }
+  >();
+
+  let communityTotalKg = 0;
+  let communityTotalCo2Kg = 0;
+
+  for (const o of completedOrders) {
+    const kg = Number(o.totalActualWeightKg ?? o.totalEstimatedWeightKg);
+    const co2 = Number(o.totalCo2SavedKg ?? 0);
+    communityTotalKg += kg;
+    communityTotalCo2Kg += co2;
+
+    const existing = byUser.get(o.userId);
+    if (existing) {
+      existing.totalKg += kg;
+      existing.totalCo2Kg += co2;
+      existing.completedOrders += 1;
+    } else {
+      byUser.set(o.userId, {
+        userId: o.userId,
+        fullName: o.user.fullName,
+        totalKg: kg,
+        totalCo2Kg: co2,
+        completedOrders: 1,
+      });
+    }
+  }
+
+  const ranked = Array.from(byUser.values())
+    .sort((a, b) => b.totalKg - a.totalKg || b.completedOrders - a.completedOrders)
+    .map((entry, idx) => ({
+      rank: idx + 1,
+      userId: entry.userId,
+      fullName: entry.fullName,
+      totalKg: Math.round(entry.totalKg * 10) / 10,
+      totalCo2Kg: Math.round(entry.totalCo2Kg * 10) / 10,
+      completedOrders: entry.completedOrders,
+      isCurrentUser: entry.userId === currentUserId,
+    }));
+
+  const myEntry = ranked.find((r) => r.isCurrentUser) ?? null;
+
+  return {
+    communityTotalKg: Math.round(communityTotalKg * 10) / 10,
+    communityGoalKg: BANDUNG_COLLECTIVE_GOAL_KG,
+    communityTotalCo2Kg: Math.round(communityTotalCo2Kg * 10) / 10,
+    goalProgressPercent: Math.min(
+      100,
+      Math.round((communityTotalKg / BANDUNG_COLLECTIVE_GOAL_KG) * 100)
+    ),
+    topCitizens: ranked.slice(0, 10),
+    myRank: myEntry,
+  };
 }
