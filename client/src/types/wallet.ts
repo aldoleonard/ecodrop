@@ -96,3 +96,32 @@ export interface NotificationItem {
   isRead: boolean;
   createdAt: string;
 }
+
+export interface MilestoneBadgeDto {
+  id: string;
+  title: string;
+  description: string;
+  unlocked: boolean;
+  progressText: string;
+}
+
+export interface MonthlyChallengeDto {
+  monthKey: string;
+  monthLabel: string;
+  title: string;
+  description: string;
+  targetCategories: number;
+  completedCategories: string[];
+  progressCount: number;
+  rewardPoints: number;
+  canClaim: boolean;
+  claimed: boolean;
+  claimedAt: string | null;
+}
+
+export interface WalletAchievementsDto {
+  unlockedCount: number;
+  totalBadges: number;
+  badges: MilestoneBadgeDto[];
+  monthlyChallenge: MonthlyChallengeDto;
+}
