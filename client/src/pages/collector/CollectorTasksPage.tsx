@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  AlertTriangle,
   Award,
   Calendar,
   Check,
@@ -10,7 +11,9 @@ import {
   Hand,
   Info,
   Loader2,
+  Map as MapIcon,
   MapPin,
+  MessageCircle,
   Navigation,
   Phone,
   QrCode,
@@ -22,6 +25,8 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import L from 'leaflet';
+import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
@@ -35,7 +40,8 @@ import { COLLECTOR_RANKS, getCollectorShiftProgress } from '@/lib/gamification';
 import { cn, formatKg, formatPoints } from '@/lib/utils';
 import { useRealtimeStore } from '@/stores/realtime.store';
 import { ApiSuccessResponse } from '@/types/auth';
-import { CollectorReputationDto, OrderDto, TIME_SLOT_LABELS } from '@/types/order';
+import { CollectorReputationDto, OrderDto, TIME_SLOT_LABELS, TimeSlot } from '@/types/order';
+import { DropPoint } from '@/types/spatial';
 
 const STATUS_FILTER_OPTIONS = [
   { value: 'ALL', label: 'Semua Status' },
@@ -44,10 +50,34 @@ const STATUS_FILTER_OPTIONS = [
   { value: 'COMPLETED', label: 'Selesai' },
 ];
 
+const SLOT_FILTER_OPTIONS = [
+  { value: 'ALL', label: 'Semua Slot' },
+  { value: 'MORNING', label: 'Pagi (08:00-12:00)' },
+  { value: 'AFTERNOON', label: 'Siang (13:00-17:00)' },
+  { value: 'EVENING', label: 'Sore (17:00-20:00)' },
+];
+
+function buildWhatsAppUrl(phone: string, fullName: string, bookingCode: string): string {
+  const digits = phone.replace(/\D/g, '');
+  const intl = digits.startsWith('0') ? `62${digits.slice(1)}` : digits;
+  const text = encodeURIComponent(
+    `Halo Kak ${fullName}, saya kurir EcoDrop Bandung untuk penjemputan pesanan ${bookingCode}. Apakah lokasi sudah siap dijemput?`
+  );
+  return `https://wa.me/${intl}?text=${text}`;
+}
+
+const routePinIcon = L.divIcon({
+  className: 'custom-dp-marker',
+  html: `<div style="width:28px;height:28px;border-radius:9999px;background:#18181B;border:3px solid #FFFFFF;box-shadow:0 4px 12px rgba(24,24,27,0.28);display:flex;align-items:center;justify-content:center;"><div style="width:8px;height:8px;border-radius:9999px;background:#FFFFFF;"></div></div>`,
+  iconSize: [28, 28],
+  iconAnchor: [14, 14],
+});
+
 export function CollectorTasksPage() {
   const [orders, setOrders] = useState<OrderDto[]>([]);
   const [availableOrders, setAvailableOrders] = useState<OrderDto[]>([]);
   const [reputation, setReputation] = useState<CollectorReputationDto | null>(null);
+  const [dropPoints, setDropPoints] = useState<DropPoint[]>([]);
   const [loading, setLoading] = useState(true);
   const [startingId, setStartingId] = useState<string | null>(null);
   const [claimingId, setClaimingId] = useState<string | null>(null);
@@ -57,21 +87,25 @@ export function CollectorTasksPage() {
   const [declining, setDeclining] = useState(false);
   const [repModalOpen, setRepModalOpen] = useState(false);
   const [detailTarget, setDetailTarget] = useState<OrderDto | null>(null);
+  const [showRouteMap, setShowRouteMap] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [slotFilter, setSlotFilter] = useState<'ALL' | TimeSlot>('ALL');
   const lastOrderEventAt = useRealtimeStore((s) => s.lastOrderEventAt);
 
   const loadTasks = useCallback(async () => {
     setLoading(true);
     try {
-      const [manifestRes, availableRes, repRes] = await Promise.all([
+      const [manifestRes, availableRes, repRes, dpRes] = await Promise.all([
         api.get<ApiSuccessResponse<OrderDto[]>>('/collector/orders'),
         api.get<ApiSuccessResponse<OrderDto[]>>('/collector/orders/available'),
         api.get<ApiSuccessResponse<CollectorReputationDto>>('/collector/reputation'),
+        api.get<ApiSuccessResponse<DropPoint[]>>('/drop-points'),
       ]);
       setOrders(manifestRes.data.data);
       setAvailableOrders(availableRes.data.data);
       setReputation(repRes.data.data);
+      setDropPoints(dpRes.data.data);
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Gagal memuat manifest penjemputan'));
     } finally {
@@ -205,6 +239,7 @@ export function CollectorTasksPage() {
     const q = searchQuery.trim().toLowerCase();
     return orders.filter((order) => {
       if (statusFilter !== 'ALL' && order.status !== statusFilter) return false;
+      if (slotFilter !== 'ALL' && order.timeSlot !== slotFilter) return false;
       if (!q) return true;
       return (
         order.bookingCode.toLowerCase().includes(q) ||
@@ -212,23 +247,35 @@ export function CollectorTasksPage() {
         (order.pickupAddress ?? '').toLowerCase().includes(q)
       );
     });
-  }, [orders, searchQuery, statusFilter]);
+  }, [orders, searchQuery, statusFilter, slotFilter]);
 
   const filteredAvailable = useMemo(() => {
     if (statusFilter !== 'ALL') return [];
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return availableOrders;
-    return availableOrders.filter(
-      (order) =>
+    return availableOrders.filter((order) => {
+      if (slotFilter !== 'ALL' && order.timeSlot !== slotFilter) return false;
+      if (!q) return true;
+      return (
         order.bookingCode.toLowerCase().includes(q) ||
         order.user.fullName.toLowerCase().includes(q) ||
         (order.pickupAddress ?? '').toLowerCase().includes(q)
-    );
-  }, [availableOrders, searchQuery, statusFilter]);
+      );
+    });
+  }, [availableOrders, searchQuery, statusFilter, slotFilter]);
 
   const activeOrders = useMemo(
     () => filteredOrders.filter((o) => o.status === 'ASSIGNED' || o.status === 'ON_THE_WAY'),
     [filteredOrders]
+  );
+
+  const activePins = useMemo(
+    () => activeOrders.filter((o) => o.pickupLat !== null && o.pickupLng !== null),
+    [activeOrders]
+  );
+
+  const crowdedDropPoints = useMemo(
+    () => dropPoints.filter((dp) => dp.capacityStatus === 'FULL' || dp.capacityStatus === 'NEAR_FULL'),
+    [dropPoints]
   );
 
   const completedOrders = useMemo(
@@ -236,11 +283,12 @@ export function CollectorTasksPage() {
     [filteredOrders]
   );
 
-  const hasActiveFilter = searchQuery.trim().length > 0 || statusFilter !== 'ALL';
+  const hasActiveFilter = searchQuery.trim().length > 0 || statusFilter !== 'ALL' || slotFilter !== 'ALL';
 
   function resetFilters() {
     setSearchQuery('');
     setStatusFilter('ALL');
+    setSlotFilter('ALL');
   }
 
   return (
@@ -352,6 +400,28 @@ export function CollectorTasksPage() {
         </div>
       )}
 
+      {/* Drop-Point Capacity Alert (warns courier when Bandung hubs are near full or full) */}
+      {!loading && crowdedDropPoints.length > 0 && (
+        <div className="ios-subcard flex flex-col gap-2 border border-[#8A5A12]/25 bg-[#FBF3E4] px-4 py-3 text-xs text-[#8A5A12] sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2.5 sm:items-center">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 sm:mt-0" aria-hidden="true" />
+            <span>
+              <strong>Perhatian kapasitas hub:</strong>{' '}
+              {crowdedDropPoints
+                .map((dp) => `${dp.name} (${Math.round(dp.occupancyPercent)}%)`)
+                .join(', ')}{' '}
+              sedang padat.
+            </span>
+          </div>
+          <Link
+            to="/collector/drop-points"
+            className="shrink-0 font-semibold underline underline-offset-2 hover:text-[#18181B]"
+          >
+            Cek Peta Hub
+          </Link>
+        </div>
+      )}
+
       {/* Concentric Pill Filter Toolbar (matches Pesanan & Peta 100%) */}
       <div className="relative z-20 rounded-[26px] border border-border bg-card p-2.5 lg:rounded-full">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
@@ -380,13 +450,23 @@ export function CollectorTasksPage() {
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:items-center">
             <SelectDropdown
               value={statusFilter}
               onChange={setStatusFilter}
               options={STATUS_FILTER_OPTIONS}
               ariaLabel="Filter status tugas"
               placeholder="Semua Status"
+              shape="pill"
+              className="w-full lg:w-44"
+            />
+
+            <SelectDropdown
+              value={slotFilter}
+              onChange={(v) => setSlotFilter(v as 'ALL' | TimeSlot)}
+              options={SLOT_FILTER_OPTIONS}
+              ariaLabel="Filter slot waktu"
+              placeholder="Semua Slot"
               shape="pill"
               className="w-full lg:w-48"
             />
@@ -395,7 +475,7 @@ export function CollectorTasksPage() {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-4 text-xs font-semibold text-muted-foreground transition-colors hover:border-destructive/35 hover:bg-destructive-soft hover:text-destructive-ink active:scale-[0.97]"
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-4 text-xs font-semibold text-muted-foreground transition-colors hover:border-destructive/35 hover:bg-destructive-soft hover:text-destructive-ink active:scale-[0.97] sm:col-span-2 lg:col-span-1"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Reset</span>
@@ -455,19 +535,76 @@ export function CollectorTasksPage() {
           {/* Active Pickup Queue */}
           {(activeOrders.length > 0 || (statusFilter === 'ALL' && !searchQuery.trim())) && (
             <section className="space-y-3.5">
-              <div className="flex flex-col gap-0.5 px-1 sm:flex-row sm:items-center sm:justify-between">
-                <h2 className="font-display text-base font-bold text-foreground">
-                  Tugas Jemput Aktif{' '}
-                  <span className="tabular-data ml-1 text-sm font-medium text-muted-foreground">
-                    ({activeOrders.length})
-                  </span>
-                </h2>
+              <div className="flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h2 className="font-display text-base font-bold text-foreground">
+                    Tugas Jemput Aktif{' '}
+                    <span className="tabular-data ml-1 text-sm font-medium text-muted-foreground">
+                      ({activeOrders.length})
+                    </span>
+                  </h2>
+                  {activePins.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowRouteMap((prev) => !prev)}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+                        showRouteMap
+                          ? 'border-[#18181B] bg-[#18181B] text-white'
+                          : 'border-border bg-card text-foreground hover:border-primary'
+                      )}
+                    >
+                      <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{showRouteMap ? 'Sembunyikan Peta Rute' : `Lihat Peta Rute (${activePins.length})`}</span>
+                    </button>
+                  )}
+                </div>
                 <span className="text-xs text-muted-foreground">
                   {activeOrders.length > 0
                     ? 'Prioritaskan order berstatus Menuju Lokasi'
                     : 'Ambil tugas dari antrean tersedia di bawah atau tunggu penugasan Admin'}
                 </span>
               </div>
+
+              {showRouteMap && activePins.length > 0 && (
+                <div className="ios-card overflow-hidden border border-border bg-card p-2">
+                  <div className="h-72 w-full overflow-hidden rounded-[22px]">
+                    <MapContainer
+                      center={[activePins[0].pickupLat!, activePins[0].pickupLng!]}
+                      zoom={13}
+                      className="h-full w-full"
+                    >
+                      <TileLayer
+                        attribution="&copy; OpenStreetMap contributors"
+                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                      />
+                      {activePins.map((ord) => (
+                        <Marker
+                          key={ord.id}
+                          position={[ord.pickupLat!, ord.pickupLng!]}
+                          icon={routePinIcon}
+                        >
+                          <Popup>
+                            <div className="space-y-1 text-xs">
+                              <p className="code-mono font-bold text-foreground">{ord.bookingCode}</p>
+                              <p className="font-semibold text-foreground">{ord.user.fullName}</p>
+                              <p className="text-muted-foreground">{ord.pickupAddress}</p>
+                              <a
+                                href={`https://www.google.com/maps/search/?api=1&query=${ord.pickupLat},${ord.pickupLng}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-block pt-1 font-semibold text-[#155E63] underline"
+                              >
+                                Buka Google Maps
+                              </a>
+                            </div>
+                          </Popup>
+                        </Marker>
+                      ))}
+                    </MapContainer>
+                  </div>
+                </div>
+              )}
 
               {activeOrders.length === 0 ? (
                 <div className="ios-card flex flex-col items-start justify-between gap-4 border border-border bg-card p-5 sm:flex-row sm:items-center sm:p-6">
@@ -531,13 +668,24 @@ export function CollectorTasksPage() {
                               <h3 className="font-display text-base font-bold text-foreground">
                                 {order.user.fullName}
                               </h3>
-                              <a
-                                href={`tel:${order.user.phone}`}
-                                className="mt-0.5 inline-flex items-center gap-1.5 text-xs font-medium tabular-nums text-muted-foreground transition-colors hover:text-foreground"
-                              >
-                                <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>{order.user.phone}</span>
-                              </a>
+                              <div className="mt-1 flex flex-wrap items-center gap-3">
+                                <a
+                                  href={`tel:${order.user.phone}`}
+                                  className="inline-flex items-center gap-1.5 text-xs font-medium tabular-nums text-muted-foreground transition-colors hover:text-foreground"
+                                >
+                                  <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>{order.user.phone}</span>
+                                </a>
+                                <a
+                                  href={buildWhatsAppUrl(order.user.phone, order.user.fullName, order.bookingCode)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#155E63] hover:underline"
+                                >
+                                  <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>WhatsApp</span>
+                                </a>
+                              </div>
                             </div>
                             <div className="text-right">
                               <p className="text-[11px] text-muted-foreground">Estimasi</p>
@@ -1103,13 +1251,28 @@ export function CollectorTasksPage() {
                   <h2 className="font-display text-lg font-bold text-foreground">
                     {detailTarget.user.fullName}
                   </h2>
-                  <a
-                    href={`tel:${detailTarget.user.phone}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium tabular-nums text-muted-foreground hover:text-foreground"
-                  >
-                    <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{detailTarget.user.phone}</span>
-                  </a>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <a
+                      href={`tel:${detailTarget.user.phone}`}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium tabular-nums text-muted-foreground hover:text-foreground"
+                    >
+                      <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{detailTarget.user.phone}</span>
+                    </a>
+                    <a
+                      href={buildWhatsAppUrl(
+                        detailTarget.user.phone,
+                        detailTarget.user.fullName,
+                        detailTarget.bookingCode
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#155E63] hover:underline"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Hubungi via WhatsApp</span>
+                    </a>
+                  </div>
                 </div>
                 <button
                   type="button"
