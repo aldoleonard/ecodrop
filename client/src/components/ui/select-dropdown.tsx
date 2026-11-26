@@ -35,11 +35,20 @@ export function SelectDropdown({
   menuAlign = 'left',
 }: SelectDropdownProps) {
   const [open, setOpen] = useState(false);
+  const [openUpward, setOpenUpward] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const rootRef = useRef<HTMLDivElement>(null);
   const listboxId = useId();
 
   const selectedOption = options.find((opt) => opt.value === value);
+
+  function computeDirection() {
+    const rect = rootRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    setOpenUpward(spaceBelow < 270 && spaceAbove > spaceBelow);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -61,6 +70,7 @@ export function SelectDropdown({
     setOpen((prev) => {
       const next = !prev;
       if (next) {
+        computeDirection();
         const idx = options.findIndex((o) => o.value === value);
         setActiveIndex(idx >= 0 ? idx : 0);
       }
@@ -77,6 +87,7 @@ export function SelectDropdown({
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       if (!open) {
+        computeDirection();
         setOpen(true);
         setActiveIndex(Math.max(0, options.findIndex((o) => o.value === value)));
       } else {
@@ -87,6 +98,7 @@ export function SelectDropdown({
     if (e.key === 'ArrowUp') {
       e.preventDefault();
       if (!open) {
+        computeDirection();
         setOpen(true);
         setActiveIndex(Math.max(0, options.findIndex((o) => o.value === value)));
       } else {
@@ -139,7 +151,8 @@ export function SelectDropdown({
           id={listboxId}
           role="listbox"
           className={cn(
-            'animate-popover-in absolute z-[700] mt-2 max-h-64 min-w-[200px] w-full overflow-y-auto rounded-[20px] border border-border bg-card p-1.5 shadow-[0_14px_36px_rgba(24,24,27,0.12)]',
+            'animate-popover-in absolute z-[700] max-h-64 min-w-[200px] w-full overflow-y-auto rounded-[20px] border border-border bg-card p-1.5 shadow-[0_14px_36px_rgba(24,24,27,0.12)]',
+            openUpward ? 'bottom-full mb-2' : 'top-full mt-2',
             menuAlign === 'right' ? 'right-0' : 'left-0'
           )}
         >

@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { KeyRound, Loader2, Mail, MapPin, Phone, Save, ShieldCheck, Wallet } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Loader2, Mail, MapPin, Phone, Save, ShieldCheck, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { CoordinatePickerMap } from '@/components/shared/CoordinatePickerMap';
@@ -27,12 +27,12 @@ const profileSchema = z
 
 const passwordSchema = z
   .object({
-    currentPassword: z.string().min(1, 'Password saat ini wajib diisi'),
-    newPassword: z.string().min(8, 'Password baru minimal 8 karakter'),
-    confirmPassword: z.string().min(1, 'Konfirmasi password baru wajib diisi'),
+    currentPassword: z.string().min(1, 'Kata sandi saat ini wajib diisi'),
+    newPassword: z.string().min(8, 'Kata sandi baru minimal 8 karakter'),
+    confirmPassword: z.string().min(1, 'Konfirmasi kata sandi baru wajib diisi'),
   })
   .refine((v) => v.newPassword === v.confirmPassword, {
-    message: 'Konfirmasi password baru tidak cocok',
+    message: 'Konfirmasi kata sandi baru tidak cocok',
     path: ['confirmPassword'],
   });
 
@@ -56,6 +56,9 @@ export function ProfilePage() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrentPw, setShowCurrentPw] = useState(false);
+  const [showNewPw, setShowNewPw] = useState(false);
+  const [showConfirmPw, setShowConfirmPw] = useState(false);
   const [passwordErrors, setPasswordErrors] = useState<Record<string, string>>({});
   const [savingPassword, setSavingPassword] = useState(false);
 
@@ -130,13 +133,13 @@ export function ProfilePage() {
         currentPassword: parsed.data.currentPassword,
         newPassword: parsed.data.newPassword,
       });
-      toast.success('Password berhasil diperbarui. Silakan masuk kembali dengan password baru.');
+      toast.success('Kata sandi berhasil diperbarui. Silakan masuk kembali dengan kata sandi baru.');
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       await logout();
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Gagal memperbarui password'));
+      toast.error(getApiErrorMessage(err, 'Gagal memperbarui kata sandi'));
     } finally {
       setSavingPassword(false);
     }
@@ -152,8 +155,8 @@ export function ProfilePage() {
         </h1>
       </div>
 
-      {/* Asymmetric Bento Layout (7 + 5 cols) */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      {/* Asymmetric Bento Layout (7 + 5 cols, items-start avoids forced bottom empty space) */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         {/* Left (7 cols): Personal Info & Default Pickup Location */}
         <Card className="lg:col-span-7">
           <CardHeader>
@@ -338,60 +341,93 @@ export function ProfilePage() {
             </div>
           )}
 
-          {/* Security: Change Password */}
-          <Card className="flex-1">
+          {/* Security: Change Kata Sandi (natural height, zero forced bottom void) */}
+          <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
                 <KeyRound className="h-4 w-4 shrink-0 text-[#67676F]" aria-hidden="true" />
-                <CardTitle>Keamanan Password</CardTitle>
+                <CardTitle>Keamanan Kata Sandi</CardTitle>
               </div>
               <CardDescription>
-                Seluruh sesi aktif akan otomatis keluar setelah password diperbarui.
+                Seluruh sesi aktif akan otomatis keluar setelah kata sandi diperbarui.
               </CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handlePasswordSubmit} className="space-y-3.5" noValidate>
                 <div className="space-y-1.5">
-                  <Label htmlFor="pw-current">Password Saat Ini</Label>
-                  <Input
-                    id="pw-current"
-                    type="password"
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                    aria-invalid={Boolean(passwordErrors.currentPassword)}
-                    disabled={savingPassword}
-                  />
+                  <Label htmlFor="pw-current">Kata Sandi Saat Ini</Label>
+                  <div className="relative">
+                    <Input
+                      id="pw-current"
+                      type={showCurrentPw ? 'text' : 'password'}
+                      className="pr-11"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      aria-invalid={Boolean(passwordErrors.currentPassword)}
+                      disabled={savingPassword}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowCurrentPw((v) => !v)}
+                      aria-label={showCurrentPw ? 'Sembunyikan kata sandi saat ini' : 'Tampilkan kata sandi saat ini'}
+                      className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#67676F] transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      {showCurrentPw ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                    </button>
+                  </div>
                   {passwordErrors.currentPassword && (
                     <p className="text-xs text-destructive-ink">{passwordErrors.currentPassword}</p>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="pw-new">Password Baru</Label>
-                  <Input
-                    id="pw-new"
-                    type="password"
-                    placeholder="Minimal 8 karakter"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    aria-invalid={Boolean(passwordErrors.newPassword)}
-                    disabled={savingPassword}
-                  />
+                  <Label htmlFor="pw-new">Kata Sandi Baru</Label>
+                  <div className="relative">
+                    <Input
+                      id="pw-new"
+                      type={showNewPw ? 'text' : 'password'}
+                      placeholder="Minimal 8 karakter"
+                      className="pr-11"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      aria-invalid={Boolean(passwordErrors.newPassword)}
+                      disabled={savingPassword}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPw((v) => !v)}
+                      aria-label={showNewPw ? 'Sembunyikan kata sandi baru' : 'Tampilkan kata sandi baru'}
+                      className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#67676F] transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      {showNewPw ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                    </button>
+                  </div>
                   {passwordErrors.newPassword && (
                     <p className="text-xs text-destructive-ink">{passwordErrors.newPassword}</p>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="pw-confirm">Konfirmasi Password Baru</Label>
-                  <Input
-                    id="pw-confirm"
-                    type="password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    aria-invalid={Boolean(passwordErrors.confirmPassword)}
-                    disabled={savingPassword}
-                  />
+                  <Label htmlFor="pw-confirm">Konfirmasi Kata Sandi Baru</Label>
+                  <div className="relative">
+                    <Input
+                      id="pw-confirm"
+                      type={showConfirmPw ? 'text' : 'password'}
+                      className="pr-11"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      aria-invalid={Boolean(passwordErrors.confirmPassword)}
+                      disabled={savingPassword}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPw((v) => !v)}
+                      aria-label={showConfirmPw ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'}
+                      className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#67676F] transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      {showConfirmPw ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                    </button>
+                  </div>
                   {passwordErrors.confirmPassword && (
                     <p className="text-xs text-destructive-ink">{passwordErrors.confirmPassword}</p>
                   )}
@@ -404,7 +440,7 @@ export function ProfilePage() {
                       <span>Memperbarui...</span>
                     </>
                   ) : (
-                    <span>Perbarui Password</span>
+                    <span>Perbarui Kata Sandi</span>
                   )}
                 </Button>
               </form>

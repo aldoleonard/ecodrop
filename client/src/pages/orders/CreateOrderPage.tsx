@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   Calculator,
   CheckCircle2,
@@ -14,7 +15,6 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CoordinatePickerMap } from '@/components/shared/CoordinatePickerMap';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -200,37 +200,37 @@ export function CreateOrderPage() {
 
   if (createdOrder) {
     return (
-      <div className="mx-auto max-w-lg space-y-5">
+      <div className="mx-auto max-w-lg py-4">
         <Card>
           <CardHeader className="text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-50 text-[#0E7490]">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
               <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
             </div>
-            <CardTitle className="mt-2 text-xl">Booking Setor Mandiri Siap</CardTitle>
+            <CardTitle className="mt-3 text-xl">Booking Setor Mandiri Siap</CardTitle>
             <CardDescription>
               Tunjukkan kode booking atau QR Code ini kepada petugas di{' '}
-              <strong>{createdOrder.dropPoint?.name}</strong>.
+              <strong className="text-foreground">{createdOrder.dropPoint?.name}</strong>.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col items-center space-y-4">
-            <div className="rounded-2xl border border-border bg-white p-4">
-              <QRCodeSVG value={createdOrder.bookingCode} size={184} fgColor="#0F172A" />
+            <div className="ios-subcard border border-border bg-white p-4">
+              <QRCodeSVG value={createdOrder.bookingCode} size={184} fgColor="#18181B" />
             </div>
 
-            <div className="rounded-xl border border-border bg-muted px-5 py-2.5 text-center">
-              <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Kode Booking</p>
-              <p className="tabular-data text-2xl font-bold tracking-wider text-primary">
+            <div className="flex items-center gap-2.5 rounded-full border border-border bg-muted/70 px-5 py-2">
+              <span className="text-xs text-muted-foreground">Kode booking</span>
+              <span className="code-mono text-lg font-bold tracking-wider text-foreground">
                 {createdOrder.bookingCode}
-              </p>
+              </span>
             </div>
 
-            <div className="flex w-full gap-2 pt-2">
-              <Button asChild variant="outline" className="flex-1">
+            <div className="grid w-full grid-cols-2 gap-2.5 pt-2">
+              <Button asChild variant="outline" className="w-full">
                 <Link to="/orders">Daftar Pesanan</Link>
               </Button>
-              <Button asChild className="flex-1">
+              <Button asChild className="w-full">
                 <Link to={`/orders/${createdOrder.id}`}>
-                  <span>Lihat Detail Order</span>
+                  <span>Lihat Detail</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </Button>
@@ -242,34 +242,47 @@ export function CreateOrderPage() {
   }
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
-          Buat Pesanan Setor Limbah
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Pilih penjemputan kurir ke rumah atau antar langsung ke drop-point pilihan Anda.
-        </p>
+    <div className="space-y-6">
+      {/* Editorial Header with Back Button */}
+      <div className="flex items-start gap-3.5">
+        <Button asChild variant="outline" size="icon" aria-label="Kembali ke Pesanan" className="mt-1 shrink-0">
+          <Link to="/orders">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </Button>
+        <div>
+          <p className="text-sm font-medium text-muted-foreground">Pesanan Baru · Kota Bandung</p>
+          <h1 className="mt-0.5 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[32px]">
+            Buat Pesanan Setor Limbah
+          </h1>
+        </div>
       </div>
 
-      {/* Mode Switch */}
+      {/* Mode Switcher (Smooth iOS cards with crisp solid active border, zero glow) */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <button
           type="button"
           onClick={() => setMode('PICKUP')}
           className={cn(
-            'flex items-center gap-3 rounded-2xl border p-4 text-left transition-colors',
+            'ios-card flex items-center gap-4 bg-card p-5 text-left transition-colors duration-150',
             mode === 'PICKUP'
-              ? 'border-primary bg-primary-soft/60 ring-1 ring-primary'
-              : 'border-border bg-card hover:bg-muted/40'
+              ? 'border-[1.5px] border-primary'
+              : 'border border-border hover:border-foreground/30'
           )}
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+          <span
+            className={cn(
+              'flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors',
+              mode === 'PICKUP' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'
+            )}
+          >
             <Truck className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
-            <p className="font-display text-sm font-bold text-foreground">Jemput di Rumah (PICKUP)</p>
-            <p className="text-xs text-muted-foreground">Kurir menjemput dan menimbang langsung di alamat Anda</p>
+            <p className="font-display text-sm font-bold text-foreground sm:text-base">Jemput di Rumah</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Kurir menjemput dan menimbang langsung di alamat Anda
+            </p>
           </div>
         </button>
 
@@ -277,23 +290,30 @@ export function CreateOrderPage() {
           type="button"
           onClick={() => setMode('SELF_DROPOFF')}
           className={cn(
-            'flex items-center gap-3 rounded-2xl border p-4 text-left transition-colors',
+            'ios-card flex items-center gap-4 bg-card p-5 text-left transition-colors duration-150',
             mode === 'SELF_DROPOFF'
-              ? 'border-primary bg-primary-soft/60 ring-1 ring-primary'
-              : 'border-border bg-card hover:bg-muted/40'
+              ? 'border-[1.5px] border-primary'
+              : 'border border-border hover:border-foreground/30'
           )}
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
+          <span
+            className={cn(
+              'flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors',
+              mode === 'SELF_DROPOFF' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'
+            )}
+          >
             <QrCode className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
-            <p className="font-display text-sm font-bold text-foreground">Setor Mandiri (SELF_DROPOFF)</p>
-            <p className="text-xs text-muted-foreground">Dapat kode booking &amp; QR untuk diverifikasi di drop-point</p>
+            <p className="font-display text-sm font-bold text-foreground sm:text-base">Setor Mandiri</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Dapat kode booking &amp; QR untuk diverifikasi di drop-point
+            </p>
           </div>
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-8">
           {/* Location / DropPoint */}
           <Card>
@@ -477,48 +497,66 @@ export function CreateOrderPage() {
           </Card>
         </div>
 
-        {/* Sticky Bento Instant Estimator */}
-        <div className="lg:col-span-4">
-          <Card className="lg:sticky lg:top-20">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle>Kalkulator Estimasi Instan</CardTitle>
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                  <Calculator className="h-4 w-4" aria-hidden="true" />
+        {/* Sticky Deep Charcoal Instant Estimator Anchor Card */}
+        <div className="lg:sticky lg:top-20 lg:col-span-4">
+          <div className="ios-card relative overflow-hidden border border-[#27272A] bg-primary p-6 text-white selection:bg-white selection:text-foreground">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 420 300"
+              fill="none"
+              className="pointer-events-none absolute inset-0 h-full w-full"
+              preserveAspectRatio="xMaxYMax slice"
+            >
+              <circle cx="380" cy="280" r="105" stroke="#27272A" strokeWidth="1" />
+              <circle cx="380" cy="280" r="170" stroke="#232327" strokeWidth="1" />
+              <circle cx="380" cy="280" r="240" stroke="#1F1F23" strokeWidth="1" />
+            </svg>
+
+            <div className="relative z-10 space-y-5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-xs font-medium text-[#A1A1AA]">Estimasi Eco-Points</p>
+                  <p className="tabular-data mt-1.5 font-display text-4xl font-bold leading-none tracking-tight text-white">
+                    {formatPoints(estimate.totalPts)}
+                  </p>
+                </div>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#2E2E33] bg-[#222226] text-[#E4E4E7]">
+                  <Calculator className="h-[18px] w-[18px]" aria-hidden="true" />
                 </span>
               </div>
-              <CardDescription>
-                Tarif akan di-snapshot saat pesanan dibuat. Poin final dihitung dari timbangan aktual.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2.5 rounded-xl border border-border bg-muted/50 p-4">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Estimasi Total Berat</span>
-                  <span className="tabular-data font-semibold text-foreground">
-                    {formatKg(estimate.totalKg, 2)}
-                  </span>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="ios-subcard border border-[#27272A] bg-[#202024] px-4 py-3">
+                  <p className="text-[11px] text-[#A1A1AA]">Estimasi berat</p>
+                  <p className="tabular-data mt-1 font-display text-base font-bold text-white">
+                    {formatKg(estimate.totalKg, 1)}
+                  </p>
                 </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Estimasi Eco-Points</span>
-                  <span className="tabular-data text-lg font-bold text-accent-ink">
-                    {formatPoints(estimate.totalPts)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Estimasi Reduksi Emisi</span>
-                  <span className="tabular-data font-semibold text-[#0E7490]">
-                    {estimate.totalCo2.toFixed(2)} kg CO₂e
-                  </span>
+                <div className="ios-subcard border border-[#27272A] bg-[#202024] px-4 py-3">
+                  <p className="text-[11px] text-[#A1A1AA]">Estimasi CO₂e</p>
+                  <p className="tabular-data mt-1 font-display text-base font-bold text-white">
+                    {estimate.totalCo2.toFixed(1)} kg
+                  </p>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>Mode dipilih</span>
-                <Badge variant="primary">{mode === 'PICKUP' ? 'Jemput Rumah' : 'Setor Mandiri'}</Badge>
+              <div className="flex items-center justify-between rounded-full border border-[#27272A] bg-[#202024] px-4 py-2.5 text-xs">
+                <span className="text-[#A1A1AA]">Mode layanan</span>
+                <span className="font-semibold text-white">
+                  {mode === 'PICKUP' ? 'Jemput Rumah' : 'Setor Mandiri'}
+                </span>
               </div>
 
-              <Button type="submit" size="lg" className="w-full" disabled={submitting || loadingMaster}>
+              <p className="text-[11px] leading-relaxed text-[#A1A1AA]">
+                Tarif poin di-snapshot saat pesanan dibuat. Poin final dihitung dari hasil timbangan aktual kurir.
+              </p>
+
+              <Button
+                type="submit"
+                size="lg"
+                className="w-full bg-white text-foreground hover:bg-white/90"
+                disabled={submitting || loadingMaster}
+              >
                 {submitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -528,8 +566,8 @@ export function CreateOrderPage() {
                   <span>{mode === 'PICKUP' ? 'Pesan Penjemputan' : 'Buat Booking & QR Code'}</span>
                 )}
               </Button>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </div>
       </form>
     </div>

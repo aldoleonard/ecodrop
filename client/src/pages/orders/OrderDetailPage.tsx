@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertOctagon,
   ArrowLeft,
   Calendar,
   Camera,
+  Check,
+  Copy,
+  Leaf,
   Loader2,
   MapPin,
   Truck,
+  Wallet,
+  X,
   XCircle,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
@@ -14,7 +20,6 @@ import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
 import { OrderTimelineStepper } from '@/components/shared/OrderTimelineStepper';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -30,7 +35,9 @@ export function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [order, setOrder] = useState<OrderDto | null>(null);
   const [loading, setLoading] = useState(true);
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
   const lastOrderEventAt = useRealtimeStore((s) => s.lastOrderEventAt);
 
   const loadOrder = useCallback(async () => {
@@ -50,13 +57,27 @@ export function OrderDetailPage() {
     void loadOrder();
   }, [loadOrder, lastOrderEventAt]);
 
-  async function handleCancel() {
-    if (!order) return;
-    if (!window.confirm(`Batalkan pesanan ${order.bookingCode}?`)) return;
+  useEffect(() => {
+    if (!confirmCancel) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !cancelling) setConfirmCancel(false);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [confirmCancel, cancelling]);
+
+  async function handleConfirmCancel() {
+    if (!order || cancelling) return;
     setCancelling(true);
     try {
       const res = await api.patch<ApiSuccessResponse<OrderDto>>(`/orders/${order.id}/cancel`);
       setOrder(res.data.data);
+      setConfirmCancel(false);
       toast.success('Pesanan berhasil dibatalkan');
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Gagal membatalkan pesanan'));
@@ -65,12 +86,22 @@ export function OrderDetailPage() {
     }
   }
 
+  function handleCopyCode(code: string) {
+    void navigator.clipboard?.writeText(code);
+    setCopiedCode(true);
+    toast.success(`Kode ${code} disalin`);
+    window.setTimeout(() => setCopiedCode(false), 2000);
+  }
+
   if (loading) {
     return (
       <div className="space-y-4" aria-busy="true">
-        <Skeleton className="h-12 w-64 rounded-xl" />
-        <Skeleton className="h-44 rounded-2xl" />
-        <Skeleton className="h-64 rounded-2xl" />
+        <Skeleton className="h-14 w-72 rounded-full" />
+        <Skeleton className="ios-card h-40" />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <Skeleton className="ios-card h-72 lg:col-span-8" />
+          <Skeleton className="ios-card h-72 lg:col-span-4" />
+        </div>
       </div>
     );
   }
@@ -78,49 +109,63 @@ export function OrderDetailPage() {
   if (!order) {
     return (
       <Card>
-        <CardContent className="p-8 text-center">
+        <CardContent className="flex flex-col items-center p-10 text-center">
           <p className="text-sm text-muted-foreground">Pesanan tidak ditemukan.</p>
           <Button asChild variant="outline" size="sm" className="mt-4">
-            <Link to="/orders">Kembali ke Riwayat</Link>
+            <Link to="/orders">Kembali ke Pesanan</Link>
           </Button>
         </CardContent>
       </Card>
     );
   }
 
+  const isPickup = order.mode === 'PICKUP';
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Button asChild variant="outline" size="icon" aria-label="Kembali">
+    <div className="space-y-6">
+      {/* Editorial Header */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="flex items-start gap-3.5">
+          <Button asChild variant="outline" size="icon" aria-label="Kembali ke Pesanan" className="mt-0.5 shrink-0">
             <Link to="/orders">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Link>
           </Button>
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="tabular-data font-display text-2xl font-bold text-foreground">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="code-mono font-display text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
                 {order.bookingCode}
               </h1>
               <OrderStatusBadge status={order.status} />
-              <Badge variant="neutral">{order.mode === 'PICKUP' ? 'Jemput Rumah' : 'Setor Mandiri'}</Badge>
             </div>
-            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="tabular-data">
-                {new Date(order.scheduledDate).toLocaleDateString('id-ID')} • {TIME_SLOT_LABELS[order.timeSlot]}
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">
+                {isPickup ? 'Jemput Rumah' : 'Setor Mandiri'}
+              </span>
+              <span>·</span>
+              <span className="inline-flex items-center gap-1">
+                <Calendar className="h-3.5 w-3.5 shrink-0 text-[#67676F]" aria-hidden="true" />
+                <span className="tabular-data">
+                  {new Date(order.scheduledDate).toLocaleDateString('id-ID', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}{' '}
+                  · {TIME_SLOT_LABELS[order.timeSlot]}
+                </span>
               </span>
             </p>
           </div>
         </div>
 
         {order.status === 'PENDING' && (
-          <Button variant="destructive" size="sm" onClick={handleCancel} disabled={cancelling}>
-            {cancelling ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <XCircle className="h-4 w-4" aria-hidden="true" />
-            )}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setConfirmCancel(true)}
+            className="w-full border-destructive/30 text-destructive-ink hover:bg-destructive-soft hover:text-destructive-ink sm:w-auto"
+          >
+            <XCircle className="h-4 w-4" aria-hidden="true" />
             <span>Batalkan Pesanan</span>
           </Button>
         )}
@@ -128,12 +173,12 @@ export function OrderDetailPage() {
 
       {/* Discrepancy / Collector Notes Banner */}
       {order.collectorNotes && (
-        <div className="rounded-2xl border border-rose-300 border-l-4 border-l-destructive bg-[#FFF1F2] p-4 text-sm text-destructive-ink">
-          <div className="flex items-start gap-2.5">
-            <AlertOctagon className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
+        <div className="ios-card border border-destructive/25 bg-destructive-soft p-5 text-sm text-destructive-ink">
+          <div className="flex items-start gap-3">
+            <AlertOctagon className="mt-0.5 h-4 w-4 shrink-0 text-[#9B2242]" aria-hidden="true" />
             <div>
               <p className="font-semibold">Catatan Verifikasi Timbangan Kurir</p>
-              <p className="mt-0.5">{order.collectorNotes}</p>
+              <p className="mt-0.5 text-xs leading-relaxed sm:text-sm">{order.collectorNotes}</p>
             </div>
           </div>
         </div>
@@ -143,7 +188,7 @@ export function OrderDetailPage() {
       <Card>
         <CardHeader>
           <CardTitle>Timeline Progres Pesanan</CardTitle>
-          <CardDescription>Setiap perubahan status tercatat permanen pada OrderStatusHistory.</CardDescription>
+          <CardDescription>Setiap perpindahan status tercatat otomatis secara real-time.</CardDescription>
         </CardHeader>
         <CardContent>
           <OrderTimelineStepper
@@ -154,44 +199,43 @@ export function OrderDetailPage() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Items comparison */}
-        <Card className={order.mode === 'SELF_DROPOFF' ? 'lg:col-span-8' : 'lg:col-span-12'}>
+      {/* Asymmetric Bento (8 + 4 cols, items-start so no forced height stretching) */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+        {/* Left (8 cols): Items & Verification Details */}
+        <Card className="lg:col-span-8">
           <CardHeader>
-            <CardTitle>Rincian Limbah: Estimasi vs Berat Aktual</CardTitle>
+            <CardTitle>Rincian Limbah &amp; Timbangan</CardTitle>
             <CardDescription>
-              Perhitungan poin menggunakan tarif snapshot saat pesanan dibuat.
+              Perbandingan berat estimasi terhadap hasil timbangan aktual dengan tarif snapshot.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="overflow-x-auto rounded-xl border border-border">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-muted text-xs uppercase text-muted-foreground">
+            <div className="ios-subcard overflow-x-auto border border-border">
+              <table className="w-full min-w-[500px] text-left text-sm">
+                <thead className="border-b border-border bg-muted/60 text-xs font-medium text-muted-foreground">
                   <tr>
-                    <th className="px-3.5 py-2.5">Kategori</th>
-                    <th className="px-3.5 py-2.5 text-right">Estimasi</th>
-                    <th className="px-3.5 py-2.5 text-right">Aktual</th>
-                    <th className="px-3.5 py-2.5 text-right">Tarif Snapshot</th>
-                    <th className="px-3.5 py-2.5 text-right">Poin Final</th>
+                    <th className="px-4 py-3">Kategori</th>
+                    <th className="px-4 py-3 text-right">Estimasi</th>
+                    <th className="px-4 py-3 text-right">Aktual</th>
+                    <th className="px-4 py-3 text-right">Tarif</th>
+                    <th className="px-4 py-3 text-right">Poin Final</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody className="divide-y divide-border/70">
                   {order.items.map((item) => (
-                    <tr key={item.id}>
-                      <td className="px-3.5 py-2.5 font-medium text-foreground">
-                        {item.wasteCategory.name}
+                    <tr key={item.id} className="transition-colors hover:bg-muted/35">
+                      <td className="px-4 py-3 font-semibold text-foreground">{item.wasteCategory.name}</td>
+                      <td className="tabular-data px-4 py-3 text-right text-muted-foreground">
+                        {formatKg(item.estimatedWeightKg, 1)}
                       </td>
-                      <td className="tabular-data px-3.5 py-2.5 text-right text-muted-foreground">
-                        {formatKg(item.estimatedWeightKg, 2)}
+                      <td className="tabular-data px-4 py-3 text-right font-semibold text-foreground">
+                        {item.actualWeightKg !== null ? formatKg(item.actualWeightKg, 1) : '—'}
                       </td>
-                      <td className="tabular-data px-3.5 py-2.5 text-right font-semibold text-foreground">
-                        {item.actualWeightKg !== null ? formatKg(item.actualWeightKg, 2) : '—'}
-                      </td>
-                      <td className="tabular-data px-3.5 py-2.5 text-right text-muted-foreground">
+                      <td className="tabular-data px-4 py-3 text-right text-xs text-muted-foreground">
                         {item.pointsPerKgSnapshot} PTS/kg
                       </td>
-                      <td className="tabular-data px-3.5 py-2.5 text-right font-semibold text-accent-ink">
-                        {item.pointsAwarded !== null ? formatPoints(item.pointsAwarded) : '—'}
+                      <td className="tabular-data px-4 py-3 text-right font-bold text-[#155E63]">
+                        {item.pointsAwarded !== null ? `+${formatPoints(item.pointsAwarded)}` : '—'}
                       </td>
                     </tr>
                   ))}
@@ -199,68 +243,188 @@ export function OrderDetailPage() {
               </table>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-muted/50 p-4 sm:grid-cols-3">
-              <div>
-                <p className="text-xs text-muted-foreground">Lokasi / Drop-Point</p>
-                <p className="mt-0.5 flex items-start gap-1.5 text-sm font-medium text-foreground">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                  <span>{order.mode === 'PICKUP' ? order.pickupAddress : order.dropPoint?.name}</span>
+            {/* Location & Collector Info */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="ios-subcard bg-muted/55 p-4">
+                <p className="text-xs text-muted-foreground">
+                  {isPickup ? 'Alamat penjemputan' : 'Drop-point tujuan'}
+                </p>
+                <p className="mt-1 flex items-start gap-2 text-sm font-semibold text-foreground">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#67676F]" aria-hidden="true" />
+                  <span>{isPickup ? order.pickupAddress : order.dropPoint?.name}</span>
                 </p>
               </div>
-              <div>
+              <div className="ios-subcard bg-muted/55 p-4">
                 <p className="text-xs text-muted-foreground">Kurir / Petugas</p>
-                <p className="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-foreground">
-                  <Truck className="h-4 w-4 text-primary" aria-hidden="true" />
-                  <span>{order.collector ? order.collector.fullName : 'Belum ditugaskan'}</span>
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Total Insentif &amp; Dampak</p>
-                <p className="tabular-data mt-0.5 text-sm font-bold text-accent-ink">
-                  {order.totalPointsEarned !== null ? formatPoints(order.totalPointsEarned) : 'Menunggu timbang'}
-                  {order.totalCo2SavedKg !== null && (
-                    <span className="ml-2 font-medium text-[#0E7490]">
-                      ({order.totalCo2SavedKg.toFixed(2)} kg CO₂e)
-                    </span>
-                  )}
+                <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <Truck className="h-4 w-4 shrink-0 text-[#67676F]" aria-hidden="true" />
+                  <span>{order.collector ? order.collector.fullName : 'Menunggu penugasan'}</span>
                 </p>
               </div>
             </div>
 
             {order.proofImageUrl && (
-              <div className="space-y-2">
-                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  <Camera className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Foto Bukti Timbangan</span>
+              <div className="space-y-2 pt-1">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                  <Camera className="h-3.5 w-3.5 shrink-0 text-[#67676F]" aria-hidden="true" />
+                  <span>Foto bukti timbangan</span>
                 </p>
                 <img
                   src={`${API_ORIGIN}${order.proofImageUrl}`}
                   alt={`Bukti timbangan ${order.bookingCode}`}
-                  className="max-h-72 rounded-xl border border-border object-cover"
+                  className="ios-subcard max-h-72 border border-border object-cover"
                 />
               </div>
             )}
           </CardContent>
         </Card>
 
-        {/* QR Code Card for SELF_DROPOFF */}
-        {order.mode === 'SELF_DROPOFF' && (
-          <Card className="lg:col-span-4">
-            <CardHeader>
-              <CardTitle>QR Code Setor Mandiri</CardTitle>
-              <CardDescription>Tunjukkan ke petugas di {order.dropPoint?.name}.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col items-center space-y-3">
-              <div className="rounded-2xl border border-border bg-white p-4">
-                <QRCodeSVG value={order.bookingCode} size={172} fgColor="#0F172A" />
-              </div>
-              <p className="tabular-data text-xl font-bold tracking-wider text-primary">
-                {order.bookingCode}
-              </p>
-            </CardContent>
-          </Card>
-        )}
+        {/* Right (4 cols): Deep Charcoal QR Pass (SELF_DROPOFF) OR Incentive Summary Anchor Card */}
+        <div className="lg:col-span-4">
+          <div className="ios-card relative overflow-hidden border border-[#27272A] bg-primary p-6 text-white selection:bg-white selection:text-foreground">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 420 340"
+              fill="none"
+              className="pointer-events-none absolute inset-0 h-full w-full"
+              preserveAspectRatio="xMaxYMax slice"
+            >
+              <circle cx="380" cy="310" r="105" stroke="#27272A" strokeWidth="1" />
+              <circle cx="380" cy="310" r="170" stroke="#232327" strokeWidth="1" />
+              <circle cx="380" cy="310" r="240" stroke="#1F1F23" strokeWidth="1" />
+            </svg>
+
+            <div className="relative z-10 space-y-5">
+              {!isPickup ? (
+                <>
+                  <div>
+                    <p className="text-xs font-medium text-[#A1A1AA]">Tiket Setor Mandiri</p>
+                    <h2 className="mt-1 font-display text-lg font-bold text-white">
+                      QR Code Verifikasi
+                    </h2>
+                    <p className="mt-0.5 text-xs text-[#A1A1AA]">
+                      Tunjukkan ke petugas di {order.dropPoint?.name}.
+                    </p>
+                  </div>
+
+                  <div className="ios-subcard mx-auto w-fit bg-white p-4">
+                    <QRCodeSVG value={order.bookingCode} size={172} fgColor="#18181B" />
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-full border border-[#27272A] bg-[#202024] py-1.5 pl-4 pr-1.5">
+                    <span className="code-mono text-sm font-bold tracking-wider text-white">
+                      {order.bookingCode}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyCode(order.bookingCode)}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-semibold text-foreground transition-colors hover:bg-white/90"
+                    >
+                      {copiedCode ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
+                          <span>Tersalin</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Salin</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-medium text-[#A1A1AA]">Insentif Eco-Points</p>
+                      <p className="tabular-data mt-1.5 font-display text-3xl font-bold text-white">
+                        {order.totalPointsEarned !== null
+                          ? `+${formatPoints(order.totalPointsEarned)}`
+                          : 'Menunggu timbang'}
+                      </p>
+                    </div>
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#2E2E33] bg-[#222226] text-[#E4E4E7]">
+                      <Wallet className="h-[18px] w-[18px]" aria-hidden="true" />
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="ios-subcard border border-[#27272A] bg-[#202024] px-4 py-3">
+                      <p className="text-[11px] text-[#A1A1AA]">Total berat</p>
+                      <p className="tabular-data mt-1 font-display text-base font-bold text-white">
+                        {formatKg(order.totalActualWeightKg ?? order.totalEstimatedWeightKg, 1)}
+                      </p>
+                    </div>
+                    <div className="ios-subcard border border-[#27272A] bg-[#202024] px-4 py-3">
+                      <p className="text-[11px] text-[#A1A1AA]">CO₂e dicegah</p>
+                      <p className="tabular-data mt-1 font-display text-base font-bold text-white">
+                        {order.totalCo2SavedKg !== null ? `${order.totalCo2SavedKg.toFixed(1)} kg` : '—'}
+                      </p>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {!isPickup && order.totalPointsEarned !== null && (
+                <div className="flex items-center justify-between rounded-full border border-[#27272A] bg-[#202024] px-4 py-2.5 text-xs">
+                  <span className="inline-flex items-center gap-1.5 text-[#D4D4D8]">
+                    <Leaf className="h-3.5 w-3.5 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
+                    <span>Insentif selesai</span>
+                  </span>
+                  <span className="tabular-data font-bold text-white">
+                    +{formatPoints(order.totalPointsEarned)}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
+
+      {/* Portaled Scroll-Locked Cancel Confirmation Modal */}
+      {confirmCancel &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi Pembatalan Pesanan"
+            onClick={() => !cancelling && setConfirmCancel(false)}
+          >
+            <div
+              className="ios-card animate-popover-in w-full max-w-md border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-bold text-foreground">Batalkan Pesanan?</h2>
+                <button
+                  type="button"
+                  onClick={() => !cancelling && setConfirmCancel(false)}
+                  aria-label="Tutup"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Pesanan <strong className="code-mono text-foreground">{order.bookingCode}</strong> akan
+                dibatalkan secara permanen dan tidak dapat diaktifkan kembali.
+              </p>
+              <div className="mt-5 grid grid-cols-2 gap-2.5">
+                <Button variant="outline" onClick={() => setConfirmCancel(false)} disabled={cancelling}>
+                  Kembali
+                </Button>
+                <Button variant="destructive" onClick={() => void handleConfirmCancel()} disabled={cancelling}>
+                  {cancelling && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                  <span>Ya, Batalkan</span>
+                </Button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
