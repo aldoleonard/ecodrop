@@ -1,13 +1,18 @@
 import L from 'leaflet';
 import { CapacityStatus } from '@/types/spatial';
 
-export const CARTODB_POSITRON_URL =
-  'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
+export const MAP_TILE_URL =
+  import.meta.env.VITE_MAP_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
-export const CARTODB_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+export const MAP_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-export const DEFAULT_MAP_CENTER: [number, number] = [-6.2428, 106.8132];
+// Backward-compatible aliases used across map components
+export const CARTODB_POSITRON_URL = MAP_TILE_URL;
+export const CARTODB_ATTRIBUTION = MAP_ATTRIBUTION;
+
+// Pusat Kota Bandung (sekitar Gedung Sate / Alun-Alun Bandung)
+export const DEFAULT_MAP_CENTER: [number, number] = [-6.9125, 107.6155];
 
 const CAPACITY_MARKER_STYLE: Record<CapacityStatus, { fill: string; symbol: string }> = {
   AVAILABLE: {

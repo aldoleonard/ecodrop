@@ -50,8 +50,8 @@ export function AdminDropPointsPage() {
   const [formState, setFormState] = useState({
     name: '',
     address: '',
-    lat: '-6.2428',
-    lng: '106.8132',
+    lat: '-6.9125',
+    lng: '107.6155',
     operatingHours: '08:00 - 17:00',
     maxCapacityKg: '400',
     isActive: true,
@@ -97,8 +97,8 @@ export function AdminDropPointsPage() {
     setFormState({
       name: '',
       address: '',
-      lat: '-6.2428',
-      lng: '106.8132',
+      lat: '-6.9125',
+      lng: '107.6155',
       operatingHours: '08:00 - 17:00',
       maxCapacityKg: '400',
       isActive: true,

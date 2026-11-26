@@ -207,7 +207,7 @@ export function ProfilePage() {
                 <Label htmlFor="prof-address">Alamat Default Rumah</Label>
                 <Input
                   id="prof-address"
-                  placeholder="Contoh: Jl. Bangka Raya No. 18, Jakarta Selatan"
+                  placeholder="Contoh: Jl. Dipatiukur No. 35, Coblong, Bandung"
                   value={defaultAddress}
                   onChange={(e) => setDefaultAddress(e.target.value)}
                   disabled={savingProfile}

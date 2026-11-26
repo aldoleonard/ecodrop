@@ -46,8 +46,8 @@ export function CreateOrderPage() {
   const [scheduledDate, setScheduledDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [timeSlot, setTimeSlot] = useState<TimeSlot>('MORNING');
   const [pickupAddress, setPickupAddress] = useState(user?.defaultAddress ?? '');
-  const [pickupLat, setPickupLat] = useState<number | null>(user?.defaultLat ?? -6.2542);
-  const [pickupLng, setPickupLng] = useState<number | null>(user?.defaultLng ?? 106.8178);
+  const [pickupLat, setPickupLat] = useState<number | null>(user?.defaultLat ?? -6.8932);
+  const [pickupLng, setPickupLng] = useState<number | null>(user?.defaultLng ?? 107.6152);
   const [userNotes, setUserNotes] = useState('');
   const [items, setItems] = useState<DraftItem[]>([{ wasteCategoryId: '', estimatedWeightKg: '2' }]);
 

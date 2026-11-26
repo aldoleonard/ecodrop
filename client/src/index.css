@@ -72,6 +72,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Keep OSM tiles calm and non-green so semantic capacity pins stand out clearly. */
+.leaflet-tile-pane {
+  filter: saturate(0.22) brightness(1.04) contrast(0.95);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
