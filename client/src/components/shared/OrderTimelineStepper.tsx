@@ -72,26 +72,41 @@ export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineS
           </div>
         </div>
       ) : (
-        <ol className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-0">
-          {nodes.map((node, index) => {
-            const isFirst = index === 0;
-            const isLast = index === nodes.length - 1;
-            const reached = node.state !== 'upcoming';
-            const nextReached = !isLast && nodes[index + 1]?.state !== 'upcoming';
+        <div className="relative">
+          {/* Continuous full-width track line behind circles on sm+ (mathematically impossible to gap/break) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-4 right-4 top-4 hidden h-[2px] -translate-y-1/2 bg-border sm:block"
+          >
+            <div
+              className="h-full bg-[#155E63] transition-[width] duration-300"
+              style={{
+                width: `${
+                  nodes.length > 1
+                    ? (Math.max(0, nodes.findIndex((n) => n.state === 'current')) / (nodes.length - 1)) * 100
+                    : 100
+                }%`,
+              }}
+            />
+          </div>
 
-            return (
-              <li
-                key={node.key}
-                className={cn(
-                  'relative flex items-center gap-3 sm:flex-col sm:gap-2.5',
-                  !isLast ? 'sm:flex-1' : 'sm:shrink-0',
-                  isFirst ? 'sm:items-start' : isLast ? 'sm:items-end' : 'sm:items-start'
-                )}
-              >
-                <div className={cn('flex items-center', !isLast ? 'sm:w-full' : '')}>
+          <ol className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-0">
+            {nodes.map((node, index) => {
+              const isFirst = index === 0;
+              const isLast = index === nodes.length - 1;
+              const reached = node.state !== 'upcoming';
+
+              return (
+                <li
+                  key={node.key}
+                  className={cn(
+                    'relative z-10 flex items-center gap-3 sm:flex-col sm:gap-2.5',
+                    isFirst ? 'sm:items-start' : isLast ? 'sm:items-end' : 'sm:items-center'
+                  )}
+                >
                   <span
                     className={cn(
-                      'relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-colors',
+                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ring-4 ring-card transition-colors',
                       node.state === 'current'
                         ? 'bg-primary text-primary-foreground'
                         : node.state === 'completed'
@@ -106,36 +121,26 @@ export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineS
                     )}
                   </span>
 
-                  {!isLast && (
-                    <div
-                      aria-hidden="true"
+                  <div className={cn(isFirst ? 'sm:text-left' : isLast ? 'sm:text-right' : 'sm:text-center')}>
+                    <p
                       className={cn(
-                        'hidden h-[2px] flex-1 sm:block',
-                        nextReached ? 'bg-[#155E63]' : 'bg-border'
+                        'text-xs font-semibold sm:text-sm',
+                        node.state === 'current'
+                          ? 'text-foreground'
+                          : node.state === 'completed'
+                            ? 'text-foreground/85'
+                            : 'text-muted-foreground'
                       )}
-                    />
-                  )}
-                </div>
-
-                <div className={cn(isLast ? 'sm:text-right' : 'sm:pr-4')}>
-                  <p
-                    className={cn(
-                      'text-xs font-semibold sm:text-sm',
-                      node.state === 'current'
-                        ? 'text-foreground'
-                        : node.state === 'completed'
-                          ? 'text-foreground/85'
-                          : 'text-muted-foreground'
-                    )}
-                  >
-                    {node.label}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">{node.subtitle}</p>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+                    >
+                      {node.label}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">{node.subtitle}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       )}
 
       {/* Clean Audit History Feed */}
