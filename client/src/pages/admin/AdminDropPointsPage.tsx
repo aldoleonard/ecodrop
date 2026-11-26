@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   History,
@@ -354,7 +355,7 @@ export function AdminDropPointsPage() {
                     </div>
                     <p className="text-xs text-muted-foreground">{dp.address}</p>
                     <p className="tabular-data text-xs text-muted-foreground">
-                      {dp.operatingHours} • {dp.lat.toFixed(4)}, {dp.lng.toFixed(4)} •{' '}
+                      {dp.operatingHours} · {dp.lat.toFixed(4)}, {dp.lng.toFixed(4)} ·{' '}
                       {dp.categories.length} kategori
                     </p>
                   </div>
@@ -404,14 +405,15 @@ export function AdminDropPointsPage() {
       </Card>
 
       {/* Modal Tambah / Edit Drop-Point */}
-      {formOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label={editing ? 'Edit Drop-Point' : 'Tambah Drop-Point'}
-        >
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-lg">
+      {formOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label={editing ? 'Edit Drop-Point' : 'Tambah Drop-Point'}
+          >
+            <div className="ios-card animate-popover-in max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-lg font-bold text-foreground">
                 {editing ? 'Edit Drop-Point' : 'Tambah Drop-Point Baru'}
@@ -559,115 +561,132 @@ export function AdminDropPointsPage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Modal Catat Pengosongan (Evacuation Log) */}
-      {evacTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Catat Pengosongan Drop-Point"
-        >
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-lg">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-foreground">Catat Pengosongan</h2>
-              <Button variant="ghost" size="icon" onClick={() => setEvacTarget(null)} aria-label="Tutup">
-                <X className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">{evacTarget.name}</p>
-
-            <div className="mt-4 rounded-xl border border-border bg-muted/60 p-3.5">
-              <p className="text-xs text-muted-foreground">Volume yang akan diangkut & direset ke 0 kg:</p>
-              <p className="tabular-data mt-1 text-2xl font-bold text-primary">
-                {formatKg(evacTarget.currentLoadKg, 2)}
-              </p>
-            </div>
-
-            <form onSubmit={handleEvacuateSubmit} className="mt-4 space-y-3.5">
-              <div className="space-y-1.5">
-                <Label htmlFor="evac-partner">Nama Mitra / Armada Truk (Opsional)</Label>
-                <Input
-                  id="evac-partner"
-                  placeholder="Contoh: PT Mitra Daur Ulang Nusantara"
-                  value={partnerName}
-                  onChange={(e) => setPartnerName(e.target.value)}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="evac-notes">Catatan Pengangkutan (Opsional)</Label>
-                <Input
-                  id="evac-notes"
-                  placeholder="Nomor surat jalan atau catatan kondisi"
-                  value={evacNotes}
-                  onChange={(e) => setEvacNotes(e.target.value)}
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" onClick={() => setEvacTarget(null)}>
-                  Batal
-                </Button>
-                <Button type="submit" variant="secondary" disabled={submittingEvac}>
-                  {submittingEvac && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                  <span>Konfirmasi Pengosongan</span>
+      {evacTarget &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Catat Pengosongan Drop-Point"
+          >
+            <div className="ios-card animate-popover-in w-full max-w-md border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-lg font-bold text-foreground">Catat Pengosongan</h2>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 rounded-full"
+                  onClick={() => setEvacTarget(null)}
+                  aria-label="Tutup"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+              <p className="mt-1 text-xs text-muted-foreground">{evacTarget.name}</p>
+
+              <div className="ios-subcard mt-4 border border-border bg-muted/60 p-3.5">
+                <p className="text-xs text-muted-foreground">Volume yang akan diangkut &amp; direset ke 0 kg:</p>
+                <p className="tabular-data mt-1 font-display text-2xl font-bold text-[#155E63]">
+                  {formatKg(evacTarget.currentLoadKg, 2)}
+                </p>
+              </div>
+
+              <form onSubmit={handleEvacuateSubmit} className="mt-4 space-y-3.5">
+                <div className="space-y-1.5">
+                  <Label htmlFor="evac-partner">Nama Mitra / Armada Truk (Opsional)</Label>
+                  <Input
+                    id="evac-partner"
+                    placeholder="Contoh: PT Mitra Daur Ulang Nusantara"
+                    value={partnerName}
+                    onChange={(e) => setPartnerName(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="evac-notes">Catatan Pengangkutan (Opsional)</Label>
+                  <Input
+                    id="evac-notes"
+                    placeholder="Nomor surat jalan atau catatan kondisi"
+                    value={evacNotes}
+                    onChange={(e) => setEvacNotes(e.target.value)}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 pt-2">
+                  <Button type="button" variant="outline" onClick={() => setEvacTarget(null)}>
+                    Batal
+                  </Button>
+                  <Button type="submit" disabled={submittingEvac}>
+                    {submittingEvac && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    <span>Konfirmasi</span>
+                  </Button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {/* Drawer Riwayat Pengosongan */}
-      {historyTarget && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-slate-900/40"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Riwayat Pengosongan"
-        >
-          <div className="flex h-full w-full max-w-md flex-col bg-card p-6 shadow-lg">
-            <div className="flex items-start justify-between border-b border-border pb-4">
-              <div>
-                <h2 className="font-display text-lg font-bold text-foreground">Riwayat Pengosongan</h2>
-                <p className="text-xs text-muted-foreground">{historyTarget.name}</p>
-              </div>
-              <Button variant="ghost" size="icon" onClick={() => setHistoryTarget(null)} aria-label="Tutup">
-                <X className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            </div>
-
-            <div className="mt-4 flex-1 space-y-3 overflow-y-auto">
-              {loadingHistory ? (
-                <div className="space-y-2.5">
-                  <Skeleton className="h-20 rounded-xl" />
-                  <Skeleton className="h-20 rounded-xl" />
+      {historyTarget &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex justify-end bg-black/50 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Riwayat Pengosongan"
+          >
+            <div className="flex h-full w-full max-w-md flex-col rounded-l-[30px] border-l border-border bg-card p-6 shadow-2xl">
+              <div className="flex items-start justify-between border-b border-border pb-4">
+                <div>
+                  <h2 className="font-display text-lg font-bold text-foreground">Riwayat Pengosongan</h2>
+                  <p className="text-xs text-muted-foreground">{historyTarget.name}</p>
                 </div>
-              ) : historyLogs.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-                  Belum ada catatan pengosongan pada drop-point ini.
-                </p>
-              ) : (
-                historyLogs.map((log) => (
-                  <div key={log.id} className="rounded-xl border border-border bg-muted/40 p-3.5 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="tabular-data text-sm font-semibold text-primary">
-                        {formatKg(log.evacuatedWeightKg, 2)}
-                      </span>
-                      <span className="tabular-data text-muted-foreground">
-                        {formatDateTime(log.evacuatedAt)}
-                      </span>
-                    </div>
-                    <p className="mt-1 font-medium text-foreground">Dicatat oleh: {log.performedBy.fullName}</p>
-                    {log.notes && <p className="mt-1 text-muted-foreground">{log.notes}</p>}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 rounded-full"
+                  onClick={() => setHistoryTarget(null)}
+                  aria-label="Tutup"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </div>
+
+              <div className="mt-4 flex-1 space-y-3 overflow-y-auto">
+                {loadingHistory ? (
+                  <div className="space-y-2.5">
+                    <Skeleton className="ios-subcard h-20" />
+                    <Skeleton className="ios-subcard h-20" />
                   </div>
-                ))
-              )}
+                ) : historyLogs.length === 0 ? (
+                  <p className="ios-subcard border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+                    Belum ada catatan pengosongan pada drop-point ini.
+                  </p>
+                ) : (
+                  historyLogs.map((log) => (
+                    <div key={log.id} className="ios-subcard border border-border bg-muted/45 p-3.5 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="tabular-data font-display text-sm font-bold text-[#155E63]">
+                          {formatKg(log.evacuatedWeightKg, 2)}
+                        </span>
+                        <span className="tabular-data text-muted-foreground">
+                          {formatDateTime(log.evacuatedAt)}
+                        </span>
+                      </div>
+                      <p className="mt-1 font-medium text-foreground">Dicatat oleh: {log.performedBy.fullName}</p>
+                      {log.notes && <p className="mt-1 text-muted-foreground">{log.notes}</p>}
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

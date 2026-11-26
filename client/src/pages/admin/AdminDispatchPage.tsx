@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Award,
   Calendar,
@@ -15,7 +16,6 @@ import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SelectDropdown } from '@/components/ui/select-dropdown';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -154,9 +154,10 @@ export function AdminDispatchPage({ defaultStatus = 'PENDING' }: { defaultStatus
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
+        <p className="text-sm font-medium text-muted-foreground">Operasional · Kota Bandung</p>
+        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[32px]">
           Smart Dispatch Board
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -164,8 +165,8 @@ export function AdminDispatchPage({ defaultStatus = 'PENDING' }: { defaultStatus
         </p>
       </div>
 
-      {/* Tabs + Search */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3.5 lg:flex-row lg:items-center lg:justify-between">
+      {/* Concentric Pill Toolbar: Tabs + Search */}
+      <div className="flex flex-col gap-2.5 rounded-[26px] border border-border bg-card p-2.5 lg:flex-row lg:items-center lg:justify-between lg:rounded-full">
         <div className="flex flex-wrap gap-1.5">
           {STATUS_TABS.map((tab) => (
             <button
@@ -173,10 +174,10 @@ export function AdminDispatchPage({ defaultStatus = 'PENDING' }: { defaultStatus
               type="button"
               onClick={() => setStatusTab(tab.key)}
               className={cn(
-                'rounded-lg px-3 py-2 text-xs font-medium transition-colors',
+                'rounded-full px-4 py-2 text-xs font-semibold transition-colors',
                 statusTab === tab.key
                   ? 'bg-primary text-primary-foreground'
-                  : 'bg-muted text-slate-700 hover:bg-slate-200'
+                  : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
               )}
             >
               {tab.label}
@@ -184,17 +185,29 @@ export function AdminDispatchPage({ defaultStatus = 'PENDING' }: { defaultStatus
           ))}
         </div>
 
-        <div className="relative w-full lg:w-64">
+        <div className="relative w-full lg:w-72">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#67676F]"
             aria-hidden="true"
           />
-          <Input
+          <input
+            type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari kode ECO-... / warga..."
-            className="pl-9"
+            placeholder="Cari kode ECO-... atau warga..."
+            aria-label="Cari pesanan dispatch"
+            className="flex h-10 w-full rounded-full border border-border bg-background/70 pl-10 pr-9 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus-visible:border-[1.5px] focus-visible:border-primary focus-visible:bg-card focus-visible:outline-none"
           />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              aria-label="Hapus pencarian"
+              className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -202,7 +215,7 @@ export function AdminDispatchPage({ defaultStatus = 'PENDING' }: { defaultStatus
       {loading ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-busy="true">
           {[1, 2, 3, 4].map((n) => (
-            <Skeleton key={n} className="h-44 rounded-2xl" />
+            <Skeleton key={n} className="h-52 rounded-[30px]" />
           ))}
         </div>
       ) : orders.length === 0 ? (
@@ -214,37 +227,43 @@ export function AdminDispatchPage({ defaultStatus = 'PENDING' }: { defaultStatus
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {orders.map((order) => (
-            <Card key={order.id}>
-              <CardHeader className="pb-2">
+            <Card key={order.id} className="flex flex-col justify-between">
+              <CardHeader className="pb-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="tabular-data rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-bold text-foreground">
+                    <span className="code-mono rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
                       {order.bookingCode}
                     </span>
-                    <Badge variant="neutral">{order.mode === 'PICKUP' ? 'PICKUP' : 'SELF_DROPOFF'}</Badge>
+                    <Badge variant="neutral">
+                      {order.mode === 'PICKUP' ? 'Jemput Rumah' : 'Setor Mandiri'}
+                    </Badge>
                   </div>
                   <OrderStatusBadge status={order.status} />
                 </div>
-                <CardTitle className="mt-1 text-[15px]">{order.user.fullName}</CardTitle>
+                <CardTitle className="mt-2 text-base">{order.user.fullName}</CardTitle>
                 <CardDescription className="tabular-data">{order.user.phone}</CardDescription>
               </CardHeader>
 
-              <CardContent className="space-y-3">
-                <div className="space-y-1 text-xs text-slate-700">
-                  <p className="flex items-center gap-1.5">
-                    <Calendar className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              <CardContent className="space-y-3.5">
+                <div className="space-y-1.5 text-xs text-foreground/85">
+                  <p className="flex items-center gap-2 text-muted-foreground">
+                    <Calendar className="h-3.5 w-3.5 shrink-0 text-[#67676F]" aria-hidden="true" />
                     <span className="tabular-data">
-                      {new Date(order.scheduledDate).toLocaleDateString('id-ID')} •{' '}
-                      {TIME_SLOT_LABELS[order.timeSlot]}
+                      {new Date(order.scheduledDate).toLocaleDateString('id-ID', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}{' '}
+                      · {TIME_SLOT_LABELS[order.timeSlot]}
                     </span>
                   </p>
-                  <p className="flex items-start gap-1.5">
-                    <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                  <p className="flex items-start gap-2">
+                    <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#155E63]" aria-hidden="true" />
                     <span>{order.mode === 'PICKUP' ? order.pickupAddress : order.dropPoint?.name}</span>
                   </p>
                   {order.collector && (
-                    <p className="flex items-center gap-1.5">
-                      <Truck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                    <p className="flex items-center gap-2">
+                      <Truck className="h-3.5 w-3.5 shrink-0 text-[#67676F]" aria-hidden="true" />
                       <span>
                         Kurir: <strong>{order.collector.fullName}</strong>
                       </span>
@@ -256,14 +275,17 @@ export function AdminDispatchPage({ defaultStatus = 'PENDING' }: { defaultStatus
                   {order.items.map((item) => (
                     <span
                       key={item.id}
-                      className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-slate-700"
+                      className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-foreground/85"
                     >
-                      {item.wasteCategory.name} ({formatKg(item.actualWeightKg ?? item.estimatedWeightKg, 1)})
+                      {item.wasteCategory.name}{' '}
+                      <span className="tabular-data text-muted-foreground">
+                        {formatKg(item.actualWeightKg ?? item.estimatedWeightKg, 1)}
+                      </span>
                     </span>
                   ))}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
+                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/80 pt-3.5">
                   {order.mode === 'PICKUP' && order.status === 'PENDING' && (
                     <Button size="sm" onClick={() => void openAssignModal(order)}>
                       <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -290,161 +312,182 @@ export function AdminDispatchPage({ defaultStatus = 'PENDING' }: { defaultStatus
         </div>
       )}
 
-      {/* Smart Dispatch Modal */}
-      {assignTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Smart Collector Dispatch"
-        >
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-lg">
-            <div className="flex items-start justify-between">
-              <div>
-                <h2 className="font-display text-lg font-bold text-foreground">
-                  Tugaskan Kurir - {assignTarget.bookingCode}
-                </h2>
-                <p className="text-xs text-muted-foreground">{assignTarget.pickupAddress}</p>
+      {/* Portaled Smart Dispatch Modal */}
+      {assignTarget &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Smart Collector Dispatch"
+          >
+            <div className="ios-card animate-popover-in max-h-[90vh] w-full max-w-xl overflow-y-auto border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-lg font-bold text-foreground">
+                    Tugaskan Kurir - {assignTarget.bookingCode}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{assignTarget.pickupAddress}</p>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 rounded-full"
+                  onClick={() => setAssignTarget(null)}
+                  aria-label="Tutup"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </Button>
               </div>
-              <Button variant="ghost" size="icon" onClick={() => setAssignTarget(null)} aria-label="Tutup">
-                <X className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            </div>
 
-            <form onSubmit={handleAssignSubmit} className="mt-4 space-y-4">
-              <div className="space-y-2">
-                <Label>Pilih Kurir (Diurutkan Skor Rekomendasi)</Label>
-                {loadingRecs ? (
-                  <div className="space-y-2">
-                    <Skeleton className="h-16 rounded-xl" />
-                    <Skeleton className="h-16 rounded-xl" />
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {recommendations.map((rec) => {
-                      const active = selectedCollectorId === rec.collectorId;
-                      return (
-                        <button
-                          key={rec.collectorId}
-                          type="button"
-                          onClick={() => {
-                            setSelectedCollectorId(rec.collectorId);
-                            if (rec.baseDropPoint) setSelectedDropPointId(rec.baseDropPoint.id);
-                          }}
-                          className={cn(
-                            'flex w-full items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-colors',
-                            active
-                              ? 'border-primary bg-primary-soft/60 ring-1 ring-primary'
-                              : 'border-border bg-card hover:bg-muted/50'
-                          )}
-                        >
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-semibold text-foreground">{rec.fullName}</span>
-                              {rec.isRecommended && (
-                                <Badge variant="available">
-                                  <Award className="h-3 w-3" aria-hidden="true" />
-                                  <span>Rekomendasi Terbaik</span>
-                                </Badge>
-                              )}
+              <form onSubmit={handleAssignSubmit} className="mt-4 space-y-4">
+                <div className="space-y-2">
+                  <Label>Pilih Kurir (Diurutkan Skor Rekomendasi)</Label>
+                  {loadingRecs ? (
+                    <div className="space-y-2">
+                      <Skeleton className="ios-subcard h-16" />
+                      <Skeleton className="ios-subcard h-16" />
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {recommendations.map((rec) => {
+                        const active = selectedCollectorId === rec.collectorId;
+                        return (
+                          <button
+                            key={rec.collectorId}
+                            type="button"
+                            onClick={() => {
+                              setSelectedCollectorId(rec.collectorId);
+                              if (rec.baseDropPoint) setSelectedDropPointId(rec.baseDropPoint.id);
+                            }}
+                            className={cn(
+                              'ios-subcard flex w-full items-center justify-between gap-3 border p-3.5 text-left transition-colors',
+                              active
+                                ? 'border-[1.5px] border-primary bg-[#E9F4F4]'
+                                : 'border-border bg-card hover:bg-muted/50'
+                            )}
+                          >
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-semibold text-foreground">{rec.fullName}</span>
+                                {rec.isRecommended && (
+                                  <Badge variant="available">
+                                    <Award className="h-3 w-3" aria-hidden="true" />
+                                    <span>Rekomendasi Terbaik</span>
+                                  </Badge>
+                                )}
+                              </div>
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                Basis: {rec.baseDropPoint?.name ?? 'Belum diset'} · Tugas aktif:{' '}
+                                <strong className="tabular-data text-foreground">{rec.activeTasksToday}</strong>
+                                {rec.distanceKm !== null && (
+                                  <>
+                                    {' · '}Jarak:{' '}
+                                    <strong className="tabular-data text-foreground">
+                                      {formatKm(rec.distanceKm)}
+                                    </strong>
+                                  </>
+                                )}
+                              </p>
                             </div>
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              Basis: {rec.baseDropPoint?.name ?? 'Belum diset'} • Tugas aktif hari ini:{' '}
-                              <strong className="tabular-data text-foreground">{rec.activeTasksToday}</strong>
-                              {rec.distanceKm !== null && (
-                                <>
-                                  {' '}
-                                  • Jarak:{' '}
-                                  <strong className="tabular-data text-foreground">
-                                    {formatKm(rec.distanceKm)}
-                                  </strong>
-                                </>
-                              )}
-                            </p>
-                          </div>
-                          <div className="shrink-0 text-right">
-                            <p className="tabular-data text-lg font-bold text-primary">{rec.score}</p>
-                            <p className="text-[10px] uppercase text-muted-foreground">Skor</p>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+                            <div className="shrink-0 text-right">
+                              <p className="tabular-data font-display text-lg font-bold text-[#155E63]">
+                                {rec.score}
+                              </p>
+                              <p className="text-[11px] text-muted-foreground">Skor</p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="assign-dp">Drop-Point Tujuan Penampungan</Label>
-                <SelectDropdown
-                  id="assign-dp"
-                  value={selectedDropPointId}
-                  onChange={setSelectedDropPointId}
-                  shape="field"
-                  className="w-full"
-                  options={[
-                    { value: '', label: 'Otomatis (Drop-point basis kurir)' },
-                    ...dropPoints.map((dp) => ({
-                      value: dp.id,
-                      label: `${dp.name} (${dp.occupancyPercent.toFixed(0)}% terisi)`,
-                    })),
-                  ]}
-                />
-              </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="assign-dp">Drop-Point Tujuan Penampungan</Label>
+                  <SelectDropdown
+                    id="assign-dp"
+                    value={selectedDropPointId}
+                    onChange={setSelectedDropPointId}
+                    shape="field"
+                    className="w-full"
+                    options={[
+                      { value: '', label: 'Otomatis (Drop-point basis kurir)' },
+                      ...dropPoints.map((dp) => ({
+                        value: dp.id,
+                        label: `${dp.name} (${dp.occupancyPercent.toFixed(0)}% terisi)`,
+                      })),
+                    ]}
+                  />
+                </div>
 
-              <div className="flex justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" onClick={() => setAssignTarget(null)}>
-                  Batal
-                </Button>
-                <Button type="submit" disabled={!selectedCollectorId || assigning}>
-                  {assigning && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                  <span>Konfirmasi Penugasan</span>
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+                <div className="flex justify-end gap-2 pt-2">
+                  <Button type="button" variant="outline" onClick={() => setAssignTarget(null)}>
+                    Batal
+                  </Button>
+                  <Button type="submit" disabled={!selectedCollectorId || assigning}>
+                    {assigning && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    <span>Konfirmasi Penugasan</span>
+                  </Button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
 
-      {/* Admin Cancel Modal */}
-      {cancelTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Batalkan Pesanan"
-        >
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-lg">
-            <h2 className="font-display text-lg font-bold text-foreground">
-              Batalkan Order {cancelTarget.bookingCode}
-            </h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Masukkan alasan pembatalan yang jelas untuk dicatat pada riwayat dan dikirim ke warga.
-            </p>
-            <form onSubmit={handleCancelSubmit} className="mt-4 space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="admin-cancel-reason">Alasan Pembatalan (Wajib, min 5 karakter)</Label>
-                <textarea
-                  id="admin-cancel-reason"
-                  rows={3}
-                  value={cancelReason}
-                  onChange={(e) => setCancelReason(e.target.value)}
-                  placeholder="Contoh: Alamat di luar jangkauan layanan atau warga tidak dapat dihubungi"
-                  className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                />
+      {/* Portaled Admin Cancel Modal */}
+      {cancelTarget &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Batalkan Pesanan"
+          >
+            <div className="ios-card animate-popover-in w-full max-w-md border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-bold text-foreground">
+                  Batalkan Order {cancelTarget.bookingCode}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => !cancelling && setCancelTarget(null)}
+                  aria-label="Tutup"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
               </div>
-              <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={() => setCancelTarget(null)}>
-                  Tutup
-                </Button>
-                <Button type="submit" variant="destructive" disabled={cancelling}>
-                  {cancelling && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                  <span>Konfirmasi Pembatalan</span>
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                Masukkan alasan pembatalan yang jelas untuk dicatat pada riwayat dan dikirim ke warga.
+              </p>
+              <form onSubmit={handleCancelSubmit} className="mt-4 space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="admin-cancel-reason">Alasan Pembatalan (Wajib, min 5 karakter)</Label>
+                  <textarea
+                    id="admin-cancel-reason"
+                    rows={3}
+                    value={cancelReason}
+                    onChange={(e) => setCancelReason(e.target.value)}
+                    placeholder="Contoh: Alamat di luar jangkauan layanan atau warga tidak dapat dihubungi"
+                    className="w-full resize-none rounded-[20px] border border-input bg-white px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-[1.5px] focus:border-primary focus:outline-none"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Button type="button" variant="outline" onClick={() => setCancelTarget(null)} disabled={cancelling}>
+                    Tutup
+                  </Button>
+                  <Button type="submit" variant="destructive" disabled={cancelling}>
+                    {cancelling && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    <span>Konfirmasi</span>
+                  </Button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

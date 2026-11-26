@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Info, Layers, Loader2, Pencil, Plus, Power, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -125,27 +126,28 @@ export function AdminWasteCategoriesPage() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
-            Master Kategori Limbah & Tarif
+          <p className="text-sm font-medium text-muted-foreground">Master data · Kota Bandung</p>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[32px]">
+            Master Kategori Limbah &amp; Tarif
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Atur nilai Eco-Points per kilogram dan koefisien reduksi emisi karbon untuk tiap jenis limbah.
           </p>
         </div>
-        <Button onClick={openCreate}>
+        <Button onClick={openCreate} className="w-full sm:w-auto">
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span>Tambah Kategori</span>
         </Button>
       </div>
 
       {/* Snapshot Safety Notice */}
-      <div className="flex items-start gap-3 rounded-2xl border border-sky-200 bg-primary-soft/60 p-4 text-sm text-primary">
+      <div className="ios-subcard flex items-start gap-3 border border-[#155E63]/20 bg-[#E9F4F4] p-4 text-sm text-[#155E63]">
         <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <p>
-          <strong>Snapshot-Safe Tariff:</strong> Perubahan tarif poin/kg atau faktor CO₂e hanya berlaku untuk
+          <strong>Tarif Snapshot Aman:</strong> Perubahan tarif poin/kg atau faktor CO₂e hanya berlaku untuk
           pesanan baru. Seluruh transaksi historis mempertahankan nilai snapshot saat pesanan dibuat.
         </p>
       </div>
@@ -153,22 +155,22 @@ export function AdminWasteCategoriesPage() {
       {loading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
           {[1, 2, 3].map((n) => (
-            <Skeleton key={n} className="h-44 rounded-2xl" />
+            <Skeleton key={n} className="h-52 rounded-[30px]" />
           ))}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {categories.map((cat) => (
-            <Card key={cat.id} className={!cat.isActive ? 'opacity-70' : undefined}>
-              <CardHeader className="pb-2">
+            <Card key={cat.id} className={!cat.isActive ? 'opacity-75' : undefined}>
+              <CardHeader className="pb-3">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-primary">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">
                       <Layers className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <div>
-                      <CardTitle className="text-[15px]">{cat.name}</CardTitle>
-                      <span className="tabular-data text-[11px] text-muted-foreground">{cat.slug}</span>
+                      <CardTitle className="text-base">{cat.name}</CardTitle>
+                      <span className="code-mono text-[11px] text-muted-foreground">{cat.slug}</span>
                     </div>
                   </div>
                   <Badge variant={cat.isActive ? 'available' : 'neutral'}>
@@ -178,18 +180,18 @@ export function AdminWasteCategoriesPage() {
                 {cat.description && <CardDescription className="mt-2">{cat.description}</CardDescription>}
               </CardHeader>
 
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-border bg-muted/50 p-3">
+              <CardContent className="space-y-3.5">
+                <div className="ios-subcard grid grid-cols-2 gap-2.5 bg-muted/55 p-3.5">
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Tarif Insentif</p>
-                    <p className="tabular-data mt-0.5 text-base font-semibold text-accent-ink">
+                    <p className="text-[11px] text-muted-foreground">Tarif insentif</p>
+                    <p className="tabular-data mt-0.5 font-display text-base font-bold text-[#155E63]">
                       {formatPoints(cat.pointsPerKg)}
                     </p>
                     <p className="text-[11px] text-muted-foreground">per kg</p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Reduksi Karbon</p>
-                    <p className="tabular-data mt-0.5 text-base font-semibold text-foreground">
+                    <p className="text-[11px] text-muted-foreground">Reduksi karbon</p>
+                    <p className="tabular-data mt-0.5 font-display text-base font-bold text-foreground">
                       {cat.co2FactorPerKg.toFixed(2)} kg
                     </p>
                     <p className="text-[11px] text-muted-foreground">CO₂e per kg</p>
@@ -217,101 +219,109 @@ export function AdminWasteCategoriesPage() {
         </div>
       )}
 
-      {modalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label={editing ? 'Edit Kategori Limbah' : 'Tambah Kategori Limbah'}
-        >
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-lg">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-foreground">
-                {editing ? 'Edit Kategori Limbah' : 'Tambah Kategori Limbah'}
-              </h2>
-              <Button variant="ghost" size="icon" onClick={() => setModalOpen(false)} aria-label="Tutup">
-                <X className="h-4 w-4" aria-hidden="true" />
-              </Button>
+      {modalOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label={editing ? 'Edit Kategori Limbah' : 'Tambah Kategori Limbah'}
+          >
+            <div className="ios-card animate-popover-in w-full max-w-md border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-lg font-bold text-foreground">
+                  {editing ? 'Edit Kategori Limbah' : 'Tambah Kategori Limbah'}
+                </h2>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 rounded-full"
+                  onClick={() => setModalOpen(false)}
+                  aria-label="Tutup"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </div>
+
+              <form onSubmit={handleSubmit} className="mt-4 space-y-4" noValidate>
+                <div className="space-y-1.5">
+                  <Label htmlFor="cat-name">Nama Kategori</Label>
+                  <Input
+                    id="cat-name"
+                    placeholder="Contoh: Kaca & Botol Bening"
+                    value={formState.name}
+                    onChange={(e) => setFormState({ ...formState, name: e.target.value })}
+                    aria-invalid={Boolean(formErrors.name)}
+                  />
+                  {formErrors.name && <p className="text-xs text-destructive-ink">{formErrors.name}</p>}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="cat-desc">Deskripsi / Panduan Pemilahan (Opsional)</Label>
+                  <Input
+                    id="cat-desc"
+                    value={formState.description}
+                    onChange={(e) => setFormState({ ...formState, description: e.target.value })}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cat-pts">Tarif Poin / kg</Label>
+                    <Input
+                      id="cat-pts"
+                      type="number"
+                      className="tabular-data"
+                      value={formState.pointsPerKg}
+                      onChange={(e) => setFormState({ ...formState, pointsPerKg: e.target.value })}
+                      aria-invalid={Boolean(formErrors.pointsPerKg)}
+                    />
+                    {formErrors.pointsPerKg && (
+                      <p className="text-xs text-destructive-ink">{formErrors.pointsPerKg}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cat-co2">Faktor CO₂e / kg</Label>
+                    <Input
+                      id="cat-co2"
+                      type="number"
+                      step="0.01"
+                      className="tabular-data"
+                      value={formState.co2FactorPerKg}
+                      onChange={(e) => setFormState({ ...formState, co2FactorPerKg: e.target.value })}
+                      aria-invalid={Boolean(formErrors.co2FactorPerKg)}
+                    />
+                    {formErrors.co2FactorPerKg && (
+                      <p className="text-xs text-destructive-ink">{formErrors.co2FactorPerKg}</p>
+                    )}
+                  </div>
+                </div>
+
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={formState.isActive}
+                    onChange={(e) => setFormState({ ...formState, isActive: e.target.checked })}
+                    className="accent-primary"
+                  />
+                  <span>Kategori aktif untuk penyetoran baru</span>
+                </label>
+
+                <div className="grid grid-cols-2 gap-2.5 pt-2">
+                  <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
+                    Batal
+                  </Button>
+                  <Button type="submit" disabled={saving}>
+                    {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    <span>{editing ? 'Simpan' : 'Tambah'}</span>
+                  </Button>
+                </div>
+              </form>
             </div>
-
-            <form onSubmit={handleSubmit} className="mt-4 space-y-4" noValidate>
-              <div className="space-y-1.5">
-                <Label htmlFor="cat-name">Nama Kategori</Label>
-                <Input
-                  id="cat-name"
-                  placeholder="Contoh: Kaca & Botol Bening"
-                  value={formState.name}
-                  onChange={(e) => setFormState({ ...formState, name: e.target.value })}
-                  aria-invalid={Boolean(formErrors.name)}
-                />
-                {formErrors.name && <p className="text-xs text-destructive-ink">{formErrors.name}</p>}
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="cat-desc">Deskripsi / Panduan Pemilahan (Opsional)</Label>
-                <Input
-                  id="cat-desc"
-                  value={formState.description}
-                  onChange={(e) => setFormState({ ...formState, description: e.target.value })}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="cat-pts">Tarif Poin / kg</Label>
-                  <Input
-                    id="cat-pts"
-                    type="number"
-                    className="tabular-data"
-                    value={formState.pointsPerKg}
-                    onChange={(e) => setFormState({ ...formState, pointsPerKg: e.target.value })}
-                    aria-invalid={Boolean(formErrors.pointsPerKg)}
-                  />
-                  {formErrors.pointsPerKg && (
-                    <p className="text-xs text-destructive-ink">{formErrors.pointsPerKg}</p>
-                  )}
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="cat-co2">Faktor CO₂e / kg</Label>
-                  <Input
-                    id="cat-co2"
-                    type="number"
-                    step="0.01"
-                    className="tabular-data"
-                    value={formState.co2FactorPerKg}
-                    onChange={(e) => setFormState({ ...formState, co2FactorPerKg: e.target.value })}
-                    aria-invalid={Boolean(formErrors.co2FactorPerKg)}
-                  />
-                  {formErrors.co2FactorPerKg && (
-                    <p className="text-xs text-destructive-ink">{formErrors.co2FactorPerKg}</p>
-                  )}
-                </div>
-              </div>
-
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
-                <input
-                  type="checkbox"
-                  checked={formState.isActive}
-                  onChange={(e) => setFormState({ ...formState, isActive: e.target.checked })}
-                  className="accent-primary"
-                />
-                <span>Kategori aktif untuk penyetoran baru</span>
-              </label>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
-                  Batal
-                </Button>
-                <Button type="submit" disabled={saving}>
-                  {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                  <span>{editing ? 'Simpan Perubahan' : 'Tambah Kategori'}</span>
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
