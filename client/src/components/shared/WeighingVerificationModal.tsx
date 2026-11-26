@@ -1,4 +1,5 @@
-import { FormEvent, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertOctagon, Camera, CheckCircle2, Loader2, Scale, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,30 @@ export function WeighingVerificationModal({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Lock background scroll & support Escape key while modal is open
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !submitting) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose, submitting]);
+
+  // Revoke object URL on unmount
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   const summary = useMemo(() => {
     let totalEst = 0;
@@ -126,30 +151,48 @@ export function WeighingVerificationModal({
     }
   }
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`Verifikasi Timbangan ${order.bookingCode}`}
+      onClick={() => {
+        if (!submitting) onClose();
+      }}
     >
-      <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-2xl border border-border bg-card p-5 pb-8 shadow-lg sm:rounded-2xl sm:p-6">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <Scale className="h-4 w-4 text-primary" aria-hidden="true" />
-              <h2 className="font-display text-lg font-bold text-foreground">Verifikasi Timbangan</h2>
+      <div
+        className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-[30px] border border-border bg-white p-5 pb-8 shadow-xl sm:rounded-[30px] sm:p-6"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4]">
+              <Scale className="h-5 w-5 text-[#155E63]" aria-hidden="true" />
             </div>
-            <p className="tabular-data mt-0.5 text-xs text-muted-foreground">
-              {order.bookingCode} • {order.user.fullName}
-            </p>
+            <div>
+              <h2 className="font-display text-lg font-bold text-foreground">
+                Verifikasi Timbangan
+              </h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                <span className="code-mono font-semibold text-foreground">{order.bookingCode}</span> · {order.user.fullName}
+              </p>
+            </div>
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Tutup modal timbangan">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-9 w-9 rounded-full"
+            onClick={onClose}
+            disabled={submitting}
+            aria-label="Tutup modal timbangan"
+          >
             <X className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           {/* Item weight rows */}
           <div className="space-y-2.5">
             {order.items.map((item) => {
@@ -160,18 +203,18 @@ export function WeighingVerificationModal({
               return (
                 <div
                   key={item.id}
-                  className="rounded-xl border border-border bg-muted/40 p-3.5"
+                  className="ios-subcard border border-border bg-[#F6F5F2]/70 p-4"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <Label htmlFor={`weight-${item.id}`} className="font-semibold">
+                    <Label htmlFor={`weight-${item.id}`} className="font-semibold text-foreground">
                       {item.wasteCategory.name}
                     </Label>
-                    <span className="tabular-data text-xs text-muted-foreground">
+                    <span className="text-xs tabular-nums text-muted-foreground">
                       Estimasi: {formatKg(item.estimatedWeightKg, 2)}
                     </span>
                   </div>
 
-                  <div className="mt-2 flex items-center gap-3">
+                  <div className="mt-2.5 flex items-center gap-3">
                     <div className="relative flex-1">
                       <Input
                         id={`weight-${item.id}`}
@@ -182,18 +225,18 @@ export function WeighingVerificationModal({
                         max="500"
                         value={val}
                         onChange={(e) => setWeights((prev) => ({ ...prev, [item.id]: e.target.value }))}
-                        className="tabular-data h-12 pr-10 text-lg font-semibold"
+                        className="h-12 rounded-full bg-white pl-4 pr-11 text-base font-semibold tabular-nums"
                         disabled={submitting}
                       />
-                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted-foreground">
+                      <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-muted-foreground">
                         kg
                       </span>
                     </div>
                     <div className="w-28 text-right">
-                      <p className="tabular-data text-sm font-semibold text-accent-ink">
+                      <p className="font-display text-sm font-bold tabular-nums text-[#155E63]">
                         {formatPoints(itemPts)}
                       </p>
-                      <p className="tabular-data text-[11px] text-muted-foreground">
+                      <p className="text-[11px] tabular-nums text-muted-foreground">
                         @{item.pointsPerKgSnapshot}/kg
                       </p>
                     </div>
@@ -207,13 +250,13 @@ export function WeighingVerificationModal({
           {summary.requiresNotes && (
             <div
               role="alert"
-              className="rounded-xl border border-rose-300 border-l-4 border-l-destructive bg-[#FFF1F2] p-3.5 text-xs text-destructive-ink"
+              className="ios-subcard border border-[#9B2242]/25 bg-[#FFF5F7] p-4 text-xs text-[#9B2242]"
             >
-              <div className="flex items-start gap-2">
-                <AlertOctagon className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
+              <div className="flex items-start gap-2.5">
+                <AlertOctagon className="mt-0.5 h-4 w-4 shrink-0 text-[#9B2242]" aria-hidden="true" />
                 <div>
                   <p className="font-semibold">Selisih Timbangan Melebihi 20%</p>
-                  <p className="tabular-data mt-0.5">
+                  <p className="mt-0.5 tabular-nums">
                     Estimasi {formatKg(summary.totalEst, 2)} vs Aktual {formatKg(summary.totalAct, 2)} (selisih{' '}
                     {summary.totalDevPercent}%).
                   </p>
@@ -228,7 +271,7 @@ export function WeighingVerificationModal({
           {/* Collector notes */}
           <div className="space-y-1.5">
             <Label htmlFor="collector-notes">
-              Catatan Timbangan {summary.requiresNotes ? '(Wajib — Selisih > 20%)' : '(Opsional)'}
+              Catatan Timbangan {summary.requiresNotes ? '(Wajib - Selisih > 20%)' : '(Opsional)'}
             </Label>
             <textarea
               id="collector-notes"
@@ -237,7 +280,7 @@ export function WeighingVerificationModal({
               onChange={(e) => setCollectorNotes(e.target.value)}
               placeholder="Jelaskan kondisi limbah atau alasan selisih berat..."
               aria-invalid={summary.requiresNotes && collectorNotes.trim().length < 5}
-              className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[invalid=true]:border-destructive"
+              className="w-full rounded-[20px] border border-input bg-white px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-[1.5px] focus:border-primary focus:outline-none aria-[invalid=true]:border-[#9B2242]"
               disabled={submitting}
             />
           </div>
@@ -247,10 +290,10 @@ export function WeighingVerificationModal({
             <Label htmlFor="proof-upload">Foto Bukti Timbangan (Opsional, JPG/PNG/WebP maks 2 MB)</Label>
             <label
               htmlFor="proof-upload"
-              className="flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-input bg-muted/40 px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+              className="flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-input bg-[#F6F5F2]/70 px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-[#18181B] hover:bg-[#F6F5F2]"
             >
-              <Camera className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span>{proofFile ? proofFile.name : 'Pilih / Ambil Foto Bukti Timbangan'}</span>
+              <Camera className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
+              <span className="truncate">{proofFile ? proofFile.name : 'Pilih / Ambil Foto Bukti Timbangan'}</span>
               <input
                 id="proof-upload"
                 type="file"
@@ -260,39 +303,51 @@ export function WeighingVerificationModal({
                 disabled={submitting}
               />
             </label>
-            {fileError && <p className="text-xs text-destructive-ink">{fileError}</p>}
+            {fileError && <p className="text-xs text-[#9B2242]">{fileError}</p>}
             {previewUrl && (
-              <div className="relative overflow-hidden rounded-xl border border-border">
+              <div className="ios-subcard relative overflow-hidden border border-border">
                 <img src={previewUrl} alt="Pratinjau bukti timbangan" className="max-h-44 w-full object-cover" />
               </div>
             )}
           </div>
 
           {/* Live Final Preview */}
-          <div className="grid grid-cols-3 gap-2 rounded-xl border border-accent-border bg-accent-soft p-3.5 text-center">
+          <div className="ios-subcard grid grid-cols-3 gap-2 border border-[#155E63]/15 bg-[#E9F4F4] p-4 text-center">
             <div>
               <p className="text-[11px] text-muted-foreground">Berat Aktual</p>
-              <p className="tabular-data text-sm font-bold text-foreground">{formatKg(summary.totalAct, 2)}</p>
+              <p className="mt-0.5 font-display text-sm font-bold tabular-nums text-foreground">
+                {formatKg(summary.totalAct, 2)}
+              </p>
             </div>
             <div>
               <p className="text-[11px] text-muted-foreground">Poin Final</p>
-              <p className="tabular-data text-sm font-bold text-accent-ink">
+              <p className="mt-0.5 font-display text-sm font-bold tabular-nums text-[#155E63]">
                 {formatPoints(summary.totalPoints)}
               </p>
             </div>
             <div>
               <p className="text-[11px] text-muted-foreground">Reduksi CO₂e</p>
-              <p className="tabular-data text-sm font-bold text-[#0E7490]">{summary.totalCo2.toFixed(2)} kg</p>
+              <p className="mt-0.5 font-display text-sm font-bold tabular-nums text-[#155E63]">
+                {summary.totalCo2.toFixed(2)} kg
+              </p>
             </div>
           </div>
 
           <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" size="lg" onClick={onClose} disabled={submitting}>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="min-h-[48px] rounded-full px-5"
+              onClick={onClose}
+              disabled={submitting}
+            >
               Batal
             </Button>
             <Button
               type="submit"
               size="lg"
+              className="min-h-[48px] rounded-full bg-[#18181B] px-6 text-white hover:bg-[#27272A]"
               disabled={submitting || (summary.requiresNotes && collectorNotes.trim().length < 5)}
             >
               {submitting ? (
@@ -310,6 +365,7 @@ export function WeighingVerificationModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
