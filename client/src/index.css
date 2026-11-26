@@ -4,53 +4,74 @@
 
 @layer base {
   :root {
-    --background: 216 26% 97%;
-    --foreground: 222 47% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    /* Warm Alabaster Bento Canvas + Obsidian Ink + Klein Cobalt + Royal Iris */
+    --background: 45 18% 94%;          /* #F3F2EE — Warm Architectural Paper */
+    --foreground: 224 22% 10%;         /* #14171F — Obsidian Ink */
+    --card: 0 0% 100%;                 /* #FFFFFF — Crisp Bento Tile */
+    --card-foreground: 224 22% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 224 22% 10%;
 
-    --muted: 216 33% 95%;
-    --muted-foreground: 216 18% 39%;
-    --border: 214 27% 89%;
-    --input: 212 16% 55%;
-    --ring: 202 80% 24%;
+    --muted: 40 16% 96%;               /* #F7F6F2 — Soft Nested Surface */
+    --muted-foreground: 222 12% 40%;   /* #5A6070 — High-contrast Warm Slate */
+    --border: 40 14% 87%;              /* #E3E0D8 — Warm Hairline Divider */
+    --input: 220 12% 52%;              /* #767E8E — Interactive Control Border (>=3:1) */
+    --ring: 225 81% 53%;               /* #2454E8 — Klein Cobalt Focus */
 
-    --primary: 202 80% 24%;
+    --primary: 225 81% 53%;            /* #2454E8 — Klein Cobalt */
     --primary-foreground: 0 0% 100%;
-    --primary-hover: 197 79% 15%;
-    --primary-soft: 204 94% 94%;
+    --primary-hover: 226 75% 44%;      /* #1D44C4 */
+    --primary-soft: 224 100% 96%;      /* #EEF3FF */
 
-    --secondary: 217 33% 17%;
+    --secondary: 224 22% 10%;          /* #14171F — Obsidian Solid Action */
     --secondary-foreground: 0 0% 100%;
 
-    --accent: 263 70% 50%;
+    --accent: 254 86% 58%;             /* #6338F0 — Royal Iris (Eco-Points) */
     --accent-foreground: 0 0% 100%;
-    --accent-soft: 250 100% 98%;
-    --accent-ink: 263 69% 42%;
-    --accent-border: 251 91% 91%;
+    --accent-soft: 255 100% 97%;       /* #F3EFFF */
+    --accent-ink: 254 68% 48%;         /* #4F28CC */
+    --accent-border: 254 91% 91%;      /* #DDD3FE */
 
-    --destructive: 345 83% 41%;
+    --destructive: 345 83% 41%;        /* #BE123C — Deep Crimson */
     --destructive-foreground: 0 0% 100%;
-    --destructive-soft: 356 100% 95%;
-    --destructive-ink: 343 80% 35%;
+    --destructive-soft: 350 100% 96%;  /* #FFF0F3 */
+    --destructive-ink: 343 80% 35%;    /* #9F1239 */
 
-    --radius: 0.5rem;
+    --radius: 0.75rem;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   }
 
   * {
     @apply border-border;
   }
 
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
+  }
+
   body {
-    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    font-family: "Instrument Sans", system-ui, sans-serif;
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
   }
 
   h1, h2, h3, h4 {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-family: "Bricolage Grotesque", system-ui, sans-serif;
+    letter-spacing: -0.025em;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  button,
+  [role="button"] {
+    user-select: none;
+    -webkit-user-select: none;
   }
 
   button:not(:disabled),
@@ -65,16 +86,24 @@
   input:disabled {
     cursor: not-allowed;
   }
+
+  @media (pointer: coarse) {
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
 }
 
 .tabular-data {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
 }
 
 /* Keep OSM tiles calm and non-green so semantic capacity pins stand out clearly. */
 .leaflet-tile-pane {
-  filter: saturate(0.22) brightness(1.04) contrast(0.95);
+  filter: saturate(0.2) brightness(1.03) contrast(0.96);
 }
 
 @media (prefers-reduced-motion: reduce) {
