@@ -1382,3 +1382,57 @@ export async function getCommunityLeaderboard(currentUserId: string) {
     myRank: myEntry,
   };
 }
+
+export async function rescheduleMyOrder(
+  orderId: string,
+  userId: string,
+  payload: { scheduledDate: string; timeSlot: TimeSlot }
+) {
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order) {
+    throw new AppError(404, 'ORDER_NOT_FOUND', 'Pesanan tidak ditemukan');
+  }
+  if (order.userId !== userId) {
+    throw new AppError(403, 'FORBIDDEN', 'Anda tidak memiliki akses untuk mengubah jadwal pesanan ini');
+  }
+  if (order.status !== OrderStatus.PENDING) {
+    throw new AppError(
+      400,
+      'INVALID_STATUS',
+      'Hanya pesanan berstatus Menunggu (PENDING) yang dapat diubah jadwalnya'
+    );
+  }
+
+  const nextDate = new Date(payload.scheduledDate);
+  const formattedDate = nextDate.toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+
+  const updated = await prisma.order.update({
+    where: { id: orderId },
+    data: {
+      scheduledDate: nextDate,
+      timeSlot: payload.timeSlot,
+      statusHistory: {
+        create: {
+          fromStatus: OrderStatus.PENDING,
+          toStatus: OrderStatus.PENDING,
+          changedById: userId,
+          note: `Jadwal diperbarui warga ke ${formattedDate} (${payload.timeSlot})`,
+        },
+      },
+    },
+    include: orderDetailInclude,
+  });
+
+  emitToUser(userId, 'order:updated', {
+    orderId: updated.id,
+    bookingCode: updated.bookingCode,
+    status: updated.status,
+    updatedAt: new Date().toISOString(),
+  });
+
+  return serializeOrder(updated);
+}

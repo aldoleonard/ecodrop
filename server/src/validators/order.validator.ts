@@ -141,6 +141,19 @@ export const createReviewSchema = z.object({
   }),
 });
 
+export const rescheduleOrderSchema = z.object({
+  params: z.object({
+    id: z.string().uuid('ID order tidak valid'),
+  }),
+  body: z.object({
+    scheduledDate: z
+      .string()
+      .min(1, 'Tanggal jadwal wajib diisi')
+      .refine((v) => !Number.isNaN(new Date(v).getTime()), 'Format tanggal tidak valid'),
+    timeSlot: z.nativeEnum(TimeSlot),
+  }),
+});
+
 export const verifyOrderItemSchema = z.object({
   orderItemId: z.string().uuid('orderItemId tidak valid'),
   actualWeightKg: z.coerce.number().min(0, 'Berat aktual tidak boleh negatif').max(500),

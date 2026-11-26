@@ -5,6 +5,7 @@ import {
   getMyOrders,
   getOrderById,
   patchCancelMyOrder,
+  patchRescheduleMyOrder,
   postOrder,
   postOrderReview,
 } from '../controllers/order.controller';
@@ -15,6 +16,7 @@ import {
   createReviewSchema,
   listMyOrdersSchema,
   orderIdParamSchema,
+  rescheduleOrderSchema,
 } from '../validators/order.validator';
 
 const router = Router();
@@ -24,6 +26,7 @@ router.get('/my', authenticate, authorize(Role.USER), validate(listMyOrdersSchem
 router.get('/leaderboard', authenticate, getBandungLeaderboard);
 router.get('/:id', authenticate, validate(orderIdParamSchema), getOrderById);
 router.patch('/:id/cancel', authenticate, authorize(Role.USER), validate(orderIdParamSchema), patchCancelMyOrder);
+router.patch('/:id/reschedule', authenticate, authorize(Role.USER), validate(rescheduleOrderSchema), patchRescheduleMyOrder);
 router.post('/:id/review', authenticate, authorize(Role.USER), validate(createReviewSchema), postOrderReview);
 
 export default router;

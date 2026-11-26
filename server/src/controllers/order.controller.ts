@@ -18,6 +18,7 @@ import {
   listMyOrders,
   lookupSelfDropOffByCode,
   markOrderOnTheWay,
+  rescheduleMyOrder,
   submitOrderReview,
   verifyAndCompleteOrder,
 } from '../services/order.service';
@@ -285,6 +286,22 @@ export async function getBandungLeaderboard(
     sendSuccess(res, {
       message: 'Papan peringkat kontributor Bandung berhasil dimuat',
       data: leaderboard,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function patchRescheduleMyOrder(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const order = await rescheduleMyOrder(String(req.params.id), req.user!.id, req.body);
+    sendSuccess(res, {
+      message: 'Jadwal pesanan berhasil diperbarui',
+      data: order,
     });
   } catch (err) {
     next(err);
