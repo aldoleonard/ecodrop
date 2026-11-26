@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Banknote, CheckCircle2, Clock, Loader2, RotateCcw, X, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
@@ -155,7 +156,7 @@ export function AdminPayoutsPage() {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex flex-wrap gap-1.5 rounded-2xl border border-border bg-card p-2">
+      <div className="flex flex-wrap gap-1.5 rounded-[26px] border border-border bg-card p-2 lg:rounded-full">
         {(
           [
             ['PENDING', 'Menunggu Verifikasi'],
@@ -169,10 +170,10 @@ export function AdminPayoutsPage() {
             type="button"
             onClick={() => setStatusFilter(key)}
             className={cn(
-              'rounded-lg px-3.5 py-2 text-xs font-medium transition-colors',
+              'rounded-full px-4 py-2 text-xs font-semibold transition-colors',
               statusFilter === key
                 ? 'bg-primary text-primary-foreground'
-                : 'bg-muted text-slate-700 hover:bg-slate-200'
+                : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
             )}
           >
             {label}
@@ -182,8 +183,8 @@ export function AdminPayoutsPage() {
 
       {loading ? (
         <div className="space-y-3">
-          <Skeleton className="h-28 rounded-2xl" />
-          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-28 rounded-[30px]" />
+          <Skeleton className="h-28 rounded-[30px]" />
         </div>
       ) : items.length === 0 ? (
         <Card>
@@ -198,10 +199,10 @@ export function AdminPayoutsPage() {
               <CardContent className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="tabular-data text-base font-bold text-foreground">
+                    <span className="tabular-data font-display text-base font-bold text-foreground">
                       {formatRupiah(p.rupiahEquivalent)}
                     </span>
-                    <span className="tabular-data text-xs font-medium text-accent-ink">
+                    <span className="tabular-data text-xs font-semibold text-[#155E63]">
                       ({formatPoints(p.pointsAmount)})
                     </span>
                     <Badge
@@ -213,14 +214,18 @@ export function AdminPayoutsPage() {
                             : 'warning'
                       }
                     >
-                      {p.status}
+                      {p.status === 'PROCESSED'
+                        ? 'Diproses'
+                        : p.status === 'REJECTED'
+                          ? 'Ditolak'
+                          : 'Menunggu'}
                     </Badge>
                   </div>
                   <p className="text-sm font-medium text-foreground">
                     {p.user?.fullName} <span className="text-xs text-muted-foreground">({p.user?.email})</span>
                   </p>
-                  <p className="text-xs text-slate-700">
-                    Tujuan: <strong>{p.providerName}</strong> ({p.destinationType}) •{' '}
+                  <p className="text-xs text-foreground/85">
+                    Tujuan: <strong>{p.providerName}</strong> ({p.destinationType}) ·{' '}
                     <span className="tabular-data">{p.accountNumber}</span> a.n. {p.accountHolderName}
                   </p>
                   <p className="tabular-data text-[11px] text-muted-foreground">
@@ -260,92 +265,110 @@ export function AdminPayoutsPage() {
         </div>
       )}
 
-      {/* Modal Proses Payout */}
-      {processTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-lg">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-foreground">Proses Pencairan Simulasi</h2>
-              <Button variant="ghost" size="icon" onClick={() => setProcessTarget(null)} aria-label="Tutup">
-                <X className="h-4 w-4" aria-hidden="true" />
-              </Button>
+      {/* Portaled Modal Proses Payout */}
+      {processTarget &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Proses Pencairan Simulasi"
+          >
+            <div className="ios-card animate-popover-in w-full max-w-md border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-lg font-bold text-foreground">Proses Pencairan Simulasi</h2>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 rounded-full"
+                  onClick={() => setProcessTarget(null)}
+                  aria-label="Tutup"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {formatRupiah(processTarget.rupiahEquivalent)} ke {processTarget.providerName} (
+                {processTarget.accountNumber})
+              </p>
+              <form onSubmit={handleProcessSubmit} className="mt-4 space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="payout-ref">Nomor Referensi / Bukti Transfer Simulasi (Wajib)</Label>
+                  <Input
+                    id="payout-ref"
+                    placeholder="Contoh: SIM-TRF-20261125-001"
+                    value={transferRef}
+                    onChange={(e) => setTransferRef(e.target.value)}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Button type="button" variant="outline" onClick={() => setProcessTarget(null)}>
+                    Batal
+                  </Button>
+                  <Button type="submit" disabled={processing}>
+                    {processing && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    <span>Konfirmasi</span>
+                  </Button>
+                </div>
+              </form>
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {formatRupiah(processTarget.rupiahEquivalent)} ke {processTarget.providerName} (
-              {processTarget.accountNumber})
-            </p>
-            <form onSubmit={handleProcessSubmit} className="mt-4 space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="payout-ref">Nomor Referensi / Bukti Transfer Simulasi (Wajib)</Label>
-                <Input
-                  id="payout-ref"
-                  placeholder="Contoh: SIM-TRF-20261125-001"
-                  value={transferRef}
-                  onChange={(e) => setTransferRef(e.target.value)}
-                />
-              </div>
-              <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={() => setProcessTarget(null)}>
-                  Batal
-                </Button>
-                <Button type="submit" disabled={processing}>
-                  {processing && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                  <span>Konfirmasi Selesai</span>
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
-      {/* Modal Tolak & Refund Payout */}
-      {rejectTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-lg">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-foreground">Tolak Pengajuan Payout</h2>
-              <Button variant="ghost" size="icon" onClick={() => setRejectTarget(null)} aria-label="Tutup">
-                <X className="h-4 w-4" aria-hidden="true" />
-              </Button>
+      {/* Portaled Modal Tolak & Refund Payout */}
+      {rejectTarget &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Tolak Pengajuan Payout"
+          >
+            <div className="ios-card animate-popover-in w-full max-w-md border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-lg font-bold text-foreground">Tolak Pengajuan Payout</h2>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 rounded-full"
+                  onClick={() => setRejectTarget(null)}
+                  aria-label="Tutup"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </div>
+              <p className="ios-subcard mt-2 border border-[#155E63]/20 bg-[#E9F4F4] p-3 text-xs text-[#155E63]">
+                Penolakan akan secara atomik mengembalikan{' '}
+                <strong className="tabular-data">{formatPoints(rejectTarget.pointsAmount)}</strong> ke saldo
+                aktif warga melalui entri <strong>REFUND</strong> baru di PointLedger.
+              </p>
+              <form onSubmit={handleRejectSubmit} className="mt-4 space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="payout-reject-reason">Alasan Penolakan (Wajib, min 5 karakter)</Label>
+                  <textarea
+                    id="payout-reject-reason"
+                    rows={3}
+                    value={rejectReason}
+                    onChange={(e) => setRejectReason(e.target.value)}
+                    placeholder="Contoh: Nomor rekening tujuan tidak valid atau nama pemilik tidak sesuai"
+                    className="w-full resize-none rounded-[20px] border border-input bg-white px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-[1.5px] focus:border-primary focus:outline-none"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Button type="button" variant="outline" onClick={() => setRejectTarget(null)}>
+                    Batal
+                  </Button>
+                  <Button type="submit" variant="destructive" disabled={rejecting}>
+                    {rejecting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    <span>Tolak &amp; Refund</span>
+                  </Button>
+                </div>
+              </form>
             </div>
-            <p className="mt-2 rounded-xl border border-accent-border bg-accent-soft p-3 text-xs text-accent-ink">
-              Penolakan akan secara atomik mengembalikan{' '}
-              <strong className="tabular-data">{formatPoints(rejectTarget.pointsAmount)}</strong> ke saldo
-              aktif warga melalui entri <strong>REFUND</strong> baru di PointLedger.
-            </p>
-            <form onSubmit={handleRejectSubmit} className="mt-4 space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="payout-reject-reason">Alasan Penolakan (Wajib, min 5 karakter)</Label>
-                <textarea
-                  id="payout-reject-reason"
-                  rows={3}
-                  value={rejectReason}
-                  onChange={(e) => setRejectReason(e.target.value)}
-                  placeholder="Contoh: Nomor rekening tujuan tidak valid atau nama pemilik tidak sesuai"
-                  className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground"
-                />
-              </div>
-              <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={() => setRejectTarget(null)}>
-                  Batal
-                </Button>
-                <Button type="submit" variant="destructive" disabled={rejecting}>
-                  {rejecting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                  <span>Tolak &amp; Kembalikan Poin</span>
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

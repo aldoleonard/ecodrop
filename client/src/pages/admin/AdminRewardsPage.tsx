@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CheckCircle2, Gift, Loader2, Pencil, Plus, Power, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -148,29 +149,30 @@ export function AdminRewardsPage() {
   const pendingClaimsCount = redemptions.filter((r) => r.status === 'PENDING').length;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
+          <p className="text-sm font-medium text-muted-foreground">Insentif warga · Kota Bandung</p>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[32px]">
             Manajemen Reward &amp; Klaim
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Kelola stok katalog hadiah dan selesaikan antrean klaim warga.
           </p>
         </div>
-        <Button onClick={openCreate}>
+        <Button onClick={openCreate} className="w-full sm:w-auto">
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span>Tambah Reward</span>
         </Button>
       </div>
 
-      <div className="flex gap-2 rounded-2xl border border-border bg-card p-1.5">
+      <div className="flex gap-1.5 rounded-full border border-border bg-card p-1.5">
         <button
           type="button"
           onClick={() => setTab('catalog')}
           className={cn(
-            'flex-1 rounded-xl py-2.5 text-sm font-semibold transition-colors',
-            tab === 'catalog' ? 'bg-primary text-primary-foreground' : 'text-slate-700 hover:bg-muted'
+            'flex-1 rounded-full py-2.5 text-sm font-semibold transition-colors',
+            tab === 'catalog' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
           )}
         >
           Katalog Reward ({rewards.length})
@@ -179,49 +181,49 @@ export function AdminRewardsPage() {
           type="button"
           onClick={() => setTab('redemptions')}
           className={cn(
-            'flex-1 rounded-xl py-2.5 text-sm font-semibold transition-colors',
-            tab === 'redemptions' ? 'bg-primary text-primary-foreground' : 'text-slate-700 hover:bg-muted'
+            'flex-1 rounded-full py-2.5 text-sm font-semibold transition-colors',
+            tab === 'redemptions' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
           )}
         >
-          Antrean Klaim ({pendingClaimsCount} Pending)
+          Antrean Klaim ({pendingClaimsCount} Menunggu)
         </button>
       </div>
 
       {loading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((n) => (
-            <Skeleton key={n} className="h-44 rounded-2xl" />
+            <Skeleton key={n} className="h-52 rounded-[30px]" />
           ))}
         </div>
       ) : tab === 'catalog' ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {rewards.map((r) => (
-            <Card key={r.id} className={!r.isActive ? 'opacity-70' : undefined}>
-              <CardHeader className="pb-2">
+            <Card key={r.id} className={!r.isActive ? 'opacity-75' : undefined}>
+              <CardHeader className="pb-3">
                 <div className="flex items-center justify-between gap-2">
-                  <Badge variant="primary">{r.category}</Badge>
+                  <Badge variant="neutral">{r.category}</Badge>
                   <Badge variant={r.isActive ? 'available' : 'neutral'}>
                     {r.isActive ? 'Aktif' : 'Nonaktif'}
                   </Badge>
                 </div>
-                <CardTitle className="mt-2 text-[15px]">{r.name}</CardTitle>
+                <CardTitle className="mt-2 text-base">{r.name}</CardTitle>
                 <CardDescription>{r.description}</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-muted/50 p-3 text-center">
+              <CardContent className="space-y-3.5">
+                <div className="ios-subcard grid grid-cols-3 gap-2 bg-muted/55 p-3 text-center">
                   <div>
-                    <p className="text-[10px] text-muted-foreground">Harga</p>
-                    <p className="tabular-data text-xs font-bold text-accent-ink">
+                    <p className="text-[11px] text-muted-foreground">Harga</p>
+                    <p className="tabular-data mt-0.5 text-xs font-bold text-[#155E63]">
                       {formatPoints(r.pointsCost)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-muted-foreground">Stok</p>
-                    <p className="tabular-data text-xs font-bold text-foreground">{r.stock}</p>
+                    <p className="text-[11px] text-muted-foreground">Stok</p>
+                    <p className="tabular-data mt-0.5 text-xs font-bold text-foreground">{r.stock}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-muted-foreground">Diklaim</p>
-                    <p className="tabular-data text-xs font-bold text-foreground">{r.redemptionCount ?? 0}</p>
+                    <p className="text-[11px] text-muted-foreground">Diklaim</p>
+                    <p className="tabular-data mt-0.5 text-xs font-bold text-foreground">{r.redemptionCount ?? 0}</p>
                   </div>
                 </div>
                 <div className="flex gap-2">
@@ -248,11 +250,11 @@ export function AdminRewardsPage() {
                 {redemptions.map((item) => (
                   <div
                     key={item.id}
-                    className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="tabular-data rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-bold text-primary">
+                        <span className="code-mono rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
                           {item.claimCode}
                         </span>
                         <Badge variant={item.status === 'FULFILLED' ? 'available' : 'warning'}>
@@ -264,8 +266,8 @@ export function AdminRewardsPage() {
                       </div>
                       <p className="text-sm font-semibold text-foreground">{item.reward.name}</p>
                       <p className="text-xs text-muted-foreground">
-                        Warga: {item.user?.fullName} ({item.user?.email}) •{' '}
-                        <span className="tabular-data font-medium text-accent-ink">
+                        Warga: {item.user?.fullName} ({item.user?.email}) ·{' '}
+                        <span className="tabular-data font-semibold text-[#155E63]">
                           {formatPoints(item.pointsSpent)}
                         </span>
                       </p>
@@ -290,130 +292,152 @@ export function AdminRewardsPage() {
         </Card>
       )}
 
-      {/* Modal Add/Edit Reward */}
-      {modalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-lg">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Gift className="h-4 w-4 text-primary" aria-hidden="true" />
-                <h2 className="font-display text-lg font-bold text-foreground">
-                  {editing ? 'Edit Reward' : 'Tambah Reward'}
-                </h2>
+      {/* Portaled Modal Add/Edit Reward */}
+      {modalOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label={editing ? 'Edit Reward' : 'Tambah Reward'}
+          >
+            <div className="ios-card animate-popover-in w-full max-w-md border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Gift className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
+                  <h2 className="font-display text-lg font-bold text-foreground">
+                    {editing ? 'Edit Reward' : 'Tambah Reward'}
+                  </h2>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 rounded-full"
+                  onClick={() => setModalOpen(false)}
+                  aria-label="Tutup"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </Button>
               </div>
-              <Button variant="ghost" size="icon" onClick={() => setModalOpen(false)} aria-label="Tutup">
-                <X className="h-4 w-4" aria-hidden="true" />
-              </Button>
+              <form onSubmit={handleSaveReward} className="mt-4 space-y-3.5">
+                <div className="space-y-1">
+                  <Label htmlFor="rew-name">Nama Reward</Label>
+                  <Input
+                    id="rew-name"
+                    value={formState.name}
+                    onChange={(e) => setFormState({ ...formState, name: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="rew-desc">Deskripsi</Label>
+                  <Input
+                    id="rew-desc"
+                    value={formState.description}
+                    onChange={(e) => setFormState({ ...formState, description: e.target.value })}
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-2.5">
+                  <div className="space-y-1">
+                    <Label htmlFor="rew-cat">Kategori</Label>
+                    <SelectDropdown
+                      id="rew-cat"
+                      value={formState.category}
+                      onChange={(v) => setFormState({ ...formState, category: v })}
+                      shape="field"
+                      className="w-full"
+                      options={[
+                        { value: 'VOUCHER', label: 'Voucher' },
+                        { value: 'DONATION', label: 'Donasi' },
+                        { value: 'MERCHANDISE', label: 'Merchandise' },
+                      ]}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="rew-pts">Poin</Label>
+                    <Input
+                      id="rew-pts"
+                      type="number"
+                      className="tabular-data"
+                      value={formState.pointsCost}
+                      onChange={(e) => setFormState({ ...formState, pointsCost: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="rew-stock">Stok</Label>
+                    <Input
+                      id="rew-stock"
+                      type="number"
+                      className="tabular-data"
+                      value={formState.stock}
+                      onChange={(e) => setFormState({ ...formState, stock: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 pt-2">
+                  <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
+                    Batal
+                  </Button>
+                  <Button type="submit" disabled={saving}>
+                    {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    <span>Simpan</span>
+                  </Button>
+                </div>
+              </form>
             </div>
-            <form onSubmit={handleSaveReward} className="mt-4 space-y-3.5">
-              <div className="space-y-1">
-                <Label htmlFor="rew-name">Nama Reward</Label>
-                <Input
-                  id="rew-name"
-                  value={formState.name}
-                  onChange={(e) => setFormState({ ...formState, name: e.target.value })}
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="rew-desc">Deskripsi</Label>
-                <Input
-                  id="rew-desc"
-                  value={formState.description}
-                  onChange={(e) => setFormState({ ...formState, description: e.target.value })}
-                />
-              </div>
-              <div className="grid grid-cols-3 gap-2.5">
-                <div className="space-y-1">
-                  <Label htmlFor="rew-cat">Kategori</Label>
-                  <SelectDropdown
-                    id="rew-cat"
-                    value={formState.category}
-                    onChange={(v) => setFormState({ ...formState, category: v })}
-                    shape="field"
-                    className="w-full"
-                    options={[
-                      { value: 'VOUCHER', label: 'VOUCHER' },
-                      { value: 'DONATION', label: 'DONATION' },
-                      { value: 'MERCHANDISE', label: 'MERCHANDISE' },
-                    ]}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="rew-pts">Poin</Label>
-                  <Input
-                    id="rew-pts"
-                    type="number"
-                    className="tabular-data"
-                    value={formState.pointsCost}
-                    onChange={(e) => setFormState({ ...formState, pointsCost: e.target.value })}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="rew-stock">Stok</Label>
-                  <Input
-                    id="rew-stock"
-                    type="number"
-                    className="tabular-data"
-                    value={formState.stock}
-                    onChange={(e) => setFormState({ ...formState, stock: e.target.value })}
-                  />
-                </div>
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
-                  Batal
-                </Button>
-                <Button type="submit" disabled={saving}>
-                  {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                  <span>Simpan</span>
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
-      {/* Modal Fulfill Claim */}
-      {fulfillTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-lg">
-            <h2 className="font-display text-lg font-bold text-foreground">
-              Fulfill Klaim {fulfillTarget.claimCode}
-            </h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {fulfillTarget.reward.name} untuk {fulfillTarget.user?.fullName}
-            </p>
-            <form onSubmit={handleFulfill} className="mt-4 space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="fulfill-notes">Catatan Fulfillment (Opsional)</Label>
-                <Input
-                  id="fulfill-notes"
-                  placeholder="Contoh: Kode e-voucher dikirim via notifikasi"
-                  value={fulfillNotes}
-                  onChange={(e) => setFulfillNotes(e.target.value)}
-                />
+      {/* Portaled Modal Fulfill Claim */}
+      {fulfillTarget &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Penuhi Klaim Reward"
+          >
+            <div className="ios-card animate-popover-in w-full max-w-md border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-bold text-foreground">
+                  Penuhi Klaim {fulfillTarget.claimCode}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => !fulfilling && setFulfillTarget(null)}
+                  aria-label="Tutup"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
               </div>
-              <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={() => setFulfillTarget(null)}>
-                  Batal
-                </Button>
-                <Button type="submit" disabled={fulfilling}>
-                  {fulfilling && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                  <span>Tandai Terpenuhi</span>
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+              <p className="mt-1 text-xs text-muted-foreground">
+                {fulfillTarget.reward.name} untuk {fulfillTarget.user?.fullName}
+              </p>
+              <form onSubmit={handleFulfill} className="mt-4 space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="fulfill-notes">Catatan Pemenuhan (Opsional)</Label>
+                  <Input
+                    id="fulfill-notes"
+                    placeholder="Contoh: Kode e-voucher dikirim via notifikasi"
+                    value={fulfillNotes}
+                    onChange={(e) => setFulfillNotes(e.target.value)}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Button type="button" variant="outline" onClick={() => setFulfillTarget(null)}>
+                    Batal
+                  </Button>
+                  <Button type="submit" disabled={fulfilling}>
+                    {fulfilling && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    <span>Tandai Terpenuhi</span>
+                  </Button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
