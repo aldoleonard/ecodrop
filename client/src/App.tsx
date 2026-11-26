@@ -15,6 +15,7 @@ import { CollectorDropOffPage } from '@/pages/collector/CollectorDropOffPage';
 import { CollectorTasksPage } from '@/pages/collector/CollectorTasksPage';
 import { ExploreDropPointsPage } from '@/pages/ExploreDropPointsPage';
 import { LoginPage } from '@/pages/LoginPage';
+import { NotFoundPage } from '@/pages/NotFoundPage';
 import { CreateOrderPage } from '@/pages/orders/CreateOrderPage';
 import { OrderDetailPage } from '@/pages/orders/OrderDetailPage';
 import { UserOrdersPage } from '@/pages/orders/UserOrdersPage';
@@ -127,7 +128,7 @@ export default function App() {
           </Route>
         </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
   );

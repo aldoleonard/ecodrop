@@ -213,11 +213,11 @@
 }
 
 *:hover::-webkit-scrollbar-thumb {
-  background-color: rgba(21, 94, 99, 0.36);
+  background-color: rgba(24, 24, 27, 0.42);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(21, 94, 99, 0.65);
+  background-color: #18181b;
 }
 
 @supports not selector(::-webkit-scrollbar) {
@@ -226,7 +226,7 @@
     scrollbar-color: transparent transparent;
   }
   *:hover {
-    scrollbar-color: rgba(21, 94, 99, 0.36) transparent;
+    scrollbar-color: rgba(24, 24, 27, 0.42) transparent;
   }
 }
 

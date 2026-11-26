@@ -8,6 +8,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
+        brand: ['"Sora"', 'system-ui', 'sans-serif'],
         display: ['"Manrope"', 'system-ui', '-apple-system', 'sans-serif'],
         sans: ['"Manrope"', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
