@@ -62,14 +62,14 @@ export function NotificationBell() {
       {/* Quiet SSE Live Connection Indicator */}
       {sseStatus === 'connected' ? (
         <span
-          className="hidden items-center gap-1.5 rounded-md border border-cyan-200 bg-cyan-50 px-2 py-1 text-[11px] font-medium text-[#0E7490] sm:inline-flex"
+          className="hidden items-center gap-1.5 rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-1 text-[11px] font-semibold text-[#0B7285] sm:inline-flex"
           title="Pembaruan real-time aktif"
         >
-          <span className="h-1.5 w-1.5 rounded-full bg-[#0E7490]" aria-hidden="true" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[#0B7285]" aria-hidden="true" />
           <span>Live</span>
         </span>
       ) : sseStatus === 'connecting' ? (
-        <span className="hidden items-center gap-1 rounded-md border border-yellow-300 bg-yellow-100 px-2 py-1 text-[11px] font-medium text-[#854D0E] sm:inline-flex">
+        <span className="hidden items-center gap-1 rounded-full border border-yellow-300 bg-yellow-100 px-2.5 py-1 text-[11px] font-medium text-[#854D0E] sm:inline-flex">
           <RefreshCw className="h-3 w-3 animate-spin" aria-hidden="true" />
           <span>Menyambung</span>
         </span>
@@ -77,7 +77,7 @@ export function NotificationBell() {
         <button
           type="button"
           onClick={() => void connect()}
-          className="hidden items-center gap-1 rounded-md border border-slate-300 bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-200 sm:inline-flex"
+          className="hidden items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-muted sm:inline-flex"
         >
           <RefreshCw className="h-3 w-3" aria-hidden="true" />
           <span>Sambungkan</span>
@@ -90,7 +90,7 @@ export function NotificationBell() {
         onClick={() => setOpen((v) => !v)}
         aria-label={`Notifikasi${unreadCount > 0 ? `, ${unreadCount} belum dibaca` : ''}`}
         aria-expanded={open}
-        className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Bell className="h-4 w-4" aria-hidden="true" />
         {unreadCount > 0 && (
