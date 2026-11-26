@@ -188,8 +188,39 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
       {/* Top Asymmetric Bento Row (5 + 7 cols — replaces generic 4-box template) */}
       {loading && !summary ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12" aria-busy="true">
-          <Skeleton className="ios-card h-64 lg:col-span-5" />
-          <Skeleton className="ios-card h-64 lg:col-span-7" />
+          <span className="sr-only">Memuat data Eco-Wallet...</span>
+          <div className="ios-card flex flex-col justify-between gap-5 border border-border bg-card p-6 lg:col-span-5">
+            <div className="flex items-start justify-between">
+              <div className="space-y-2">
+                <Skeleton className="h-3.5 w-32 rounded-full" />
+                <Skeleton className="h-10 w-44 rounded-full" />
+                <Skeleton className="h-3 w-48 rounded-full" />
+              </div>
+              <Skeleton className="h-10 w-10 rounded-full" />
+            </div>
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-2 gap-2.5">
+                <Skeleton className="ios-subcard h-16" />
+                <Skeleton className="ios-subcard h-16" />
+              </div>
+              <Skeleton className="h-11 w-full rounded-full" />
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Skeleton className="h-10 w-full rounded-full" />
+              <Skeleton className="h-10 w-full rounded-full" />
+            </div>
+          </div>
+          <div className="ios-card space-y-4 border border-border bg-card p-6 lg:col-span-7">
+            <div className="space-y-1.5">
+              <Skeleton className="h-5 w-48 rounded-full" />
+              <Skeleton className="h-3.5 w-72 rounded-full" />
+            </div>
+            <Skeleton className="ios-subcard h-28 w-full" />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Skeleton className="ios-subcard h-20" />
+              <Skeleton className="ios-subcard h-20" />
+            </div>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">

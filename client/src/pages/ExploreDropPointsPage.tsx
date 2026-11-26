@@ -386,8 +386,29 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
               {loading ? (
                 <div className="space-y-2.5" aria-busy="true">
                   <span className="sr-only">Memuat daftar drop-point...</span>
-                  {[1, 2, 3].map((n) => (
-                    <Skeleton key={n} className="ios-card h-36" />
+                  {[1, 2, 3, 4].map((n) => (
+                    <div key={n} className="ios-card space-y-3 border border-border bg-card p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex-1 space-y-1.5">
+                          <Skeleton className="h-4 w-40 rounded-full" />
+                          <Skeleton className="h-3 w-52 rounded-full" />
+                        </div>
+                        <Skeleton className="h-5 w-14 rounded-full" />
+                      </div>
+                      <Skeleton className="h-3 w-28 rounded-full" />
+                      <div className="space-y-1.5">
+                        <div className="flex justify-between">
+                          <Skeleton className="h-3 w-24 rounded-full" />
+                          <Skeleton className="h-3 w-20 rounded-full" />
+                        </div>
+                        <Skeleton className="h-2 w-full rounded-full" />
+                      </div>
+                      <div className="flex gap-1.5">
+                        <Skeleton className="h-5 w-20 rounded-full" />
+                        <Skeleton className="h-5 w-24 rounded-full" />
+                        <Skeleton className="h-5 w-16 rounded-full" />
+                      </div>
+                    </div>
                   ))}
                 </div>
               ) : error ? (

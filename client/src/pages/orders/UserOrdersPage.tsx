@@ -329,8 +329,34 @@ export function UserOrdersPage() {
       {/* Content */}
       {loading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2" aria-busy="true">
+          <span className="sr-only">Memuat daftar pesanan...</span>
           {[1, 2, 3, 4].map((n) => (
-            <Skeleton key={n} className="ios-card h-52" />
+            <div key={n} className="ios-card flex flex-col justify-between gap-5 border border-border bg-card p-5 sm:p-6">
+              <div className="space-y-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="h-6 w-24 rounded-full" />
+                    <Skeleton className="h-4 w-24 rounded-full" />
+                  </div>
+                  <Skeleton className="h-6 w-24 rounded-full" />
+                </div>
+                <div className="space-y-2">
+                  <Skeleton className="h-5 w-48 rounded-full" />
+                  <Skeleton className="h-3.5 w-56 rounded-full" />
+                </div>
+                <div className="flex gap-1.5">
+                  <Skeleton className="h-6 w-28 rounded-full" />
+                  <Skeleton className="h-6 w-24 rounded-full" />
+                </div>
+              </div>
+              <div className="flex items-center justify-between border-t border-border/80 pt-4">
+                <div className="space-y-1">
+                  <Skeleton className="h-3 w-20 rounded-full" />
+                  <Skeleton className="h-5 w-24 rounded-full" />
+                </div>
+                <Skeleton className="h-9 w-32 rounded-full" />
+              </div>
+            </div>
           ))}
         </div>
       ) : filteredOrders.length === 0 ? (

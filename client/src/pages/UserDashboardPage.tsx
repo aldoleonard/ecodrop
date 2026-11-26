@@ -98,10 +98,86 @@ export function UserDashboardPage() {
 
       {loading && !summary ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12" aria-busy="true">
-          <Skeleton className="ios-card h-64 lg:col-span-5" />
-          <Skeleton className="ios-card h-64 lg:col-span-7" />
-          <Skeleton className="ios-card h-72 lg:col-span-8" />
-          <Skeleton className="ios-card h-72 lg:col-span-4" />
+          <span className="sr-only">Memuat beranda warga...</span>
+          {/* Left 5-col Saldo Card Skeleton */}
+          <div className="ios-card flex flex-col justify-between gap-6 border border-border bg-card p-6 lg:col-span-5">
+            <div className="flex items-start justify-between">
+              <div className="space-y-2">
+                <Skeleton className="h-3.5 w-32 rounded-full" />
+                <Skeleton className="h-10 w-44 rounded-full" />
+              </div>
+              <Skeleton className="h-10 w-10 rounded-full" />
+            </div>
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-2 gap-2.5">
+                <Skeleton className="ios-subcard h-16" />
+                <Skeleton className="ios-subcard h-16" />
+              </div>
+              <Skeleton className="h-11 w-full rounded-full" />
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Skeleton className="h-10 w-full rounded-full" />
+              <Skeleton className="h-10 w-full rounded-full" />
+            </div>
+          </div>
+
+          {/* Right 7-col Active Order + 2 Shortcuts Skeleton */}
+          <div className="flex flex-col justify-between gap-4 lg:col-span-7">
+            <div className="ios-card space-y-4 border border-border bg-card p-6">
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-2">
+                  <Skeleton className="h-5 w-44 rounded-full" />
+                  <Skeleton className="h-3.5 w-64 rounded-full" />
+                </div>
+                <Skeleton className="h-9 w-28 rounded-full" />
+              </div>
+              <Skeleton className="ios-subcard h-24 w-full" />
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="ios-card flex items-center gap-3.5 border border-border bg-card p-5">
+                <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-28 rounded-full" />
+                  <Skeleton className="h-3 w-36 rounded-full" />
+                </div>
+              </div>
+              <div className="ios-card flex items-center gap-3.5 border border-border bg-card p-5">
+                <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-32 rounded-full" />
+                  <Skeleton className="h-3 w-36 rounded-full" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom 8-col Recent Orders + 4-col Nearby Drop-Points Skeleton */}
+          <div className="ios-card space-y-4 border border-border bg-card p-6 lg:col-span-8">
+            <div className="flex items-center justify-between">
+              <div className="space-y-1.5">
+                <Skeleton className="h-5 w-36 rounded-full" />
+                <Skeleton className="h-3.5 w-56 rounded-full" />
+              </div>
+              <Skeleton className="h-9 w-24 rounded-full" />
+            </div>
+            <div className="space-y-2">
+              {[1, 2, 3, 4].map((n) => (
+                <Skeleton key={n} className="ios-subcard h-14 w-full" />
+              ))}
+            </div>
+          </div>
+          <div className="ios-card space-y-3 border border-border bg-card p-6 lg:col-span-4">
+            <div className="flex items-start justify-between">
+              <div className="space-y-1.5">
+                <Skeleton className="h-5 w-36 rounded-full" />
+                <Skeleton className="h-3.5 w-44 rounded-full" />
+              </div>
+              <Skeleton className="h-9 w-9 rounded-full" />
+            </div>
+            {[1, 2, 3].map((n) => (
+              <Skeleton key={n} className="ios-subcard h-24 w-full" />
+            ))}
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">

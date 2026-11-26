@@ -207,8 +207,25 @@ export function RewardsPage() {
       {/* Content */}
       {loading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+          <span className="sr-only">Memuat katalog reward...</span>
           {[1, 2, 3].map((n) => (
-            <Skeleton key={n} className="ios-card h-60" />
+            <div key={n} className="ios-card flex flex-col justify-between gap-5 border border-border bg-card p-5 sm:p-6">
+              <div className="space-y-3.5">
+                <div className="flex items-center justify-between">
+                  <Skeleton className="h-6 w-24 rounded-full" />
+                  <Skeleton className="h-4 w-16 rounded-full" />
+                </div>
+                <div className="space-y-2">
+                  <Skeleton className="h-5 w-48 rounded-full" />
+                  <Skeleton className="h-3.5 w-full rounded-full" />
+                  <Skeleton className="h-3.5 w-4/5 rounded-full" />
+                </div>
+              </div>
+              <div className="space-y-3">
+                <Skeleton className="ios-subcard h-12 w-full" />
+                <Skeleton className="h-10 w-full rounded-full" />
+              </div>
+            </div>
           ))}
         </div>
       ) : tab === 'catalog' ? (
