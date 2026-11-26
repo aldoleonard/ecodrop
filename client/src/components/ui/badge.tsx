@@ -2,17 +2,18 @@ import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
+// Quiet, borderless-feel architectural micro-tags (avoids overused bordered AI-slop pills)
 const badgeVariants = cva(
-  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium tracking-tight',
+  'inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1 text-xs font-medium tracking-tight',
   {
     variants: {
       variant: {
-        neutral: 'border-border bg-muted text-foreground/80',
-        primary: 'border-accent-border bg-accent-soft text-accent-ink',
-        points: 'border-accent-border bg-accent-soft text-accent-ink',
-        available: 'border-[#B8E3EE] bg-[#EBF6FA] text-[#0D6E8A]',
-        warning: 'border-[#F5D89A] bg-[#FEF6E4] text-[#9A6300]',
-        danger: 'border-[#F8BBD0] bg-[#FDECEF] text-[#A3163C]',
+        neutral: 'bg-muted text-foreground/80',
+        primary: 'bg-accent-soft text-accent-ink',
+        points: 'bg-accent-soft text-accent-ink',
+        available: 'bg-[#EEF6F6] text-[#155E63]',
+        warning: 'bg-[#FBF5E9] text-[#8A5A12]',
+        danger: 'bg-[#FBF0F3] text-[#9B2242]',
       },
     },
     defaultVariants: {

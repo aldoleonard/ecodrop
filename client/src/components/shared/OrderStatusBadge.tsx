@@ -2,6 +2,7 @@ import { BadgeCheck, Clock, Truck, UserCheck, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { OrderStatus } from '@/types/order';
 
+// Quiet architectural status micro-tags (calm semantic tint, no heavy borders or loud neon)
 export const ORDER_STATUS_META: Record<
   OrderStatus,
   {
@@ -12,27 +13,27 @@ export const ORDER_STATUS_META: Record<
 > = {
   PENDING: {
     label: 'Menunggu',
-    className: 'border-yellow-300 bg-yellow-100 text-[#854D0E]',
+    className: 'bg-[#FBF5E9] text-[#8A5A12]',
     icon: Clock,
   },
   ASSIGNED: {
     label: 'Kurir Ditugaskan',
-    className: 'border-blue-200 bg-blue-50 text-[#1D4ED8]',
+    className: 'bg-[#EEF2F6] text-[#243B53]',
     icon: UserCheck,
   },
   ON_THE_WAY: {
     label: 'Menuju Lokasi',
-    className: 'border-indigo-200 bg-indigo-50 text-[#4338CA]',
+    className: 'bg-[#EEF2F6] text-[#1B2D40]',
     icon: Truck,
   },
   COMPLETED: {
     label: 'Selesai',
-    className: 'border-cyan-200 bg-cyan-50 text-[#0E7490]',
+    className: 'bg-[#EEF6F6] text-[#155E63]',
     icon: BadgeCheck,
   },
   CANCELLED: {
     label: 'Dibatalkan',
-    className: 'border-slate-300 bg-slate-100 text-[#475569]',
+    className: 'bg-muted text-muted-foreground',
     icon: XCircle,
   },
 };
@@ -43,7 +44,7 @@ export function OrderStatusBadge({ status, className }: { status: OrderStatus; c
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium',
+        'inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1 text-xs font-medium',
         meta.className,
         className
       )}

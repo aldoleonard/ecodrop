@@ -4,43 +4,43 @@
 
 @layer base {
   :root {
-    /* EcoDrop Design System v2: Warm Stone, Deep Ink & Single Cobalt Indigo Accent */
-    --background: 60 11% 95%;          /* #F4F4F1 — Matte Warm Stone Canvas */
-    --foreground: 223 16% 8%;          /* #111318 — Deep Ink */
-    --card: 0 0% 100%;                 /* #FFFFFF — Pure Bento Surface */
-    --card-foreground: 223 16% 8%;     /* #111318 */
+    /* EcoDrop Design System v2.1: Warm Paper, Deep Charcoal & Steel Navy */
+    --background: 45 18% 96%;          /* #F6F5F2 — Warm Paper Canvas */
+    --foreground: 240 6% 10%;          /* #18181B — Deep Charcoal */
+    --card: 0 0% 100%;                 /* #FFFFFF — Pure Surface */
+    --card-foreground: 240 6% 10%;     /* #18181B */
     --popover: 0 0% 100%;              /* #FFFFFF */
-    --popover-foreground: 223 16% 8%;  /* #111318 */
+    --popover-foreground: 240 6% 10%;  /* #18181B */
 
     /* Subtle Surfaces & Hairline Borders */
-    --muted: 60 10% 91%;               /* #ECECE7 — Nested Tile / Track */
-    --muted-foreground: 225 8% 39%;    /* #5C606C — Muted Ink (WCAG AA >= 5.7:1) */
-    --border: 60 9% 89%;               /* #E6E6E1 — Hairline Structural Border */
-    --input: 60 7% 80%;                /* #CECEC8 — Crisp Control Border */
-    --ring: 230 100% 58%;              /* #2B4EFF — Focus Ring */
+    --muted: 38 17% 92%;               /* #EFECE7 — Warm Sand Subtle Tile */
+    --muted-foreground: 240 4% 42%;    /* #67676F — Calm Muted Ink (WCAG AA >= 5.5:1) */
+    --border: 40 13% 89%;              /* #E8E6E1 — Hairline Border */
+    --input: 40 10% 82%;               /* #D5D2CB — Control Border */
+    --ring: 211 40% 23%;               /* #243B53 — Steel Navy Focus Ring */
 
-    /* Single Brand Accent: Cobalt Indigo (Unified across Brand, Focus & Eco-Points) */
-    --primary: 230 100% 58%;           /* #2B4EFF — Cobalt Indigo */
+    /* Primary Action: Deep Charcoal (Clean, timeless, zero electric blue) */
+    --primary: 240 6% 10%;             /* #18181B — Deep Charcoal */
     --primary-foreground: 0 0% 100%;   /* #FFFFFF */
-    --primary-hover: 230 85% 48%;      /* #1B3BE0 */
-    --primary-soft: 230 100% 97%;      /* #EEF1FF */
+    --primary-hover: 240 5% 18%;       /* #2B2B30 */
+    --primary-soft: 210 33% 95%;       /* #EEF2F6 — Calm Steel Tint */
 
-    /* Primary Solid Chrome: Deep Ink */
-    --secondary: 223 16% 8%;           /* #111318 — Deep Ink */
+    /* Secondary / Dark Anchor Surface */
+    --secondary: 240 6% 10%;           /* #18181B */
     --secondary-foreground: 0 0% 100%; /* #FFFFFF */
 
-    /* Eco-Points Alias -> Unified with Cobalt Indigo (Zero competing purple) */
-    --accent: 230 100% 58%;            /* #2B4EFF */
+    /* Calm Editorial Brand Accent: Steel Navy (Links, highlights, Eco-Points emphasis) */
+    --accent: 211 40% 23%;             /* #243B53 — Steel Navy */
     --accent-foreground: 0 0% 100%;    /* #FFFFFF */
-    --accent-soft: 230 100% 97%;       /* #EEF1FF */
-    --accent-ink: 231 76% 48%;         /* #1E3AD8 (WCAG AA 7.8:1 on #EEF1FF) */
-    --accent-border: 228 100% 89%;     /* #C9D4FF */
+    --accent-soft: 210 33% 95%;        /* #EEF2F6 */
+    --accent-ink: 211 40% 23%;         /* #243B53 (WCAG AAA 10.6:1 on #EEF2F6) */
+    --accent-border: 211 31% 87%;      /* #D3DCE6 */
 
-    /* Destructive / Critical Status */
-    --destructive: 344 74% 44%;        /* #C41E4A — Rose Crimson */
+    /* Restrained Semantic Danger */
+    --destructive: 344 64% 37%;        /* #9B2242 — Muted Wine */
     --destructive-foreground: 0 0% 100%;
-    --destructive-soft: 349 85% 96%;   /* #FDECEF */
-    --destructive-ink: 344 76% 37%;    /* #A3163C */
+    --destructive-soft: 345 58% 96%;   /* #FBF0F3 */
+    --destructive-ink: 344 64% 37%;    /* #9B2242 */
 
     --radius: 1.25rem;
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -58,7 +58,6 @@
 
   body {
     @apply bg-background font-sans text-foreground antialiased;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     overflow-x: clip;
   }
 
@@ -87,11 +86,16 @@
   }
 }
 
+/* Keep big numbers in the EXACT same heading/body font (Manrope) with tabular alignment */
 .tabular-data {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Reserve monospace strictly for short booking codes (ECO-XXXX) & coordinates */
+.code-mono {
   @apply font-mono tabular-nums;
 }
 
-/* Smooth keyframe for custom dropdown & popover menus */
 @keyframes popover-in {
   from {
     opacity: 0;
@@ -113,21 +117,20 @@
   }
 }
 
-/* Leaflet overrides aligned with Warm Stone & Deep Ink */
 .leaflet-container {
-  font-family: 'DM Sans', system-ui, sans-serif;
-  background-color: #ecece7;
+  font-family: 'Manrope', system-ui, sans-serif;
+  background-color: #efece7;
   z-index: 1;
 }
 
 .leaflet-tile-pane {
-  filter: saturate(0.68) contrast(0.97) brightness(1.03);
+  filter: saturate(0.62) contrast(0.97) brightness(1.03);
 }
 
 .leaflet-popup-content-wrapper {
   border-radius: 20px;
   border: 1px solid hsl(var(--border));
-  box-shadow: 0 12px 32px rgba(17, 19, 24, 0.12);
+  box-shadow: 0 12px 32px rgba(24, 24, 27, 0.1);
 }
 
 .custom-dp-marker {

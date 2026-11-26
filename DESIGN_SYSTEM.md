@@ -10,18 +10,18 @@
 
 ## 1. Design Philosophy & Aesthetic Direction
 
-### 1.1 Tema Visual: *Warm Stone, Deep Ink & Cobalt Indigo*
-EcoDrop Suite adalah platform **reverse logistics** dan **buku besar poin lingkungan (ledger)** untuk tiga peran (Warga, Kurir lapangan, dan Admin operasional). Design System v2 mengunci **1 warna aksen brand tunggal** agar seluruh halaman bersih, terpadu, dan bebas warna yang saling bertabrakan:
+### 1.1 Tema Visual: *Warm Paper, Deep Charcoal & Steel Navy*
+EcoDrop Suite adalah platform **reverse logistics** dan **buku besar poin lingkungan (ledger)** untuk tiga peran (Warga, Kurir lapangan, dan Admin operasional). Design System v2.1 mengunci palet yang tenang, editorial, dan bebas warna biru terang AI-slop:
 
-- **Monokrom Hangat sebagai Mayoritas Chrome (90% UI):** Kanvas **Warm Stone (`#F4F4F1`)**, kartu **Pure White (`#FFFFFF`)** dengan garis tepi halus `#E6E6E1`, dan aksi/navigasi utama **Deep Ink (`#111318`)**.
-- **Satu Aksen Brand Tunggal — Cobalt Indigo (`#2B4EFF`):** Dipakai secara konsisten untuk fokus, penekanan CTA hero, saldo Eco-Points, dan sorotan grafik aktif. Tidak ada warna ungu/biru lain yang bersaing di tombol atau ikon.
-- **Tipografi Editorial & Presisi:** **`Outfit`** (Display/Heading, kurva geometris selaras dengan radius iOS), **`DM Sans`** (Body UI dengan optical sizing), dan **`IBM Plex Mono`** (`tabular-nums` untuk `kg`, `PTS`, `kg CO₂e`, `ECO-XXXX`, koordinat).
-- **Smooth iOS Corner Radius (Konsentris & Konsisten):**
-  - Semua **Button, Pill Nav, Badge, Segmented Control, Filter Dropdown Trigger**: `rounded-full`.
-  - **Input Form & Popover Menu Dropdown**: `rounded-2xl` (`16px`–`20px`).
-  - **Bento Card & Panel**: `rounded-[28px]` dengan sub-kartu konsentris `rounded-[20px]`.
-  - **Modal & Drawer**: `rounded-[32px]`.
-- **Sidebar-Free Floating Header Bar:** Seluruh role (`USER`, `COLLECTOR`, `ADMIN`) menggunakan floating top header bar + mobile bottom dock/sheet, tanpa sidebar generik.
+- **Kanvas & Permukaan Hangat:** **Warm Paper (`#F6F5F2`)** dengan kartu **Pure White (`#FFFFFF`)** dan border halus `#E8E6E1`.
+- **Warna Primer Tunggal — Deep Charcoal (`#18181B`):** Dipakai secara konsisten untuk heading, tombol primer, navigasi aktif, dan 1 kartu anchor gelap per dashboard.
+- **Aksen Sekunder Tenang — Steel Navy (`#243B53`):** Dipakai secara disiplin untuk link, focus ring, dan penekanan halus tanpa warna biru neon/ungu yang bertabrakan.
+- **Tipografi Tunggal Terpadu:** **`Manrope`** untuk Display, Heading, Body UI, **dan seluruh angka KPI besar (`tabular-nums`)** agar tidak ada benturan font antara judul dan angka; **`IBM Plex Mono`** dibatasi khusus untuk kode booking pendek (`ECO-XXXX`) dan koordinat.
+- **Smooth iOS Corner Radius & Anti-Pill-Clutter:**
+  - **Button:** `rounded-full` (seragam di semua varian).
+  - **Card Bento:** `rounded-[26px]` dengan sub-kartu konsentris `rounded-[18px]`.
+  - **Status Tag & Badge:** `rounded-[8px]` soft-tinted tanpa border mencolok (menggantikan pill/dot berlebihan).
+  - **Navigasi Header:** Tab teks bersih ber-underline aktif (bukan tumpukan pill mengambang) dan tanpa badge dot `• Live` di header.
 
 ### 1.2 Daftar Pantangan Visual (Hard Rules & Anti-AI-Slop)
 1. **DILARANG Warna Hijau & Terakota** sebagai warna dominan brand/tombol/navigasi.

@@ -4,25 +4,25 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-[transform,background-color,border-color,color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 cursor-pointer',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-[transform,background-color,border-color,color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 cursor-pointer',
   {
     variants: {
       variant: {
-        // Primary chrome CTA: Deep Ink
-        default: 'bg-secondary text-secondary-foreground hover:bg-[#232732]',
-        // Single Brand Accent CTA (max 1 focal CTA per screen): Cobalt Indigo
+        // Unified Primary CTA: Deep Charcoal
+        default: 'bg-primary text-primary-foreground hover:bg-primary-hover',
         primary: 'bg-primary text-primary-foreground hover:bg-primary-hover',
-        accent: 'bg-primary text-primary-foreground hover:bg-primary-hover',
+        // Calm Editorial Accent CTA: Steel Navy
+        accent: 'bg-accent text-accent-foreground hover:bg-[#1B2D40]',
         // Soft surface CTA
-        secondary: 'bg-muted text-foreground hover:bg-[#E2E2DC]',
+        secondary: 'bg-muted text-foreground hover:bg-[#E5E1D9]',
         outline: 'border border-border bg-card text-foreground hover:border-foreground/25 hover:bg-muted/60',
         ghost: 'text-foreground hover:bg-muted',
-        destructive: 'bg-destructive text-destructive-foreground hover:bg-[#A3163C]',
+        destructive: 'bg-destructive text-destructive-foreground hover:bg-[#7E1B35]',
       },
       size: {
         default: 'h-10 px-5',
         sm: 'h-9 px-4 text-xs',
-        lg: 'h-12 min-h-[48px] px-6 text-sm font-semibold',
+        lg: 'h-12 min-h-[48px] px-6 text-sm',
         icon: 'h-10 w-10',
       },
     },

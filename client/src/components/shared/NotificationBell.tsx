@@ -58,43 +58,18 @@ export function NotificationBell() {
   }
 
   return (
-    <div className="relative flex items-center gap-2" ref={panelRef}>
-      {/* Quiet SSE Live Connection Indicator */}
-      {sseStatus === 'connected' ? (
-        <span
-          className="hidden items-center gap-1.5 rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-1 text-[11px] font-semibold text-[#0B7285] sm:inline-flex"
-          title="Pembaruan real-time aktif"
-        >
-          <span className="h-1.5 w-1.5 rounded-full bg-[#0B7285]" aria-hidden="true" />
-          <span>Live</span>
-        </span>
-      ) : sseStatus === 'connecting' ? (
-        <span className="hidden items-center gap-1 rounded-full border border-yellow-300 bg-yellow-100 px-2.5 py-1 text-[11px] font-medium text-[#854D0E] sm:inline-flex">
-          <RefreshCw className="h-3 w-3 animate-spin" aria-hidden="true" />
-          <span>Menyambung</span>
-        </span>
-      ) : (
-        <button
-          type="button"
-          onClick={() => void connect()}
-          className="hidden items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-muted sm:inline-flex"
-        >
-          <RefreshCw className="h-3 w-3" aria-hidden="true" />
-          <span>Sambungkan</span>
-        </button>
-      )}
-
-      {/* Bell Trigger */}
+    <div className="relative flex items-center" ref={panelRef}>
+      {/* Clean Bell Trigger (SSE status lives quietly inside the popover, not as a header pill) */}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label={`Notifikasi${unreadCount > 0 ? `, ${unreadCount} belum dibaca` : ''}`}
         aria-expanded={open}
-        className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <Bell className="h-4 w-4" aria-hidden="true" />
+        <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
         {unreadCount > 0 && (
-          <span className="tabular-data absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-white">
+          <span className="tabular-data absolute right-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-white">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
@@ -105,14 +80,27 @@ export function NotificationBell() {
         <div
           role="region"
           aria-label="Daftar Notifikasi"
-          className="absolute right-0 top-12 z-50 w-80 overflow-hidden rounded-2xl border border-border bg-card shadow-lg sm:w-96"
+          className="animate-popover-in absolute right-0 top-11 z-50 w-80 overflow-hidden rounded-[22px] border border-border bg-card shadow-[0_14px_36px_rgba(24,24,27,0.12)] sm:w-96"
         >
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <div>
               <p className="font-display text-sm font-bold text-foreground">Notifikasi</p>
-              <p className="text-[11px] text-muted-foreground">
-                {unreadCount > 0 ? `${unreadCount} belum dibaca` : 'Semua sudah dibaca'}
-              </p>
+              <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
+                <span>{unreadCount > 0 ? `${unreadCount} belum dibaca` : 'Semua sudah dibaca'}</span>
+                <span>·</span>
+                {sseStatus === 'connected' ? (
+                  <span className="text-[#155E63]">Pembaruan otomatis aktif</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void connect()}
+                    className="inline-flex items-center gap-1 font-medium text-foreground underline"
+                  >
+                    <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                    <span>Sambungkan</span>
+                  </button>
+                )}
+              </div>
             </div>
             {unreadCount > 0 && (
               <Button variant="ghost" size="sm" onClick={() => void markAllAsRead()}>
@@ -135,17 +123,17 @@ export function NotificationBell() {
                   onClick={() => handleSelectNotification(item)}
                   className={cn(
                     'flex w-full flex-col items-start gap-1 px-4 py-3 text-left transition-colors hover:bg-muted/60',
-                    !item.isRead && 'bg-primary-soft/35'
+                    !item.isRead && 'bg-accent-soft/50'
                   )}
                 >
                   <div className="flex w-full items-start justify-between gap-2">
                     <span className="text-xs font-semibold text-foreground">{item.title}</span>
                     {!item.isRead && (
-                      <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
+                      <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
                     )}
                   </div>
                   <p className="text-xs leading-4 text-muted-foreground">{item.message}</p>
-                  <span className="tabular-data text-[10px] text-muted-foreground">
+                  <span className="tabular-data text-[11px] text-muted-foreground">
                     {formatDateTime(item.createdAt)}
                   </span>
                 </button>
