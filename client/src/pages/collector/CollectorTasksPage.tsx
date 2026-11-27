@@ -1173,10 +1173,22 @@ export function CollectorTasksPage() {
           <>
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span className="code-mono rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
                     {detailTarget.bookingCode}
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyCode(detailTarget.bookingCode)}
+                    aria-label={`Salin kode ${detailTarget.bookingCode}`}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    {copiedCode === detailTarget.bookingCode ? (
+                      <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </button>
                   <OrderStatusBadge status={detailTarget.status} />
                 </div>
                 <button
