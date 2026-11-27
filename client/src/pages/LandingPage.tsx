@@ -54,7 +54,6 @@ export function LandingPage() {
   const [simCategoryId, setSimCategoryId] = useState('');
   const [simWeightKg, setSimWeightKg] = useState(5);
   const [stepMode, setStepMode] = useState<'pickup' | 'dropoff'>('pickup');
-  const [stepSlot, setStepSlot] = useState<'pagi' | 'siang' | 'sore'>('pagi');
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSectionId | null>(null);
 
@@ -353,7 +352,7 @@ export function LandingPage() {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-xs font-semibold text-muted-foreground">
-                          Pilih slot penjemputan
+                          Slot penjemputan tersedia
                         </p>
                         <span className="text-xs font-semibold text-[#155E63]">Kota Bandung</span>
                       </div>
@@ -364,33 +363,17 @@ export function LandingPage() {
                             { id: 'siang', label: 'Siang', hours: '12:00-15:00' },
                             { id: 'sore', label: 'Sore', hours: '15:00-18:00' },
                           ] as const
-                        ).map((slot) => {
-                          const active = stepSlot === slot.id;
-                          return (
-                            <button
-                              key={slot.id}
-                              type="button"
-                              tabIndex={stepMode === 'pickup' ? 0 : -1}
-                              onClick={() => setStepSlot(slot.id)}
-                              className={cn(
-                                'rounded-[14px] px-3 py-2.5 text-left transition-colors',
-                                active
-                                  ? 'bg-[#18181B] text-white'
-                                  : 'bg-background text-foreground hover:bg-[#E8E5DF]'
-                              )}
-                            >
-                              <p className="text-xs font-bold">{slot.label}</p>
-                              <p
-                                className={cn(
-                                  'tabular-data mt-0.5 text-[11px]',
-                                  active ? 'text-zinc-300' : 'text-muted-foreground'
-                                )}
-                              >
-                                {slot.hours}
-                              </p>
-                            </button>
-                          );
-                        })}
+                        ).map((slot) => (
+                          <div
+                            key={slot.id}
+                            className="flex h-[60px] flex-col justify-center rounded-[14px] bg-background px-3.5"
+                          >
+                            <p className="text-xs font-bold text-foreground">{slot.label}</p>
+                            <p className="tabular-data mt-0.5 text-[11px] text-muted-foreground">
+                              {slot.hours}
+                            </p>
+                          </div>
+                        ))}
                       </div>
                     </div>
 
@@ -407,12 +390,12 @@ export function LandingPage() {
                         </p>
                         <span className="text-xs font-semibold text-[#155E63]">Siap pindai</span>
                       </div>
-                      <div className="mt-3 flex items-center justify-between gap-4 rounded-[14px] bg-background px-3.5 py-2.5">
+                      <div className="mt-3 flex h-[60px] items-center justify-between gap-4 rounded-[14px] bg-background px-3.5">
                         <div className="min-w-0">
                           <p className="code-mono text-sm font-bold text-foreground">
                             ECO-DROP-BDG
                           </p>
-                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
                             Berlaku di seluruh Drop-Point aktif Kota Bandung
                           </p>
                         </div>
