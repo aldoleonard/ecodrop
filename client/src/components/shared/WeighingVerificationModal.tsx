@@ -348,25 +348,30 @@ export function WeighingVerificationModal({
             </div>
 
             {/* Live Final Preview */}
-            <div className="ios-subcard grid grid-cols-3 gap-2 border border-[#155E63]/15 bg-[#E9F4F4] p-4 text-center">
-              <div>
-                <p className="text-[11px] text-muted-foreground">Berat Aktual</p>
-                <p className="mt-0.5 font-display text-sm font-bold tabular-nums text-foreground">
-                  {formatKg(summary.totalAct, 2)}
-                </p>
+            <div className="space-y-1.5">
+              <div className="ios-subcard grid grid-cols-3 gap-2 border border-[#155E63]/15 bg-[#E9F4F4] p-4 text-center">
+                <div>
+                  <p className="text-[11px] text-muted-foreground">Berat Aktual</p>
+                  <p className="mt-0.5 font-display text-sm font-bold tabular-nums text-foreground">
+                    {formatKg(summary.totalAct, 2)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-muted-foreground">Poin Dasar</p>
+                  <p className="mt-0.5 font-display text-sm font-bold tabular-nums text-[#155E63]">
+                    {formatPoints(summary.totalPoints)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-muted-foreground">Reduksi CO₂e</p>
+                  <p className="mt-0.5 font-display text-sm font-bold tabular-nums text-[#155E63]">
+                    {summary.totalCo2.toFixed(2)} kg
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="text-[11px] text-muted-foreground">Poin Dasar</p>
-                <p className="mt-0.5 font-display text-sm font-bold tabular-nums text-[#155E63]">
-                  {formatPoints(summary.totalPoints)}
-                </p>
-              </div>
-              <div>
-                <p className="text-[11px] text-muted-foreground">Reduksi CO₂e</p>
-                <p className="mt-0.5 font-display text-sm font-bold tabular-nums text-[#155E63]">
-                  {summary.totalCo2.toFixed(2)} kg
-                </p>
-              </div>
+              <p className="px-1 text-center text-[11px] text-muted-foreground">
+                Bonus Eco-Tier warga (+5% hingga +15%) dihitung otomatis saat transaksi selesai.
+              </p>
             </div>
 
             <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:justify-end">
