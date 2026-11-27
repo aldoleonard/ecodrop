@@ -120,7 +120,7 @@ export function UserShell() {
         'bg-background pt-16',
         isMapRoute
           ? 'flex h-[100dvh] flex-col overflow-hidden'
-          : 'min-h-[100dvh] pb-24 lg:pb-12'
+          : 'min-h-[100dvh] pb-24 lg:pb-8'
       )}
     >
       <header
@@ -266,7 +266,7 @@ export function UserShell() {
           'mx-auto w-full max-w-[1360px] px-4 lg:px-8',
           isMapRoute
             ? 'flex min-h-0 flex-1 flex-col overflow-hidden pb-[calc(64px+env(safe-area-inset-bottom,0px)+12px)] pt-3 lg:pb-4 lg:pt-4'
-            : 'pt-6 lg:pt-8'
+            : 'pt-5 lg:pt-6'
         )}
       >
         <div
