@@ -18,11 +18,7 @@ import {
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import {
-  BadgeIllustration,
-  CourierRadarChart,
-  RadarMetric,
-} from '@/components/gamification/GamificationArtwork';
+import { BadgeIllustration } from '@/components/gamification/GamificationArtwork';
 import { CoordinatePickerMap } from '@/components/shared/CoordinatePickerMap';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -32,7 +28,6 @@ import { api, getApiErrorMessage } from '@/lib/api';
 import { cn, formatPoints } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
 import { ApiSuccessResponse, AuthUser } from '@/types/auth';
-import { PublicUserProfileDto } from '@/types/order';
 import { WalletAchievementsDto } from '@/types/wallet';
 
 const profileSchema = z
@@ -82,9 +77,6 @@ export function ProfilePage() {
   const [achievements, setAchievements] = useState<WalletAchievementsDto | null>(null);
   const [savingShowcase, setSavingShowcase] = useState(false);
 
-  // Collector own radar preview
-  const [collectorRadar, setCollectorRadar] = useState<RadarMetric[] | null>(null);
-
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -95,22 +87,11 @@ export function ProfilePage() {
   const [savingPassword, setSavingPassword] = useState(false);
 
   useEffect(() => {
-    if (!user) return;
-    if (user.role === 'USER') {
-      void api
-        .get<ApiSuccessResponse<WalletAchievementsDto>>('/wallet/achievements')
-        .then((res) => setAchievements(res.data.data))
-        .catch(() => {});
-    } else if (user.role === 'COLLECTOR') {
-      void api
-        .get<ApiSuccessResponse<PublicUserProfileDto>>(`/users/${user.id}/public-profile`)
-        .then((res) => {
-          if (res.data.data.role === 'COLLECTOR') {
-            setCollectorRadar(res.data.data.radarMetrics);
-          }
-        })
-        .catch(() => {});
-    }
+    if (!user || user.role !== 'USER') return;
+    void api
+      .get<ApiSuccessResponse<WalletAchievementsDto>>('/wallet/achievements')
+      .then((res) => setAchievements(res.data.data))
+      .catch(() => {});
   }, [user]);
 
   const initials = (user?.fullName ?? 'U')
@@ -673,19 +654,29 @@ export function ProfilePage() {
         </Card>
       )}
 
-      {/* Collector: Self Hexagonal Performance Radar Card */}
-      {user?.role === 'COLLECTOR' && collectorRadar && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Profil Performa Kurir Anda</CardTitle>
-            <CardDescription>
-              Grafik performa ini juga tampil saat warga melihat profil Anda di Papan Peringkat Kurir Teladan Bandung.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <CourierRadarChart metrics={collectorRadar} />
-          </CardContent>
-        </Card>
+      {/* Collector: Shortcut to dedicated Performance & Badges page */}
+      {user?.role === 'COLLECTOR' && (
+        <div className="ios-card flex flex-col justify-between gap-4 border border-border bg-card p-5 sm:flex-row sm:items-center sm:p-6">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="font-display text-base font-bold text-foreground">
+                Performa, Radar &amp; Lencana Kurir
+              </h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Pantau grafik radar 6 sumbu, progres lencana, riwayat ulasan warga, dan Papan Peringkat Kurir Bandung.
+              </p>
+            </div>
+          </div>
+          <Button asChild variant="outline" size="default" className="w-full shrink-0 sm:w-auto">
+            <Link to="/collector/performance">
+              <span>Buka Performa &amp; Lencana</span>
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </Button>
+        </div>
       )}
     </div>
   );

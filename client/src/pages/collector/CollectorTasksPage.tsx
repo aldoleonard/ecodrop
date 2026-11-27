@@ -2,15 +2,14 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowUpRight,
-  Award,
   Calendar,
   Check,
   CheckCircle2,
   ChevronRight,
+  Copy,
   Eye,
   ExternalLink,
   Hand,
-  Info,
   Loader2,
   Map as MapIcon,
   MapPin,
@@ -21,7 +20,6 @@ import {
   RotateCcw,
   Scale,
   Search,
-  Sparkles,
   Star,
   Truck,
   X,
@@ -43,7 +41,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { COLLECTOR_RANKS, getCollectorShiftProgress } from '@/lib/gamification';
 import { cn, formatKg, formatPoints } from '@/lib/utils';
-import { useAuthStore } from '@/stores/auth.store';
 import { useRealtimeStore } from '@/stores/realtime.store';
 import { ApiSuccessResponse } from '@/types/auth';
 import {
@@ -85,7 +82,6 @@ const routePinIcon = L.divIcon({
 });
 
 export function CollectorTasksPage() {
-  const { user } = useAuthStore();
   const [orders, setOrders] = useState<OrderDto[]>([]);
   const [availableOrders, setAvailableOrders] = useState<OrderDto[]>([]);
   const [reputation, setReputation] = useState<CollectorReputationDto | null>(null);
@@ -97,9 +93,9 @@ export function CollectorTasksPage() {
   const [declineTarget, setDeclineTarget] = useState<OrderDto | null>(null);
   const [declineReason, setDeclineReason] = useState('');
   const [declining, setDeclining] = useState(false);
-  const [repModalOpen, setRepModalOpen] = useState(false);
   const [detailTarget, setDetailTarget] = useState<OrderDto | null>(null);
   const [showRouteMap, setShowRouteMap] = useState(false);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   // Public Profile Modal (inspect citizen tier/badges OR own courier radar/badges)
   const [selectedProfile, setSelectedProfile] = useState<PublicUserProfileDto | null>(null);
@@ -203,20 +199,29 @@ export function CollectorTasksPage() {
 
   const metrics = useMemo(() => {
     let activeCount = 0;
+    let activeLoadKg = 0;
     let completedCount = 0;
     let totalWeighedKg = 0;
 
     for (const order of orders) {
       if (order.status === 'ASSIGNED' || order.status === 'ON_THE_WAY') {
         activeCount += 1;
+        activeLoadKg += order.totalEstimatedWeightKg;
       } else if (order.status === 'COMPLETED') {
         completedCount += 1;
         totalWeighedKg += order.totalActualWeightKg ?? order.totalEstimatedWeightKg;
       }
     }
 
-    return { activeCount, completedCount, totalWeighedKg };
+    return { activeCount, activeLoadKg, completedCount, totalWeighedKg };
   }, [orders]);
+
+  function handleCopyCode(code: string) {
+    void navigator.clipboard?.writeText(code);
+    setCopiedCode(code);
+    toast.success(`Kode ${code} disalin`);
+    window.setTimeout(() => setCopiedCode((prev) => (prev === code ? null : prev)), 1800);
+  }
 
   const shiftStats = useMemo(
     () => getCollectorShiftProgress(metrics.completedCount, metrics.totalWeighedKg),
@@ -331,184 +336,98 @@ export function CollectorTasksPage() {
         </div>
       </div>
 
-      {/* Top Asymmetric Bento Row (5-col Dark Courier Rank Anchor + 7-col Shift Target & Hub Status) */}
+      {/* Compact Operational Shift Strip (keeps Active Pickups high on mobile; full gamification lives in /collector/performance) */}
       {loading ? (
-        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12" aria-busy="true">
-          <span className="sr-only">Memuat manifest dan reputasi kurir...</span>
-          <div className="ios-card flex flex-col justify-between gap-4 border border-border bg-card p-5 sm:p-6 lg:col-span-5">
-            <div className="flex items-start justify-between gap-3">
-              <div className="space-y-2">
-                <Skeleton className="h-3.5 w-32 rounded-full" />
-                <Skeleton className="h-7 w-44 rounded-full" />
-                <Skeleton className="h-4 w-28 rounded-full" />
-              </div>
-              <Skeleton className="h-12 w-12 shrink-0 rounded-2xl" />
+        <div className="ios-card flex flex-col gap-3 border border-border bg-card p-5 lg:flex-row lg:items-center lg:justify-between" aria-busy="true">
+          <span className="sr-only">Memuat ringkasan shift kurir...</span>
+          <div className="flex items-center gap-3.5">
+            <Skeleton className="h-11 w-11 shrink-0 rounded-2xl" />
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-40 rounded-full" />
+              <Skeleton className="h-3.5 w-60 max-w-full rounded-full" />
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              <Skeleton className="ios-subcard h-16" />
-              <Skeleton className="ios-subcard h-16" />
-            </div>
-            <Skeleton className="h-10 w-full rounded-full" />
           </div>
-          <div className="ios-card flex flex-col justify-between gap-4 border border-border bg-card p-5 sm:p-6 lg:col-span-7">
-            <div className="flex items-start justify-between gap-3">
-              <div className="space-y-1.5">
-                <Skeleton className="h-5 w-44 rounded-full" />
-                <Skeleton className="h-3.5 w-64 max-w-full rounded-full" />
-              </div>
-              <Skeleton className="h-9 w-36 rounded-full" />
-            </div>
-            <Skeleton className="ios-subcard h-16 w-full" />
-            <Skeleton className="ios-subcard h-14 w-full" />
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-9 w-44 rounded-full" />
+            <Skeleton className="h-10 w-40 rounded-full" />
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
-          {/* Left (5 cols): Matte Deep Charcoal Courier Reputation Anchor Card */}
-          <div className="ios-card flex flex-col justify-between gap-5 border border-[#27272A] bg-primary p-5 text-white selection:bg-white selection:text-foreground sm:p-6 lg:col-span-5">
-            <div className="flex items-start justify-between gap-3">
+        <div className="space-y-3">
+          <div className="ios-card flex flex-col gap-4 border border-border bg-card p-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex items-center gap-3.5">
+              <CollectorRankEmblem totalKg={metrics.totalWeighedKg} size={44} />
               <div className="min-w-0">
-                <p className="text-xs font-medium text-[#94D2D6]">
-                  Jenjang Kurir · Level {rankLevel}/{COLLECTOR_RANKS.length}
-                </p>
-                <h2 className="mt-1 truncate font-display text-2xl font-bold tracking-tight text-white">
-                  {shiftStats.rankName}
-                </h2>
-                <div className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-[#D4D4D8]">
-                  <Star className="h-3.5 w-3.5 fill-[#FBBF24] text-[#FBBF24]" aria-hidden="true" />
-                  <span className="tabular-data font-semibold text-white">
-                    {reputation?.averageRating !== null && reputation?.averageRating !== undefined
-                      ? `${formatRating(reputation.averageRating)} / 5`
-                      : 'Kurir Baru'}
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-display text-sm font-bold text-foreground">
+                    Lv.{rankLevel} · {shiftStats.rankName}
+                  </p>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-background px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-foreground">
+                    <Star className="h-3 w-3 fill-[#8A5A12] text-[#8A5A12]" aria-hidden="true" />
+                    <span>
+                      {reputation?.averageRating !== null && reputation?.averageRating !== undefined
+                        ? `${formatRating(reputation.averageRating)} / 5 (${reputation.totalReviews})`
+                        : 'Kurir Baru'}
+                    </span>
                   </span>
-                  {reputation && reputation.totalReviews > 0 && (
-                    <span className="text-[#A1A1AA]">· {reputation.totalReviews} ulasan warga</span>
-                  )}
                 </div>
-              </div>
-              <CollectorRankEmblem totalKg={metrics.totalWeighedKg} size={48} />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="ios-subcard border border-[#27272A] bg-[#202024] p-3.5">
-                <p className="text-[11px] text-[#A1A1AA]">Tepat waktu</p>
-                <p className="tabular-data mt-0.5 font-display text-lg font-bold text-[#94D2D6]">
-                  {reputation?.onTimeRate ?? 100}%
-                </p>
-              </div>
-              <div className="ios-subcard border border-[#27272A] bg-[#202024] p-3.5">
-                <p className="text-[11px] text-[#A1A1AA]">Penyelesaian</p>
-                <p className="tabular-data mt-0.5 font-display text-lg font-bold text-white">
-                  {reputation?.completionRate ?? 100}%
-                </p>
-              </div>
-            </div>
-
-            <Button
-              type="button"
-              variant="inverse"
-              size="default"
-              onClick={() => user && void openPublicProfile(user.id)}
-              className="w-full"
-            >
-              <Sparkles className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
-              <span>Lihat Profil &amp; Radar Performa</span>
-            </Button>
-          </div>
-
-          {/* Right (7 cols): Shift Target, Top Appreciation Tags & Hub Capacity */}
-          <div className="ios-card flex flex-col justify-between gap-4 border border-border bg-card p-5 sm:p-6 lg:col-span-7">
-            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-              <div>
-                <h2 className="font-display text-lg font-bold text-foreground">
-                  Progres Shift &amp; Apresiasi Warga
-                </h2>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Selesaikan penjemputan tepat waktu untuk menjaga skor radar dan membuka lencana kurir.
+                  Beban rute aktif{' '}
+                  <strong className="tabular-data text-foreground">
+                    {formatKg(metrics.activeLoadKg, 1)}
+                  </strong>
+                  {' · '}Tepat waktu{' '}
+                  <strong className="tabular-data text-[#155E63]">{reputation?.onTimeRate ?? 100}%</strong>
                 </p>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setRepModalOpen(true)}
-                className="w-full shrink-0 sm:w-auto"
-              >
-                <Info className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Jenjang &amp; Ulasan</span>
-              </Button>
             </div>
 
-            <div className="space-y-3">
-              {/* Shift Progress Subcard */}
-              <div className="ios-subcard bg-background p-4">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-foreground">Target penjemputan shift</span>
-                  <span className="tabular-data font-bold text-[#155E63]">
-                    {shiftStats.completedCount}/{shiftStats.shiftTarget} selesai · {shiftStats.shiftPercent}%
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+              <div className="w-full space-y-1.5 sm:w-52">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-muted-foreground">Target shift</span>
+                  <span className="tabular-data font-bold text-foreground">
+                    {shiftStats.completedCount}/{shiftStats.shiftTarget} selesai
                   </span>
                 </div>
-                <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-muted">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                   <div
                     className="h-full rounded-full bg-[#155E63] transition-all duration-300"
                     style={{ width: `${shiftStats.shiftPercent}%` }}
                   />
                 </div>
-                {reputation && reputation.topTags.length > 0 && (
-                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] font-medium text-muted-foreground">Apresiasi warga:</span>
-                    {reputation.topTags.slice(0, 4).map((t) => (
-                      <span
-                        key={t.tag}
-                        className="rounded-full bg-[#E9F4F4] px-2.5 py-0.5 text-[11px] font-semibold text-[#155E63]"
-                      >
-                        {t.tag} ({t.count})
-                      </span>
-                    ))}
-                  </div>
-                )}
               </div>
 
-              {/* Hub Capacity Status Subcard */}
-              {crowdedDropPoints.length > 0 ? (
-                <div className="ios-subcard flex flex-col gap-2 border border-[#8A5A12]/25 bg-[#FBF3E4] px-4 py-3 text-xs text-[#8A5A12] sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-start gap-2.5 sm:items-center">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 sm:mt-0" aria-hidden="true" />
-                    <span>
-                      <strong>Kapasitas hub padat:</strong>{' '}
-                      {crowdedDropPoints
-                        .map((dp) => `${dp.name} (${Math.round(dp.occupancyPercent)}%)`)
-                        .join(', ')}
-                    </span>
-                  </div>
-                  <Link
-                    to="/collector/drop-points"
-                    className="inline-flex shrink-0 items-center gap-1 font-semibold underline underline-offset-2 hover:text-foreground"
-                  >
-                    <span>Peta Hub</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                </div>
-              ) : (
-                <div className="ios-subcard flex flex-col gap-2 bg-background px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
-                  <span className="inline-flex items-center gap-2 text-muted-foreground">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#155E63]" aria-hidden="true" />
-                    <span>
-                      Seluruh <strong className="text-foreground">{dropPoints.length} Drop-Point Bandung</strong>{' '}
-                      dalam kapasitas normal.
-                    </span>
-                  </span>
-                  <Link
-                    to="/collector/drop-points"
-                    className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#155E63] hover:underline"
-                  >
-                    <span>Lihat Peta Hub</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                </div>
-              )}
+              <Button asChild variant="outline" size="default" className="w-full shrink-0 sm:w-auto">
+                <Link to="/collector/performance">
+                  <span>Performa &amp; Lencana</span>
+                  <ArrowUpRight className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
+                </Link>
+              </Button>
             </div>
           </div>
+
+          {crowdedDropPoints.length > 0 && (
+            <div className="ios-subcard flex flex-col gap-2 border border-[#8A5A12]/25 bg-[#FBF3E4] px-4 py-3 text-xs text-[#8A5A12] sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-2.5 sm:items-center">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 sm:mt-0" aria-hidden="true" />
+                <span>
+                  <strong>Perhatian kapasitas hub:</strong>{' '}
+                  {crowdedDropPoints
+                    .map((dp) => `${dp.name} (${Math.round(dp.occupancyPercent)}%)`)
+                    .join(', ')}{' '}
+                  sedang padat.
+                </span>
+              </div>
+              <Link
+                to="/collector/drop-points"
+                className="inline-flex shrink-0 items-center gap-1 font-semibold underline underline-offset-2 hover:text-foreground"
+              >
+                <span>Cek Peta Hub</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          )}
         </div>
       )}
 
@@ -748,9 +667,23 @@ export function CollectorTasksPage() {
                     >
                       <div className="space-y-3.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="code-mono rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
-                            {order.bookingCode}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="code-mono rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
+                              {order.bookingCode}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyCode(order.bookingCode)}
+                              aria-label={`Salin kode ${order.bookingCode}`}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                            >
+                              {copiedCode === order.bookingCode ? (
+                                <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                              )}
+                            </button>
+                          </div>
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
@@ -927,9 +860,23 @@ export function CollectorTasksPage() {
                   >
                     <div className="space-y-3.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="code-mono rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
-                          {order.bookingCode}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="code-mono rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
+                            {order.bookingCode}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyCode(order.bookingCode)}
+                            aria-label={`Salin kode ${order.bookingCode}`}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                          >
+                            {copiedCode === order.bookingCode ? (
+                              <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                          </button>
+                        </div>
                         <OrderStatusBadge status={order.status} />
                       </div>
 
@@ -1045,9 +992,23 @@ export function CollectorTasksPage() {
                   >
                     <div className="space-y-3.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="code-mono rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
-                          {order.bookingCode}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="code-mono rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
+                            {order.bookingCode}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyCode(order.bookingCode)}
+                            aria-label={`Salin kode ${order.bookingCode}`}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                          >
+                            {copiedCode === order.bookingCode ? (
+                              <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                          </button>
+                        </div>
                         <OrderStatusBadge status={order.status} />
                       </div>
 
@@ -1200,151 +1161,6 @@ export function CollectorTasksPage() {
             </form>
           </>
         )}
-      </Modal>
-
-      {/* Collector Reputation, Rank & Citizen Reviews Modal */}
-      <Modal
-        open={repModalOpen}
-        onClose={() => setRepModalOpen(false)}
-        ariaLabel="Detail Reputasi & Peringkat Kurir"
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <CollectorRankEmblem totalKg={metrics.totalWeighedKg} size={44} />
-            <div>
-              <h2 className="font-display text-lg font-bold text-foreground">
-                Jenjang &amp; Ulasan Kurir
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Rincian penilaian warga, ketepatan jadwal, dan tingkatan kurir Bandung.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setRepModalOpen(false)}
-            aria-label="Tutup"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="mt-5 grid grid-cols-3 gap-2.5 text-center">
-          <div className="ios-subcard bg-background p-3">
-            <p className="text-[11px] text-muted-foreground">Rating Warga</p>
-            <p className="tabular-data mt-1 font-display text-base font-bold text-foreground">
-              {reputation?.averageRating !== null && reputation?.averageRating !== undefined
-                ? `${formatRating(reputation.averageRating)} / 5`
-                : 'Baru'}
-            </p>
-          </div>
-          <div className="ios-subcard bg-background p-3">
-            <p className="text-[11px] text-muted-foreground">Tepat Waktu</p>
-            <p className="tabular-data mt-1 font-display text-base font-bold text-[#155E63]">
-              {reputation?.onTimeRate ?? 100}%
-            </p>
-          </div>
-          <div className="ios-subcard bg-background p-3">
-            <p className="text-[11px] text-muted-foreground">Penyelesaian</p>
-            <p className="tabular-data mt-1 font-display text-base font-bold text-foreground">
-              {reputation?.completionRate ?? 100}%
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-4 space-y-2">
-          <p className="text-xs font-semibold text-muted-foreground">Jenjang Kurir</p>
-          {COLLECTOR_RANKS.map((rank) => {
-            const isCurrent = shiftStats.rankName === rank.name;
-            const unlocked = metrics.totalWeighedKg >= rank.minKg;
-            return (
-              <div
-                key={rank.name}
-                className={cn(
-                  'ios-subcard flex items-center justify-between gap-3 border p-3.5',
-                  isCurrent ? 'border-[#155E63]/35 bg-[#E9F4F4]' : 'border-border bg-background'
-                )}
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <CollectorRankEmblem totalKg={rank.minKg} size={34} />
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="font-display text-sm font-bold text-foreground">{rank.name}</p>
-                      {isCurrent && (
-                        <span className="rounded-full bg-[#155E63] px-2 py-0.5 text-[10px] font-semibold text-white">
-                          Aktif
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-0.5 text-xs text-muted-foreground">{rank.description}</p>
-                  </div>
-                </div>
-                <div className="flex shrink-0 flex-col items-end gap-1">
-                  <span className="tabular-data text-xs font-bold text-foreground">
-                    {rank.minKg === 0 ? '0 kg' : `${rank.minKg}+ kg`}
-                  </span>
-                  {unlocked && (
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#155E63] text-white">
-                      <Check className="h-3 w-3" aria-hidden="true" />
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {reputation && reputation.recentReviews.length > 0 && (
-          <div className="mt-4 space-y-2">
-            <p className="text-xs font-semibold text-muted-foreground">Ulasan Warga Terbaru</p>
-            {reputation.recentReviews.map((rev) => (
-              <div key={rev.id} className="ios-subcard space-y-1.5 bg-background p-3.5 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-foreground">
-                    {rev.reviewerName} · <span className="code-mono">{rev.bookingCode}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-bold text-foreground">
-                    <Star className="h-3 w-3 fill-[#8A5A12] text-[#8A5A12]" aria-hidden="true" />
-                    <span className="tabular-data">{rev.rating} / 5</span>
-                  </span>
-                </div>
-                {rev.tags.length > 0 && (
-                  <div className="flex flex-wrap gap-1">
-                    {rev.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full bg-[#E9F4F4] px-2 py-0.5 text-[11px] font-medium text-[#155E63]"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                )}
-                {rev.comment && <p className="italic text-muted-foreground">"{rev.comment}"</p>}
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-end">
-          <Button
-            type="button"
-            variant="outline"
-            size="default"
-            onClick={() => {
-              setRepModalOpen(false);
-              if (user) void openPublicProfile(user.id);
-            }}
-            className="w-full sm:w-auto"
-          >
-            <Award className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
-            <span>Lihat Radar &amp; Lencana</span>
-          </Button>
-          <Button type="button" size="default" onClick={() => setRepModalOpen(false)} className="w-full sm:w-auto">
-            Tutup
-          </Button>
-        </div>
       </Modal>
 
       {/* Collector Order Detail Modal */}
