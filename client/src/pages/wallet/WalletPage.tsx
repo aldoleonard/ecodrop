@@ -5,6 +5,8 @@ import {
   ArrowUpRight,
   Banknote,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Download,
   Gift,
@@ -69,6 +71,8 @@ function escapeCsvCell(value: string | number): string {
   return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
 }
 
+const LEDGER_PAGE_SIZE = 10;
+
 export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 'payout' }) {
   const user = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
@@ -81,6 +85,7 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
   const [payouts, setPayouts] = useState<PayoutRequestDto[]>([]);
   const [ledgerFilter, setLedgerFilter] = useState<'' | LedgerType>('');
   const [ledgerSearch, setLedgerSearch] = useState('');
+  const [ledgerPage, setLedgerPage] = useState(1);
   const [payoutStatusFilter, setPayoutStatusFilter] = useState<'' | PayoutStatus>('');
   const [copiedRefId, setCopiedRefId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -153,6 +158,17 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
         LEDGER_BADGE[row.type].label.toLowerCase().includes(q)
     );
   }, [ledger, ledgerSearch]);
+
+  useEffect(() => {
+    setLedgerPage(1);
+  }, [ledgerSearch, ledgerFilter]);
+
+  const totalLedgerPages = Math.max(1, Math.ceil(filteredLedger.length / LEDGER_PAGE_SIZE));
+  const safeLedgerPage = Math.min(ledgerPage, totalLedgerPages);
+  const paginatedLedger = useMemo(() => {
+    const start = (safeLedgerPage - 1) * LEDGER_PAGE_SIZE;
+    return filteredLedger.slice(start, start + LEDGER_PAGE_SIZE);
+  }, [filteredLedger, safeLedgerPage]);
 
   const filteredPayouts = useMemo(() => {
     if (!payoutStatusFilter) return payouts;
@@ -665,7 +681,7 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
               </div>
             ) : (
               <div className="space-y-3">
-                {filteredLedger.map((row) => {
+                {paginatedLedger.map((row) => {
                   const meta = LEDGER_BADGE[row.type];
                   const Icon = meta.icon;
                   const isPositive = row.amount > 0;
@@ -702,6 +718,41 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
                     </div>
                   );
                 })}
+
+                {totalLedgerPages > 1 && (
+                  <div className="flex flex-col items-center justify-between gap-3 border-t border-border/80 pt-4 sm:flex-row">
+                    <p className="tabular-data text-xs text-muted-foreground">
+                      Menampilkan {(safeLedgerPage - 1) * LEDGER_PAGE_SIZE + 1}–
+                      {Math.min(safeLedgerPage * LEDGER_PAGE_SIZE, filteredLedger.length)} dari{' '}
+                      {filteredLedger.length} mutasi
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={safeLedgerPage <= 1}
+                        onClick={() => setLedgerPage((p) => Math.max(1, p - 1))}
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Sebelumnya</span>
+                      </Button>
+                      <span className="tabular-data px-2 text-xs font-semibold text-foreground">
+                        {safeLedgerPage} / {totalLedgerPages}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={safeLedgerPage >= totalLedgerPages}
+                        onClick={() => setLedgerPage((p) => Math.min(totalLedgerPages, p + 1))}
+                      >
+                        <span>Berikutnya</span>
+                        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </CardContent>
