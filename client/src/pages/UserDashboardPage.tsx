@@ -729,21 +729,18 @@ export function UserDashboardPage() {
                             {entry.rank}
                           </span>
                           <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <p className="truncate font-semibold text-foreground">
-                                {entry.fullName}
-                                {entry.isCurrentUser && (
-                                  <span className="ml-1 text-xs font-medium text-[#155E63]">
-                                    (Anda)
-                                  </span>
-                                )}
-                              </p>
-                              <span className="whitespace-nowrap rounded-full bg-card px-2 py-0.5 text-[10px] font-semibold text-[#155E63]">
-                                {entryTier.name}
-                              </span>
-                            </div>
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                              {entry.completedOrders} setoran selesai · {entry.totalCo2Kg.toFixed(1)} kg CO₂e
+                            <p className="truncate font-semibold text-foreground">
+                              {entry.fullName}
+                              {entry.isCurrentUser && (
+                                <span className="ml-1.5 text-xs font-medium text-[#155E63]">
+                                  (Anda)
+                                </span>
+                              )}
+                            </p>
+                            <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                              <span className="font-semibold text-[#155E63]">{entryTier.name}</span>
+                              {' · '}
+                              {entry.completedOrders} setoran · {entry.totalCo2Kg.toFixed(1)} kg CO₂e
                             </p>
                           </div>
                         </div>

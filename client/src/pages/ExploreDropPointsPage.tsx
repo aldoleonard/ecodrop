@@ -226,7 +226,7 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
         )}
       >
         {/* Concentric Pill Filter Toolbar (full-round on desktop 1-row to match inner pill controls) */}
-        <div className="relative z-[600] shrink-0 rounded-[26px] border border-border bg-card p-2.5 lg:rounded-full">
+        <div className="ios-card relative z-[600] shrink-0 border border-border bg-card p-3 lg:rounded-full">
           <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
             {/* Search Pill with Custom Clear Button & Solid Focus Border */}
             <div className="relative flex-1">
@@ -350,7 +350,7 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
         </div>
 
         {/* Split-Pane Bento Explorer (fills 100% of remaining viewport height) */}
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-3.5 lg:grid-cols-12">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-12">
           {/* Left Panel: Independently Scrollable Drop-Point List */}
           <div
             className={cn(
@@ -473,16 +473,20 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
 
               {userPin && <Marker position={[userPin.lat, userPin.lng]} icon={userPinIcon} />}
 
-              {dropPoints.map((dp) => (
-                <Marker
-                  key={dp.id}
-                  position={[dp.lat, dp.lng]}
-                  icon={createDropPointIcon(dp.capacityStatus, selected?.id === dp.id)}
-                  eventHandlers={{
-                    click: () => setSelected(dp),
-                  }}
-                />
-              ))}
+              {dropPoints.map((dp) => {
+                const isSelected = selected?.id === dp.id;
+                return (
+                  <Marker
+                    key={dp.id}
+                    position={[dp.lat, dp.lng]}
+                    zIndexOffset={isSelected ? 1000 : 0}
+                    icon={createDropPointIcon(dp.capacityStatus, isSelected)}
+                    eventHandlers={{
+                      click: () => setSelected(dp),
+                    }}
+                  />
+                );
+              })}
             </MapContainer>
 
             {/* Interactive Top-Left Pin Chip (with direct close button to clear pin) */}
@@ -530,11 +534,11 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
               </span>
             </div>
 
-            {/* Slide-Over Detail Sheet */}
+            {/* Concentric Slide-Over Detail Sheet */}
             {selected && (
               <aside
                 aria-label="Detail Drop-Point"
-                className="ios-card animate-popover-in absolute inset-x-3 bottom-3 z-[500] flex max-h-[82%] flex-col border border-border bg-card p-5 shadow-[0_16px_40px_rgba(24,24,27,0.14)] lg:inset-y-3 lg:left-auto lg:right-3 lg:max-h-none lg:w-[368px]"
+                className="ios-subcard animate-popover-in absolute inset-x-3 bottom-3 z-[500] flex max-h-[82%] flex-col border border-border bg-card p-5 shadow-[0_16px_40px_rgba(24,24,27,0.14)] lg:inset-y-3 lg:left-auto lg:right-3 lg:max-h-none lg:w-[368px]"
               >
                 <div className="flex shrink-0 items-start justify-between gap-2">
                   <div>
@@ -576,7 +580,7 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
                     </p>
                   </div>
 
-                  <div className="ios-subcard bg-muted/60 p-3.5">
+                  <div className="ios-subcard bg-background p-4">
                     <CapacityProgressBar
                       currentLoadKg={selected.currentLoadKg}
                       maxCapacityKg={selected.maxCapacityKg}
@@ -591,10 +595,10 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
                     </h3>
                     <div className="ios-subcard mt-2 divide-y divide-border border border-border bg-card">
                       {selected.categories.map((cat) => (
-                        <div key={cat.id} className="flex items-center justify-between px-3.5 py-2.5 text-xs">
+                        <div key={cat.id} className="flex items-center justify-between px-4 py-3 text-xs">
                           <span className="font-medium text-foreground">{cat.name}</span>
                           <div className="flex items-center gap-2.5">
-                            <span className="tabular-data font-semibold text-foreground">
+                            <span className="tabular-data font-bold text-[#155E63]">
                               {formatPoints(cat.pointsPerKg)}/kg
                             </span>
                             <span className="tabular-data text-muted-foreground">
