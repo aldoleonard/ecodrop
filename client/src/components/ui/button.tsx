@@ -8,11 +8,13 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // Unified Primary CTA: Deep Charcoal
+        // Unified Primary CTA on light surfaces: Deep Charcoal -> Charcoal Hover
         default: 'bg-primary text-primary-foreground hover:bg-primary-hover',
         primary: 'bg-primary text-primary-foreground hover:bg-primary-hover',
-        // Calm Editorial Accent CTA: Steel Navy
-        accent: 'bg-accent text-accent-foreground hover:bg-[#1B2D40]',
+        // Primary CTA on Dark Anchor Cards (#18181B): Pure White -> Warm Paper
+        inverse: 'bg-card text-foreground hover:bg-background',
+        // Signature Brand Accent CTA: Deep Petrol -> Deep Petrol Hover
+        accent: 'bg-accent text-accent-foreground hover:bg-[#104B4F]',
         // Soft surface CTA
         secondary: 'bg-muted text-foreground hover:bg-[#E5E1D9]',
         outline: 'border border-border bg-card text-foreground hover:border-foreground/25 hover:bg-muted/60',

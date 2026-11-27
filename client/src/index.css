@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    /* EcoDrop Design System v2.1: Warm Paper, Deep Charcoal & Steel Navy */
+    /* EcoDrop Design System v2.2: Warm Paper, Deep Charcoal & Deep Petrol (60-30-10) */
     --background: 45 18% 96%;          /* #F6F5F2 — Warm Paper Canvas */
     --foreground: 240 6% 10%;          /* #18181B — Deep Charcoal */
     --card: 0 0% 100%;                 /* #FFFFFF — Pure Surface */
@@ -29,14 +29,18 @@
     --secondary: 240 6% 10%;           /* #18181B */
     --secondary-foreground: 0 0% 100%; /* #FFFFFF */
 
-    /* Signature Brand Accent: Deep Petrol (Sustainability & Bandung Circular Identity) */
+    /* Signature Brand Accent: Deep Petrol (10% Brand Identity & Data Signals) */
     --accent: 184 65% 24%;             /* #155E63 — Deep Petrol */
+    --accent-hover: 184 66% 19%;       /* #104B4F — Deep Petrol Hover */
     --accent-foreground: 0 0% 100%;    /* #FFFFFF */
     --accent-soft: 180 35% 94%;        /* #E9F4F4 */
     --accent-ink: 184 65% 24%;         /* #155E63 (WCAG AAA 7.4:1 on #FFFFFF) */
+    --accent-on-dark: 184 44% 71%;     /* #94D2D6 (WCAG AAA 11.2:1 on #18181B) */
     --accent-border: 182 32% 83%;      /* #C5E0E1 */
 
-    /* Restrained Semantic Danger */
+    /* Restrained Semantic Status */
+    --warning: 36 77% 31%;             /* #8A5A12 — Warm Bronze */
+    --warning-soft: 39 75% 95%;        /* #FDF6E9 */
     --destructive: 344 64% 37%;        /* #9B2242 — Muted Wine */
     --destructive-foreground: 0 0% 100%;
     --destructive-soft: 345 58% 96%;   /* #FBF0F3 */

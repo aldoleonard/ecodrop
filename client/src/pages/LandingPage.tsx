@@ -292,7 +292,7 @@ export function LandingPage() {
                 <article className="ios-card flex flex-col gap-5 bg-background p-6">
                   <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                     <div className="max-w-md">
-                      <span className="tabular-data font-display text-3xl font-extrabold leading-none tracking-tight text-foreground sm:text-4xl">
+                      <span className="tabular-data font-display text-3xl font-extrabold leading-none tracking-tight text-[#155E63] sm:text-4xl">
                         01
                       </span>
                       <h3 className="mt-2.5 font-display text-xl font-bold tracking-tight text-foreground">
@@ -454,10 +454,10 @@ export function LandingPage() {
                 </article>
               </div>
 
-              {/* Right 5 cols: Single Dark Anchor Card (Step 03) — even flex-1 metric fill, zero empty void, rounded-full white pill CTA */}
+              {/* Right 5 cols: Single Dark Anchor Card (Step 03) — even flex-1 metric fill, zero empty void, rounded-full inverse CTA */}
               <article className="ios-card dark-surface flex flex-col gap-5 bg-[#18181B] p-6 text-white lg:col-span-5">
                 <div>
-                  <span className="tabular-data font-display text-3xl font-extrabold leading-none tracking-tight text-white sm:text-4xl">
+                  <span className="tabular-data font-display text-3xl font-extrabold leading-none tracking-tight text-[#94D2D6] sm:text-4xl">
                     03
                   </span>
                   <h3 className="mt-2.5 font-display text-xl font-bold tracking-tight text-white sm:text-2xl">
@@ -507,13 +507,17 @@ export function LandingPage() {
                   </div>
                 </div>
 
-                <Link
-                  to={dashboardHref}
-                  className="inline-flex min-h-[48px] items-center justify-between gap-3 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#18181B] transition-colors hover:bg-zinc-100"
+                <Button
+                  asChild
+                  variant="inverse"
+                  size="lg"
+                  className="w-full justify-between px-6"
                 >
-                  <span>{user ? 'Lanjut ke Dashboard' : 'Mulai Setor Pertama Anda'}</span>
-                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                </Link>
+                  <Link to={dashboardHref}>
+                    <span>{user ? 'Lanjut ke Dashboard' : 'Mulai Setor Pertama Anda'}</span>
+                    <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </Link>
+                </Button>
               </article>
             </div>
           </div>
