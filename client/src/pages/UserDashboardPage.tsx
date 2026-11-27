@@ -73,14 +73,17 @@ export function UserDashboardPage() {
 
   useEffect(() => {
     if (!tierModalOpen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    const prevPaddingRight = document.documentElement.style.paddingRight;
+    if (scrollbarWidth > 0) {
+      document.documentElement.style.paddingRight = `${scrollbarWidth}px`;
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setTierModalOpen(false);
     };
     window.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = prev;
+      document.documentElement.style.paddingRight = prevPaddingRight;
       window.removeEventListener('keydown', onKey);
     };
   }, [tierModalOpen]);
@@ -662,25 +665,25 @@ export function UserDashboardPage() {
                     </span>
                   </div>
                 </CardHeader>
-                <CardContent className="flex flex-1 flex-col justify-between gap-2.5">
-                  {[1, 2, 3].map((slotRank) => {
+                <CardContent className="flex flex-1 flex-col gap-2.5">
+                  {[1, 2, 3, 4, 5].map((slotRank) => {
                     const entry = leaderboard.topCitizens[slotRank - 1];
                     if (!entry) {
                       return (
                         <div
                           key={`empty-rank-${slotRank}`}
-                          className="ios-subcard flex min-h-[76px] items-center justify-between gap-3 border border-dashed border-border bg-background/50 px-4 py-3.5 text-sm"
+                          className="ios-subcard flex min-h-[68px] items-center justify-between gap-3 border border-dashed border-border bg-background/50 px-4 py-3 text-sm"
                         >
                           <div className="flex min-w-0 items-center gap-3">
                             <span className="tabular-data flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-card text-xs font-bold text-muted-foreground">
                               {slotRank}
                             </span>
                             <div className="min-w-0">
-                              <p className="font-medium text-muted-foreground">
+                              <p className="text-sm font-medium text-muted-foreground">
                                 Posisi #{slotRank} masih terbuka
                               </p>
                               <p className="text-xs text-muted-foreground/80">
-                                Setor limbah terpilah untuk mengisi papan peringkat Bandung
+                                Setor limbah terpilah untuk masuk 5 besar Bandung
                               </p>
                             </div>
                           </div>
@@ -695,7 +698,7 @@ export function UserDashboardPage() {
                       <div
                         key={entry.userId}
                         className={cn(
-                          'ios-subcard flex min-h-[76px] items-center justify-between gap-3 px-4 py-3.5 text-sm',
+                          'ios-subcard flex min-h-[68px] items-center justify-between gap-3 px-4 py-3 text-sm',
                           entry.isCurrentUser
                             ? 'bg-[#E9F4F4] ring-1 ring-inset ring-[#155E63]/25'
                             : 'bg-background'
@@ -734,40 +737,6 @@ export function UserDashboardPage() {
                       </div>
                     );
                   })}
-
-                  {leaderboard.topCitizens.slice(3, 5).map((entry) => (
-                    <div
-                      key={entry.userId}
-                      className={cn(
-                        'ios-subcard flex min-h-[72px] items-center justify-between gap-3 px-4 py-3 text-sm',
-                        entry.isCurrentUser
-                          ? 'bg-[#E9F4F4] ring-1 ring-inset ring-[#155E63]/25'
-                          : 'bg-background'
-                      )}
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span className="tabular-data flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-card text-xs font-bold text-muted-foreground">
-                          {entry.rank}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold text-foreground">
-                            {entry.fullName}
-                            {entry.isCurrentUser && (
-                              <span className="ml-1.5 text-xs font-medium text-[#155E63]">
-                                (Anda)
-                              </span>
-                            )}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {entry.completedOrders} setoran selesai · {entry.totalCo2Kg.toFixed(1)} kg CO₂e
-                          </p>
-                        </div>
-                      </div>
-                      <span className="tabular-data shrink-0 font-display text-sm font-bold text-foreground">
-                        {formatKg(entry.totalKg, 1)}
-                      </span>
-                    </div>
-                  ))}
                 </CardContent>
               </Card>
             </>
@@ -813,24 +782,43 @@ export function UserDashboardPage() {
                 {CITIZEN_TIERS.map((tier, idx) => {
                   const isCurrent = ecoTier.level === idx + 1;
                   const isUnlocked = (summary?.totalWeightKg ?? 0) >= tier.minKg;
+                  const isCompleted = isUnlocked && !isCurrent;
+
                   return (
                     <div
                       key={tier.name}
                       className={cn(
-                        'ios-subcard flex items-start justify-between gap-3 border p-4',
+                        'ios-subcard flex items-start justify-between gap-3 p-4 transition-colors',
                         isCurrent
-                          ? 'border-[#155E63]/35 bg-[#E9F4F4]'
-                          : 'border-border bg-muted/45'
+                          ? 'bg-[#E9F4F4] ring-1 ring-inset ring-[#155E63]/30'
+                          : isCompleted
+                            ? 'border border-border bg-card'
+                            : 'border border-dashed border-border bg-background/60 opacity-75'
                       )}
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="font-display text-sm font-bold text-foreground">
+                          <p
+                            className={cn(
+                              'font-display text-sm font-bold',
+                              isUnlocked ? 'text-foreground' : 'text-muted-foreground'
+                            )}
+                          >
                             Level {idx + 1} · {tier.name}
                           </p>
                           {isCurrent && (
-                            <span className="rounded-full bg-[#155E63] px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                            <span className="whitespace-nowrap rounded-full bg-[#155E63] px-2.5 py-0.5 text-[10px] font-semibold text-white">
                               Tier Anda
+                            </span>
+                          )}
+                          {isCompleted && (
+                            <span className="whitespace-nowrap rounded-full bg-background px-2.5 py-0.5 text-[10px] font-semibold text-[#155E63]">
+                              Terlewati
+                            </span>
+                          )}
+                          {!isUnlocked && (
+                            <span className="whitespace-nowrap rounded-full bg-card px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                              Terkunci
                             </span>
                           )}
                         </div>
@@ -838,13 +826,33 @@ export function UserDashboardPage() {
                           {tier.description}
                         </p>
                       </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1">
-                        <span className="tabular-data text-xs font-bold text-foreground">
+                      <div className="flex shrink-0 flex-col items-end gap-1.5">
+                        <span
+                          className={cn(
+                            'tabular-data text-xs font-bold',
+                            isCurrent
+                              ? 'text-[#155E63]'
+                              : isCompleted
+                                ? 'text-foreground'
+                                : 'text-muted-foreground'
+                          )}
+                        >
                           {tier.minKg === 0 ? '0 kg' : `${tier.minKg}+ kg`}
                         </span>
-                        {isUnlocked && (
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#155E63] text-white">
+                        {isUnlocked ? (
+                          <span
+                            className={cn(
+                              'flex h-5 w-5 items-center justify-center rounded-full',
+                              isCurrent
+                                ? 'bg-[#155E63] text-white'
+                                : 'bg-[#E9F4F4] text-[#155E63]'
+                            )}
+                          >
                             <Check className="h-3 w-3" aria-hidden="true" />
+                          </span>
+                        ) : (
+                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-card text-muted-foreground">
+                            <Lock className="h-3 w-3" aria-hidden="true" />
                           </span>
                         )}
                       </div>
