@@ -906,71 +906,73 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* BAND 5: Full-Bleed Deep Charcoal Finale — Contained Deep Petrol Brand CTA Card + Dark Editorial Footer */}
-        <section className="dark-surface bg-[#18181B] pt-16 pb-10 text-white sm:pt-20 sm:pb-12">
+        {/* BAND 5: Warm Paper Canvas — Contained Dark Charcoal Bento Finale + Deep Petrol CTA & Footer (zero scrollbar edge clash) */}
+        <section className="bg-background py-12 sm:py-16">
           <div className="mx-auto max-w-[1360px] px-4 lg:px-8">
-            <div className="ios-card grid grid-cols-1 items-center gap-8 bg-[#155E63] p-8 text-white sm:p-10 lg:grid-cols-12 lg:gap-10 lg:p-12">
-              <div className="lg:col-span-7">
-                <p className="text-sm font-semibold text-white/80">Mulai dari rumah</p>
-                <h2 className="mt-2.5 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-                  Jadwalkan setor pertama Anda hari ini.
-                </h2>
-                <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/80">
-                  Buat akun warga gratis, pilih Jemput Rumah atau Setor Mandiri QR, dan pantau saldo Eco-Points beserta catatan CO₂e dari satu tempat.
-                </p>
+            <div className="ios-card dark-surface bg-[#18181B] p-4 text-white sm:p-6">
+              <div className="ios-subcard grid grid-cols-1 items-center gap-8 bg-[#155E63] p-6 text-white sm:p-10 lg:grid-cols-12 lg:gap-10">
+                <div className="lg:col-span-7">
+                  <p className="text-sm font-semibold text-white/80">Mulai dari rumah</p>
+                  <h2 className="mt-2.5 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                    Jadwalkan setor pertama Anda hari ini.
+                  </h2>
+                  <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/80">
+                    Buat akun warga gratis, pilih Jemput Rumah atau Setor Mandiri QR, dan pantau saldo Eco-Points beserta catatan CO₂e dari satu tempat.
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-3 sm:flex-row lg:col-span-5 lg:justify-end">
+                  <Button
+                    asChild
+                    variant="inverse"
+                    size="lg"
+                    className="min-h-[50px] w-full px-7 sm:w-auto"
+                  >
+                    <Link to={dashboardHref}>
+                      <span>{user ? 'Buka Dashboard' : 'Buat Akun Warga'}</span>
+                      <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    </Link>
+                  </Button>
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="lg"
+                    className="min-h-[50px] w-full border-white/30 bg-transparent px-6 text-white hover:border-white/50 hover:bg-white/10 hover:text-white sm:w-auto"
+                  >
+                    <Link to={mapHref}>
+                      <span>Buka Peta Publik</span>
+                      <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    </Link>
+                  </Button>
+                </div>
               </div>
 
-              <div className="flex flex-col gap-3 sm:flex-row lg:col-span-5 lg:justify-end">
-                <Button
-                  asChild
-                  variant="inverse"
-                  size="lg"
-                  className="min-h-[50px] w-full px-7 sm:w-auto"
-                >
-                  <Link to={dashboardHref}>
-                    <span>{user ? 'Buka Dashboard' : 'Buat Akun Warga'}</span>
-                    <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <footer className="mt-6 flex flex-col justify-between gap-5 px-2 pb-1 text-xs text-zinc-400 sm:flex-row sm:items-center sm:px-4">
+                <EcoDropLogo variant="inverted" size="sm" />
+
+                <nav aria-label="Navigasi Footer" className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                  <a href="#cara-kerja" className="py-1 transition-colors hover:text-white">
+                    Cara Kerja
+                  </a>
+                  <a href="#tarif-simulasi" className="py-1 transition-colors hover:text-white">
+                    Tarif &amp; Simulasi
+                  </a>
+                  <Link to={mapHref} className="py-1 transition-colors hover:text-white">
+                    Peta Publik
                   </Link>
-                </Button>
-                <Button
-                  asChild
-                  variant="outline"
-                  size="lg"
-                  className="min-h-[50px] w-full border-white/30 bg-transparent px-6 text-white hover:border-white/50 hover:bg-white/10 hover:text-white sm:w-auto"
-                >
-                  <Link to={mapHref}>
-                    <span>Buka Peta Publik</span>
-                    <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  </Link>
-                </Button>
-              </div>
+                  {!user && (
+                    <>
+                      <Link to="/login" className="py-1 transition-colors hover:text-white">
+                        Masuk
+                      </Link>
+                      <Link to="/register" className="py-1 font-semibold text-white transition-colors hover:text-[#94D2D6]">
+                        Daftar
+                      </Link>
+                    </>
+                  )}
+                </nav>
+              </footer>
             </div>
-
-            <footer className="mt-10 flex flex-col justify-between gap-6 border-t border-white/10 pt-8 text-xs text-zinc-400 sm:flex-row sm:items-center">
-              <EcoDropLogo variant="inverted" size="sm" />
-
-              <nav aria-label="Navigasi Footer" className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                <a href="#cara-kerja" className="py-1 transition-colors hover:text-white">
-                  Cara Kerja
-                </a>
-                <a href="#tarif-simulasi" className="py-1 transition-colors hover:text-white">
-                  Tarif &amp; Simulasi
-                </a>
-                <Link to={mapHref} className="py-1 transition-colors hover:text-white">
-                  Peta Publik
-                </Link>
-                {!user && (
-                  <>
-                    <Link to="/login" className="py-1 transition-colors hover:text-white">
-                      Masuk
-                    </Link>
-                    <Link to="/register" className="py-1 font-semibold text-white transition-colors hover:text-[#94D2D6]">
-                      Daftar
-                    </Link>
-                  </>
-                )}
-              </nav>
-            </footer>
           </div>
         </section>
       </main>
