@@ -1,16 +1,36 @@
-import { FormEvent, useState } from 'react';
-import { Eye, EyeOff, KeyRound, Loader2, Mail, MapPin, Phone, Save, ShieldCheck, Wallet } from 'lucide-react';
+import { FormEvent, useEffect, useState } from 'react';
+import {
+  Check,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  Mail,
+  MapPin,
+  Phone,
+  Save,
+  ShieldCheck,
+  Sparkles,
+  Wallet,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import {
+  BadgeIllustration,
+  CourierRadarChart,
+  RadarMetric,
+} from '@/components/gamification/GamificationArtwork';
 import { CoordinatePickerMap } from '@/components/shared/CoordinatePickerMap';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { api, getApiErrorMessage } from '@/lib/api';
-import { formatPoints } from '@/lib/utils';
+import { cn, formatPoints } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
 import { ApiSuccessResponse, AuthUser } from '@/types/auth';
+import { PublicUserProfileDto } from '@/types/order';
+import { WalletAchievementsDto } from '@/types/wallet';
 
 const profileSchema = z
   .object({
@@ -53,6 +73,15 @@ export function ProfilePage() {
   const [profileErrors, setProfileErrors] = useState<Record<string, string>>({});
   const [savingProfile, setSavingProfile] = useState(false);
 
+  // Citizen public badge showcase & privacy
+  const [showPublicBadges, setShowPublicBadges] = useState(user?.showPublicBadges ?? true);
+  const [featuredBadgeIds, setFeaturedBadgeIds] = useState<string[]>(user?.featuredBadgeIds ?? []);
+  const [achievements, setAchievements] = useState<WalletAchievementsDto | null>(null);
+  const [savingShowcase, setSavingShowcase] = useState(false);
+
+  // Collector own radar preview
+  const [collectorRadar, setCollectorRadar] = useState<RadarMetric[] | null>(null);
+
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -62,11 +91,57 @@ export function ProfilePage() {
   const [passwordErrors, setPasswordErrors] = useState<Record<string, string>>({});
   const [savingPassword, setSavingPassword] = useState(false);
 
+  useEffect(() => {
+    if (!user) return;
+    if (user.role === 'USER') {
+      void api
+        .get<ApiSuccessResponse<WalletAchievementsDto>>('/wallet/achievements')
+        .then((res) => setAchievements(res.data.data))
+        .catch(() => {});
+    } else if (user.role === 'COLLECTOR') {
+      void api
+        .get<ApiSuccessResponse<PublicUserProfileDto>>(`/users/${user.id}/public-profile`)
+        .then((res) => {
+          if (res.data.data.role === 'COLLECTOR') {
+            setCollectorRadar(res.data.data.radarMetrics);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [user]);
+
   const initials = (user?.fullName ?? 'U')
     .split(' ')
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
+
+  function toggleFeaturedBadge(badgeId: string) {
+    setFeaturedBadgeIds((prev) => {
+      if (prev.includes(badgeId)) return prev.filter((id) => id !== badgeId);
+      if (prev.length >= 3) {
+        toast.info('Maksimal 3 lencana unggulan dapat dipajang sekaligus');
+        return prev;
+      }
+      return [...prev, badgeId];
+    });
+  }
+
+  async function handleSaveShowcase() {
+    setSavingShowcase(true);
+    try {
+      const res = await api.patch<ApiSuccessResponse<AuthUser>>('/users/profile', {
+        showPublicBadges,
+        featuredBadgeIds,
+      });
+      setUser(res.data.data);
+      toast.success('Pengaturan tampilan profil publik disimpan');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Gagal menyimpan pengaturan privasi lencana'));
+    } finally {
+      setSavingShowcase(false);
+    }
+  }
 
   async function handleProfileSubmit(e: FormEvent) {
     e.preventDefault();
@@ -145,6 +220,8 @@ export function ProfilePage() {
     }
   }
 
+  const unlockedBadges = achievements?.badges.filter((b) => b.unlocked) ?? [];
+
   return (
     <div className="space-y-6">
       {/* Editorial Header */}
@@ -155,7 +232,7 @@ export function ProfilePage() {
         </h1>
       </div>
 
-      {/* Asymmetric Bento Layout (7 + 5 cols, flush bottom alignment with zero dead void) */}
+      {/* Asymmetric Bento Layout (7 + 5 cols) */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left (7 cols): Personal Info & Default Pickup Location */}
         <Card className="lg:col-span-7">
@@ -288,30 +365,17 @@ export function ProfilePage() {
           </CardContent>
         </Card>
 
-        {/* Right (5 cols): Deep Charcoal Identity Card + Change Password Card */}
+        {/* Right (5 cols): Matte Deep Charcoal Identity Card + Change Password Card */}
         <div className="flex flex-col gap-4 lg:col-span-5">
-          {/* Deep Charcoal Account Identity Anchor Card */}
           {user && (
-            <div className="ios-card relative overflow-hidden border border-[#27272A] bg-primary p-6 text-white selection:bg-white selection:text-foreground">
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 420 240"
-                fill="none"
-                className="pointer-events-none absolute inset-0 h-full w-full"
-                preserveAspectRatio="xMaxYMax slice"
-              >
-                <circle cx="380" cy="220" r="95" stroke="#27272A" strokeWidth="1" />
-                <circle cx="380" cy="220" r="155" stroke="#232327" strokeWidth="1" />
-                <circle cx="380" cy="220" r="220" stroke="#1F1F23" strokeWidth="1" />
-              </svg>
-
-              <div className="relative z-10 flex items-center gap-4">
+            <div className="ios-card border border-[#27272A] bg-primary p-6 text-white selection:bg-white selection:text-foreground">
+              <div className="flex items-center gap-4">
                 <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[#2E2E33] bg-[#222226] font-display text-lg font-bold text-white">
                   {initials}
                 </span>
                 <div className="min-w-0">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#242429] px-3 py-0.5 text-[11px] font-medium text-[#D4D4D8]">
-                    <ShieldCheck className="h-3 w-3 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#242429] px-3 py-0.5 text-[11px] font-medium text-[#94D2D6]">
+                    <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span>{ROLE_LABELS[user.role] ?? user.role}</span>
                   </span>
                   <h2 className="mt-1 truncate font-display text-lg font-bold text-white">
@@ -320,19 +384,19 @@ export function ProfilePage() {
                 </div>
               </div>
 
-              <div className="relative z-10 mt-5 space-y-2 text-xs">
-                <div className="flex items-center gap-2.5 rounded-full border border-[#27272A] bg-[#202024] px-4 py-2.5 text-[#D4D4D8]">
+              <div className="mt-5 space-y-2.5 text-xs">
+                <div className="ios-subcard flex items-center gap-2.5 border border-[#27272A] bg-[#202024] px-4 py-3 text-[#D4D4D8]">
                   <Mail className="h-3.5 w-3.5 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
                   <span className="truncate">{user.email}</span>
                 </div>
-                <div className="flex items-center justify-between gap-2.5 rounded-full border border-[#27272A] bg-[#202024] px-4 py-2.5 text-[#D4D4D8]">
+                <div className="ios-subcard flex items-center justify-between gap-2.5 border border-[#27272A] bg-[#202024] px-4 py-3 text-[#D4D4D8]">
                   <span className="inline-flex items-center gap-2.5">
                     <Phone className="h-3.5 w-3.5 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
                     <span className="tabular-data">{user.phone || 'Belum diatur'}</span>
                   </span>
                   {user.role === 'USER' && (
-                    <span className="tabular-data inline-flex items-center gap-1.5 font-semibold text-white">
-                      <Wallet className="h-3.5 w-3.5 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
+                    <span className="tabular-data inline-flex items-center gap-1.5 font-semibold text-[#94D2D6]">
+                      <Wallet className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       {formatPoints(user.pointsBalance)}
                     </span>
                   )}
@@ -341,7 +405,7 @@ export function ProfilePage() {
             </div>
           )}
 
-          {/* Security: Change Kata Sandi (flush bottom alignment with security note above button) */}
+          {/* Security: Change Kata Sandi */}
           <Card className="flex flex-1 flex-col">
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -355,88 +419,88 @@ export function ProfilePage() {
             <CardContent className="flex flex-1 flex-col">
               <form onSubmit={handlePasswordSubmit} className="flex flex-1 flex-col justify-between gap-4" noValidate>
                 <div className="space-y-3.5">
-                <div className="space-y-1.5">
-                  <Label htmlFor="pw-current">Kata Sandi Saat Ini</Label>
-                  <div className="relative">
-                    <Input
-                      id="pw-current"
-                      type={showCurrentPw ? 'text' : 'password'}
-                      className="pr-11"
-                      value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
-                      aria-invalid={Boolean(passwordErrors.currentPassword)}
-                      disabled={savingPassword}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowCurrentPw((v) => !v)}
-                      aria-label={showCurrentPw ? 'Sembunyikan kata sandi saat ini' : 'Tampilkan kata sandi saat ini'}
-                      className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#67676F] transition-colors hover:bg-muted hover:text-foreground"
-                    >
-                      {showCurrentPw ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-                    </button>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="pw-current">Kata Sandi Saat Ini</Label>
+                    <div className="relative">
+                      <Input
+                        id="pw-current"
+                        type={showCurrentPw ? 'text' : 'password'}
+                        className="pr-11"
+                        value={currentPassword}
+                        onChange={(e) => setCurrentPassword(e.target.value)}
+                        aria-invalid={Boolean(passwordErrors.currentPassword)}
+                        disabled={savingPassword}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowCurrentPw((v) => !v)}
+                        aria-label={showCurrentPw ? 'Sembunyikan kata sandi saat ini' : 'Tampilkan kata sandi saat ini'}
+                        className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#67676F] transition-colors hover:bg-muted hover:text-foreground"
+                      >
+                        {showCurrentPw ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                      </button>
+                    </div>
+                    {passwordErrors.currentPassword && (
+                      <p className="text-xs text-destructive-ink">{passwordErrors.currentPassword}</p>
+                    )}
                   </div>
-                  {passwordErrors.currentPassword && (
-                    <p className="text-xs text-destructive-ink">{passwordErrors.currentPassword}</p>
-                  )}
-                </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="pw-new">Kata Sandi Baru</Label>
-                  <div className="relative">
-                    <Input
-                      id="pw-new"
-                      type={showNewPw ? 'text' : 'password'}
-                      placeholder="Minimal 8 karakter"
-                      className="pr-11"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      aria-invalid={Boolean(passwordErrors.newPassword)}
-                      disabled={savingPassword}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowNewPw((v) => !v)}
-                      aria-label={showNewPw ? 'Sembunyikan kata sandi baru' : 'Tampilkan kata sandi baru'}
-                      className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#67676F] transition-colors hover:bg-muted hover:text-foreground"
-                    >
-                      {showNewPw ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-                    </button>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="pw-new">Kata Sandi Baru</Label>
+                    <div className="relative">
+                      <Input
+                        id="pw-new"
+                        type={showNewPw ? 'text' : 'password'}
+                        placeholder="Minimal 8 karakter"
+                        className="pr-11"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        aria-invalid={Boolean(passwordErrors.newPassword)}
+                        disabled={savingPassword}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPw((v) => !v)}
+                        aria-label={showNewPw ? 'Sembunyikan kata sandi baru' : 'Tampilkan kata sandi baru'}
+                        className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#67676F] transition-colors hover:bg-muted hover:text-foreground"
+                      >
+                        {showNewPw ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                      </button>
+                    </div>
+                    {passwordErrors.newPassword && (
+                      <p className="text-xs text-destructive-ink">{passwordErrors.newPassword}</p>
+                    )}
                   </div>
-                  {passwordErrors.newPassword && (
-                    <p className="text-xs text-destructive-ink">{passwordErrors.newPassword}</p>
-                  )}
-                </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="pw-confirm">Konfirmasi Kata Sandi Baru</Label>
-                  <div className="relative">
-                    <Input
-                      id="pw-confirm"
-                      type={showConfirmPw ? 'text' : 'password'}
-                      className="pr-11"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      aria-invalid={Boolean(passwordErrors.confirmPassword)}
-                      disabled={savingPassword}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPw((v) => !v)}
-                      aria-label={showConfirmPw ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'}
-                      className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#67676F] transition-colors hover:bg-muted hover:text-foreground"
-                    >
-                      {showConfirmPw ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-                    </button>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="pw-confirm">Konfirmasi Kata Sandi Baru</Label>
+                    <div className="relative">
+                      <Input
+                        id="pw-confirm"
+                        type={showConfirmPw ? 'text' : 'password'}
+                        className="pr-11"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        aria-invalid={Boolean(passwordErrors.confirmPassword)}
+                        disabled={savingPassword}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPw((v) => !v)}
+                        aria-label={showConfirmPw ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'}
+                        className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#67676F] transition-colors hover:bg-muted hover:text-foreground"
+                      >
+                        {showConfirmPw ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                      </button>
+                    </div>
+                    {passwordErrors.confirmPassword && (
+                      <p className="text-xs text-destructive-ink">{passwordErrors.confirmPassword}</p>
+                    )}
                   </div>
-                  {passwordErrors.confirmPassword && (
-                    <p className="text-xs text-destructive-ink">{passwordErrors.confirmPassword}</p>
-                  )}
-                </div>
                 </div>
 
                 <div className="space-y-3 pt-1">
-                  <div className="ios-subcard flex items-start gap-2.5 bg-muted/60 px-3.5 py-3 text-xs text-muted-foreground">
+                  <div className="ios-subcard flex items-start gap-2.5 bg-muted/60 px-4 py-3 text-xs text-muted-foreground">
                     <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#67676F]" aria-hidden="true" />
                     <p>
                       Gunakan kombinasi minimal 8 karakter. Anda akan diminta masuk ulang setelah kata sandi diubah.
@@ -459,6 +523,141 @@ export function ProfilePage() {
           </Card>
         </div>
       </div>
+
+      {/* Citizen: Public Profile Badge Showcase & Privacy Controls */}
+      {user?.role === 'USER' && (
+        <Card>
+          <CardHeader>
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
+                  <CardTitle>Tampilan &amp; Privasi Profil Publik</CardTitle>
+                </div>
+                <CardDescription className="mt-1">
+                  Atur apakah lencana Anda terlihat saat warga lain membuka profil Anda di Papan Peringkat Bandung.
+                </CardDescription>
+              </div>
+              <Button
+                type="button"
+                variant="default"
+                size="default"
+                onClick={() => void handleSaveShowcase()}
+                disabled={savingShowcase}
+                className="w-full shrink-0 sm:w-auto"
+              >
+                {savingShowcase ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Save className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>Simpan Tampilan</span>
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {/* Visibility Toggle */}
+            <div className="ios-subcard flex flex-col justify-between gap-3 bg-background p-4 sm:flex-row sm:items-center">
+              <div>
+                <p className="text-sm font-semibold text-foreground">Tampilkan lencana di profil publik</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Email, nomor telepon, dan alamat rumah Anda selalu dirahasiakan dari warga lain.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showPublicBadges}
+                onClick={() => setShowPublicBadges((v) => !v)}
+                className={cn(
+                  'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors',
+                  showPublicBadges ? 'bg-[#155E63]' : 'bg-border'
+                )}
+              >
+                <span
+                  className={cn(
+                    'inline-block h-5 w-5 rounded-full bg-white shadow-xs transition-transform',
+                    showPublicBadges ? 'translate-x-6' : 'translate-x-1'
+                  )}
+                />
+              </button>
+            </div>
+
+            {/* Featured Badges Picker (up to 3) */}
+            <div className={cn('space-y-3', !showPublicBadges && 'opacity-50')}>
+              <div className="flex items-center justify-between text-xs">
+                <p className="font-semibold text-foreground">
+                  Pilih Lencana Unggulan ({featuredBadgeIds.length}/3)
+                </p>
+                <p className="text-muted-foreground">
+                  Lencana unggulan ditampilkan paling atas di profil publik Anda.
+                </p>
+              </div>
+
+              {unlockedBadges.length === 0 ? (
+                <p className="ios-subcard border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+                  Belum ada lencana yang terbuka. Selesaikan setoran pertama untuk membuka lencana.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {unlockedBadges.map((badge) => {
+                    const selected = featuredBadgeIds.includes(badge.id);
+                    return (
+                      <button
+                        key={badge.id}
+                        type="button"
+                        disabled={!showPublicBadges}
+                        onClick={() => toggleFeaturedBadge(badge.id)}
+                        className={cn(
+                          'ios-subcard flex items-center gap-3 p-3.5 text-left transition-colors',
+                          selected
+                            ? 'bg-[#E9F4F4] ring-1 ring-inset ring-[#155E63]/35'
+                            : 'border border-border bg-card hover:bg-background'
+                        )}
+                      >
+                        <BadgeIllustration badgeId={badge.id} unlocked size={42} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-display text-xs font-bold text-foreground">
+                            {badge.title}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                            {selected ? 'Dipajang utama' : 'Klik untuk pajang'}
+                          </p>
+                        </div>
+                        <span
+                          className={cn(
+                            'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border',
+                            selected
+                              ? 'border-[#155E63] bg-[#155E63] text-white'
+                              : 'border-border bg-card text-transparent'
+                          )}
+                        >
+                          <Check className="h-3 w-3" aria-hidden="true" />
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Collector: Self Hexagonal Performance Radar Card */}
+      {user?.role === 'COLLECTOR' && collectorRadar && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Profil Performa Kurir Anda</CardTitle>
+            <CardDescription>
+              Grafik performa ini juga tampil saat warga melihat profil Anda di Papan Peringkat Kurir Teladan Bandung.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <CourierRadarChart metrics={collectorRadar} />
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
