@@ -29,10 +29,16 @@ export async function getPublicRewards(req: Request, res: Response, next: NextFu
 
 export async function postRedeemReward(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const result = await redeemReward(req.user!.id, String(req.params.id));
+    const rawQty = Number(req.body?.quantity ?? 1);
+    const quantity = Number.isInteger(rawQty) && rawQty >= 1 && rawQty <= 10 ? rawQty : 1;
+    const result = await redeemReward(req.user!.id, String(req.params.id), quantity);
+    const codes = result.redemptions.map((r) => r.claimCode).join(', ');
     sendSuccess(res, {
       statusCode: 201,
-      message: `Reward berhasil ditukar. Kode klaim: ${result.redemption.claimCode}`,
+      message:
+        quantity > 1
+          ? `${quantity} reward berhasil ditukar. Kode klaim: ${codes}`
+          : `Reward berhasil ditukar. Kode klaim: ${result.redemption.claimCode}`,
       data: result,
     });
   } catch (err) {

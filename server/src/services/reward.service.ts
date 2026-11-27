@@ -32,7 +32,9 @@ export async function listPublicRewards(filters: { category?: string; inStockOnl
   });
 }
 
-export async function redeemReward(userId: string, rewardId: string) {
+export async function redeemReward(userId: string, rewardId: string, quantity = 1) {
+  const safeQty = Math.min(10, Math.max(1, Math.floor(quantity)));
+
   const result = await prisma.$transaction(async (tx) => {
     // Serialize concurrent redemptions/payouts for the same user.
     await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
@@ -42,78 +44,99 @@ export async function redeemReward(userId: string, rewardId: string) {
       throw new AppError(404, 'REWARD_NOT_FOUND', 'Reward tidak ditemukan atau sedang tidak aktif');
     }
 
+    const totalCost = reward.pointsCost * safeQty;
+
     const balanceAgg = await tx.pointLedger.aggregate({
       where: { userId },
       _sum: { amount: true },
     });
     const currentBalance = balanceAgg._sum.amount ?? 0;
 
-    if (currentBalance < reward.pointsCost) {
+    if (currentBalance < totalCost) {
       throw new AppError(
         409,
         'INSUFFICIENT_POINTS',
-        `Saldo Eco-Points tidak mencukupi. Dibutuhkan ${reward.pointsCost} PTS, saldo Anda ${currentBalance} PTS.`
+        `Saldo Eco-Points tidak mencukupi. Dibutuhkan ${totalCost} PTS (${safeQty} item), saldo Anda ${currentBalance} PTS.`
       );
     }
 
     // Atomic conditional decrement guards against stock race conditions across different users.
     const decremented = await tx.reward.updateMany({
-      where: { id: rewardId, isActive: true, stock: { gte: 1 } },
-      data: { stock: { decrement: 1 } },
+      where: { id: rewardId, isActive: true, stock: { gte: safeQty } },
+      data: { stock: { decrement: safeQty } },
     });
     if (decremented.count === 0) {
-      throw new AppError(409, 'REWARD_OUT_OF_STOCK', 'Stok reward sudah habis');
+      throw new AppError(409, 'REWARD_OUT_OF_STOCK', 'Stok reward tidak mencukupi untuk jumlah yang diminta');
     }
 
-    let claimCode = generateClaimCode();
-    for (let i = 0; i < 5; i++) {
-      const exists = await tx.rewardRedemption.findUnique({ where: { claimCode }, select: { id: true } });
-      if (!exists) break;
-      claimCode = generateClaimCode();
+    const redemptions = [];
+    let runningBalance = currentBalance;
+
+    for (let q = 0; q < safeQty; q++) {
+      let claimCode = generateClaimCode();
+      for (let i = 0; i < 5; i++) {
+        const exists = await tx.rewardRedemption.findUnique({ where: { claimCode }, select: { id: true } });
+        if (!exists) break;
+        claimCode = generateClaimCode();
+      }
+
+      const redemption = await tx.rewardRedemption.create({
+        data: {
+          userId,
+          rewardId,
+          pointsSpent: reward.pointsCost,
+          claimCode,
+          status: RedemptionStatus.PENDING,
+        },
+        include: {
+          reward: { select: { id: true, name: true, category: true, pointsCost: true } },
+        },
+      });
+
+      runningBalance -= reward.pointsCost;
+
+      await tx.pointLedger.create({
+        data: {
+          userId,
+          type: LedgerType.DEBIT,
+          amount: -reward.pointsCost,
+          balanceAfter: runningBalance,
+          referenceType: LedgerReferenceType.REWARD_REDEMPTION,
+          referenceId: redemption.id,
+          description: `Penukaran reward: ${reward.name} (${claimCode})`,
+        },
+      });
+
+      redemptions.push(redemption);
     }
 
-    const redemption = await tx.rewardRedemption.create({
-      data: {
-        userId,
-        rewardId,
-        pointsSpent: reward.pointsCost,
-        claimCode,
-        status: RedemptionStatus.PENDING,
-      },
-      include: {
-        reward: { select: { id: true, name: true, category: true, pointsCost: true } },
-      },
-    });
-
-    const nextBalance = currentBalance - reward.pointsCost;
-
-    await tx.pointLedger.create({
-      data: {
-        userId,
-        type: LedgerType.DEBIT,
-        amount: -reward.pointsCost,
-        balanceAfter: nextBalance,
-        referenceType: LedgerReferenceType.REWARD_REDEMPTION,
-        referenceId: redemption.id,
-        description: `Penukaran reward: ${reward.name} (${claimCode})`,
-      },
-    });
+    const firstCode = redemptions[0].claimCode;
+    const summaryTitle =
+      safeQty > 1 ? `${safeQty}x Klaim Reward Berhasil` : `Klaim Reward ${firstCode} Berhasil`;
+    const summaryMessage =
+      safeQty > 1
+        ? `${totalCost} PTS ditukar untuk ${safeQty}x ${reward.name}. Menunggu pemenuhan admin.`
+        : `${totalCost} PTS ditukar untuk ${reward.name}. Menunggu pemenuhan admin.`;
 
     await tx.notification.create({
       data: {
         userId,
         type: NotificationType.REWARD_REDEEMED,
-        title: `Klaim Reward ${claimCode} Berhasil`,
-        message: `${reward.pointsCost} PTS ditukar untuk ${reward.name}. Menunggu pemenuhan admin.`,
-        referenceId: redemption.id,
+        title: summaryTitle,
+        message: summaryMessage,
+        referenceId: redemptions[0].id,
       },
     });
 
     return {
-      redemption,
-      newPointsBalance: nextBalance,
+      redemption: redemptions[0],
+      redemptions,
+      quantity: safeQty,
+      newPointsBalance: runningBalance,
       rewardName: reward.name,
-      pointsSpent: reward.pointsCost,
+      pointsSpent: totalCost,
+      title: summaryTitle,
+      message: summaryMessage,
     };
   });
 
@@ -126,14 +149,16 @@ export async function redeemReward(userId: string, rewardId: string) {
   });
   emitToUser(userId, 'notification:new', {
     type: NotificationType.REWARD_REDEEMED,
-    title: `Klaim Reward ${result.redemption.claimCode} Berhasil`,
-    message: `${result.pointsSpent} PTS ditukar untuk ${result.rewardName}.`,
+    title: result.title,
+    message: result.message,
     referenceId: result.redemption.id,
     createdAt: nowIso,
   });
 
   return {
     redemption: result.redemption,
+    redemptions: result.redemptions,
+    quantity: result.quantity,
     newPointsBalance: result.newPointsBalance,
   };
 }

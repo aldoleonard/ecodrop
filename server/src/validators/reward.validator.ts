@@ -7,6 +7,18 @@ export const rewardIdParamSchema = z.object({
   }),
 });
 
+export const redeemRewardSchema = z.object({
+  params: z.object({
+    id: z.string().uuid('ID reward tidak valid'),
+  }),
+  body: z
+    .object({
+      quantity: z.coerce.number().int().min(1, 'Jumlah minimal 1').max(10, 'Maksimal 10 item per penukaran').optional().default(1),
+    })
+    .optional()
+    .default({ quantity: 1 }),
+});
+
 export const createRewardSchema = z.object({
   body: z.object({
     name: z.string().trim().min(3, 'Nama reward minimal 3 karakter').max(120),

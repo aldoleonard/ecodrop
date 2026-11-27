@@ -4,9 +4,13 @@ import {
   Check,
   Copy,
   Gift,
+  Info,
   Loader2,
+  Minus,
   Package,
   PackageCheck,
+  Plus,
+  Search,
   Sprout,
   Ticket,
   X,
@@ -24,11 +28,76 @@ import { useRealtimeStore } from '@/stores/realtime.store';
 import { ApiSuccessResponse } from '@/types/auth';
 import { RewardDto, RewardRedemptionDto } from '@/types/wallet';
 
-const CATEGORY_META: Record<string, { label: string; icon: typeof Ticket }> = {
-  VOUCHER: { label: 'Voucher', icon: Ticket },
-  DONATION: { label: 'Donasi', icon: Sprout },
-  MERCHANDISE: { label: 'Merchandise', icon: Package },
+const CATEGORY_META: Record<
+  string,
+  {
+    label: string;
+    icon: typeof Ticket;
+    bannerBg: string;
+    iconBg: string;
+    steps: string[];
+    claimHintPending: string;
+    claimHintFulfilled: string;
+  }
+> = {
+  VOUCHER: {
+    label: 'Voucher',
+    icon: Ticket,
+    bannerBg: 'bg-[#E9F4F4]',
+    iconBg: 'bg-card text-[#155E63]',
+    steps: [
+      'Tentukan jumlah voucher lalu klik Tukar Poin untuk mendapatkan kode klaim (RWD-XXXX).',
+      'Tunggu verifikasi admin hingga status klaim berubah menjadi Terpenuhi.',
+      'Tunjukkan atau masukkan kode klaim di kasir maupun aplikasi mitra resmi.',
+    ],
+    claimHintPending: 'Menunggu verifikasi admin sebelum kode voucher aktif digunakan.',
+    claimHintFulfilled: 'Kode voucher aktif — tunjukkan ke mitra resmi saat bertransaksi.',
+  },
+  DONATION: {
+    label: 'Donasi',
+    icon: Sprout,
+    bannerBg: 'bg-[#EFECE7]',
+    iconBg: 'bg-card text-[#155E63]',
+    steps: [
+      'Tentukan jumlah paket donasi yang ingin Anda salurkan dari saldo Eco-Points.',
+      'Admin meneruskan alokasi donasi ke komunitas lingkungan mitra atas nama Anda.',
+      'Status berubah menjadi Terpenuhi setelah penyaluran atau penanaman tercatat.',
+    ],
+    claimHintPending: 'Alokasi donasi Anda sedang diproses bersama komunitas mitra.',
+    claimHintFulfilled: 'Donasi telah disalurkan atas nama Anda — terima kasih atas kontribusinya.',
+  },
+  MERCHANDISE: {
+    label: 'Merchandise',
+    icon: Package,
+    bannerBg: 'bg-[#18181B]',
+    iconBg: 'bg-white/10 text-[#94D2D6]',
+    steps: [
+      'Tukar poin untuk memesan merchandise dan simpan kode klaim (RWD-XXXX).',
+      'Admin memverifikasi ketersediaan barang dan menyiapkan paket Anda.',
+      'Ambil merchandise di Drop-Point Bandung dengan menunjukkan kode klaim.',
+    ],
+    claimHintPending: 'Menunggu konfirmasi ketersediaan barang dari admin EcoDrop.',
+    claimHintFulfilled: 'Siap diambil — tunjukkan kode klaim saat pengambilan di Drop-Point.',
+  },
 };
+
+function getCategoryMeta(category: string) {
+  return (
+    CATEGORY_META[category] ?? {
+      label: category,
+      icon: Gift,
+      bannerBg: 'bg-background',
+      iconBg: 'bg-card text-[#155E63]',
+      steps: [
+        'Tentukan jumlah hadiah lalu klik Tukar Poin untuk membuat kode klaim.',
+        'Tunggu konfirmasi pemenuhan dari admin EcoDrop.',
+        'Gunakan kode klaim sesuai instruksi hadiah yang dipilih.',
+      ],
+      claimHintPending: 'Menunggu verifikasi pemenuhan dari admin EcoDrop.',
+      claimHintFulfilled: 'Hadiah telah terpenuhi dan siap digunakan.',
+    }
+  );
+}
 
 export function RewardsPage() {
   const user = useAuthStore((s) => s.user);
@@ -36,11 +105,16 @@ export function RewardsPage() {
   const lastWalletEventAt = useRealtimeStore((s) => s.lastWalletEventAt);
 
   const [tab, setTab] = useState<'catalog' | 'claims'>('catalog');
+  const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('');
+  const [sortBy, setSortBy] = useState<'cheapest' | 'expensive' | 'affordable'>('cheapest');
+  const [claimStatusFilter, setClaimStatusFilter] = useState<'ALL' | 'PENDING' | 'FULFILLED'>('ALL');
+
   const [rewards, setRewards] = useState<RewardDto[]>([]);
   const [claims, setClaims] = useState<RewardRedemptionDto[]>([]);
   const [loading, setLoading] = useState(true);
-  const [confirmReward, setConfirmReward] = useState<RewardDto | null>(null);
+  const [selectedReward, setSelectedReward] = useState<RewardDto | null>(null);
+  const [redeemQty, setRedeemQty] = useState(1);
   const [redeeming, setRedeeming] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
@@ -65,7 +139,7 @@ export function RewardsPage() {
   }, [loadData, lastWalletEventAt]);
 
   useEffect(() => {
-    if (!confirmReward) return;
+    if (!selectedReward) return;
     const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
     const prevHtmlOverflow = document.documentElement.style.overflow;
     const prevBodyPaddingRight = document.body.style.paddingRight;
@@ -77,7 +151,7 @@ export function RewardsPage() {
     }
 
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape' && !redeeming) setConfirmReward(null);
+      if (e.key === 'Escape' && !redeeming) setSelectedReward(null);
     }
     window.addEventListener('keydown', onKeyDown);
     return () => {
@@ -86,20 +160,35 @@ export function RewardsPage() {
       document.documentElement.style.removeProperty('--modal-scrollbar-comp');
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [confirmReward, redeeming]);
+  }, [selectedReward, redeeming]);
+
+  function openRewardModal(reward: RewardDto) {
+    setSelectedReward(reward);
+    setRedeemQty(1);
+  }
 
   async function handleConfirmRedeem() {
-    if (!confirmReward || redeeming) return;
+    if (!selectedReward || redeeming) return;
     setRedeeming(true);
     try {
       const res = await api.post<
-        ApiSuccessResponse<{ redemption: RewardRedemptionDto; newPointsBalance: number }>
-      >(`/rewards/${confirmReward.id}/redeem`);
+        ApiSuccessResponse<{
+          redemption: RewardRedemptionDto;
+          redemptions?: RewardRedemptionDto[];
+          quantity?: number;
+          newPointsBalance: number;
+        }>
+      >(`/rewards/${selectedReward.id}/redeem`, { quantity: redeemQty });
       if (user) {
         setUser({ ...user, pointsBalance: res.data.data.newPointsBalance });
       }
-      toast.success(`Berhasil ditukar! Kode klaim Anda: ${res.data.data.redemption.claimCode}`);
-      setConfirmReward(null);
+      const redeemedCount = res.data.data.quantity ?? redeemQty;
+      toast.success(
+        redeemedCount > 1
+          ? `${redeemedCount}x ${selectedReward.name} berhasil ditukar!`
+          : `Berhasil ditukar! Kode klaim: ${res.data.data.redemption.claimCode}`
+      );
+      setSelectedReward(null);
       setTab('claims');
       await loadData();
     } catch (err) {
@@ -123,15 +212,49 @@ export function RewardsPage() {
     [rewards]
   );
 
-  const visibleRewards = useMemo(
-    () => (categoryFilter ? rewards.filter((r) => r.category === categoryFilter) : rewards),
-    [rewards, categoryFilter]
-  );
+  const visibleRewards = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    let list = rewards.filter((r) => {
+      if (categoryFilter && r.category !== categoryFilter) return false;
+      if (q && !r.name.toLowerCase().includes(q) && !r.description.toLowerCase().includes(q)) {
+        return false;
+      }
+      if (sortBy === 'affordable' && (r.stock <= 0 || currentBalance < r.pointsCost)) {
+        return false;
+      }
+      return true;
+    });
+
+    list = [...list].sort((a, b) => {
+      if (sortBy === 'expensive') return b.pointsCost - a.pointsCost;
+      return a.pointsCost - b.pointsCost;
+    });
+    return list;
+  }, [rewards, categoryFilter, search, sortBy, currentBalance]);
+
+  const visibleClaims = useMemo(() => {
+    if (claimStatusFilter === 'ALL') return claims;
+    return claims.filter((c) => c.status === claimStatusFilter);
+  }, [claims, claimStatusFilter]);
 
   const affordableCount = useMemo(
     () => rewards.filter((r) => r.stock > 0 && currentBalance >= r.pointsCost).length,
     [rewards, currentBalance]
   );
+
+  const maxRedeemQty = selectedReward
+    ? Math.max(
+        1,
+        Math.min(
+          10,
+          selectedReward.stock,
+          Math.floor(currentBalance / Math.max(selectedReward.pointsCost, 1))
+        )
+      )
+    : 1;
+  const totalModalCost = selectedReward ? selectedReward.pointsCost * redeemQty : 0;
+  const modalOutOfStock = selectedReward ? selectedReward.stock <= 0 : false;
+  const modalInsufficient = selectedReward ? currentBalance < totalModalCost : true;
 
   return (
     <div className="space-y-6">
@@ -166,9 +289,9 @@ export function RewardsPage() {
         </div>
       </div>
 
-      {/* Concentric Pill Tab + Custom Category Dropdown */}
-      <div className="ios-card relative z-20 flex flex-col gap-3 border border-border bg-card p-2.5 sm:flex-row sm:items-center sm:justify-between lg:rounded-full">
-        <div className="grid grid-cols-2 gap-1.5 sm:inline-flex">
+      {/* Concentric Pill Tab + Search/Filter Toolbar */}
+      <div className="ios-card relative z-20 flex flex-col gap-3 border border-border bg-card p-3 lg:flex-row lg:items-center lg:justify-between lg:rounded-full">
+        <div className="grid shrink-0 grid-cols-2 gap-1.5 sm:inline-flex">
           <button
             type="button"
             onClick={() => setTab('catalog')}
@@ -195,20 +318,79 @@ export function RewardsPage() {
           </button>
         </div>
 
-        {tab === 'catalog' && categories.length > 0 && (
+        {tab === 'catalog' ? (
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative flex-1 sm:w-52 lg:w-56">
+              <Search
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari hadiah..."
+                aria-label="Cari hadiah"
+                className="flex h-10 w-full rounded-full border border-border bg-background/70 pl-10 pr-8 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus-visible:border-[1.5px] focus-visible:border-primary focus-visible:bg-card focus-visible:outline-none"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label="Hapus pencarian"
+                  className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-primary hover:text-primary-foreground"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+              {categories.length > 0 && (
+                <SelectDropdown
+                  value={categoryFilter}
+                  onChange={setCategoryFilter}
+                  ariaLabel="Filter kategori hadiah"
+                  shape="pill"
+                  menuAlign="right"
+                  className="w-full sm:w-40"
+                  options={[
+                    { value: '', label: 'Semua Kategori' },
+                    ...categories.map((cat) => ({
+                      value: cat,
+                      label: getCategoryMeta(cat).label,
+                    })),
+                  ]}
+                />
+              )}
+
+              <SelectDropdown
+                value={sortBy}
+                onChange={(v) => setSortBy(v as 'cheapest' | 'expensive' | 'affordable')}
+                ariaLabel="Urutkan hadiah"
+                shape="pill"
+                menuAlign="right"
+                className="w-full sm:w-40"
+                options={[
+                  { value: 'cheapest', label: 'Poin Termurah' },
+                  { value: 'expensive', label: 'Poin Tertinggi' },
+                  { value: 'affordable', label: 'Siap Ditukar' },
+                ]}
+              />
+            </div>
+          </div>
+        ) : (
           <SelectDropdown
-            value={categoryFilter}
-            onChange={setCategoryFilter}
-            ariaLabel="Filter kategori hadiah"
+            value={claimStatusFilter}
+            onChange={(v) => setClaimStatusFilter(v as 'ALL' | 'PENDING' | 'FULFILLED')}
+            ariaLabel="Filter status klaim"
             shape="pill"
             menuAlign="right"
-            className="w-full sm:w-52"
+            className="w-full sm:w-48"
             options={[
-              { value: '', label: 'Semua Kategori' },
-              ...categories.map((cat) => ({
-                value: cat,
-                label: CATEGORY_META[cat]?.label ?? cat,
-              })),
+              { value: 'ALL', label: 'Semua Status' },
+              { value: 'PENDING', label: 'Menunggu Pemenuhan' },
+              { value: 'FULFILLED', label: 'Terpenuhi' },
             ]}
           />
         )}
@@ -220,20 +402,14 @@ export function RewardsPage() {
           <span className="sr-only">Memuat katalog reward...</span>
           {[1, 2, 3].map((n) => (
             <div key={n} className="ios-card flex flex-col justify-between gap-5 border border-border bg-card p-5 sm:p-6">
-              <div className="space-y-3.5">
-                <div className="flex items-center justify-between">
-                  <Skeleton className="h-6 w-24 rounded-full" />
-                  <Skeleton className="h-4 w-16 rounded-full" />
-                </div>
-                <div className="space-y-2">
-                  <Skeleton className="h-5 w-48 rounded-full" />
-                  <Skeleton className="h-3.5 w-full rounded-full" />
-                  <Skeleton className="h-3.5 w-4/5 rounded-full" />
-                </div>
+              <Skeleton className="ios-subcard h-32 w-full" />
+              <div className="space-y-2">
+                <Skeleton className="h-5 w-48 rounded-full" />
+                <Skeleton className="h-3.5 w-full rounded-full" />
               </div>
               <div className="space-y-3">
-                <Skeleton className="ios-subcard h-12 w-full" />
-                <Skeleton className="h-10 w-full rounded-full" />
+                <Skeleton className="ios-subcard h-16 w-full" />
+                <Skeleton className="h-11 w-full rounded-full" />
               </div>
             </div>
           ))}
@@ -245,223 +421,428 @@ export function RewardsPage() {
               <Gift className="h-5 w-5" aria-hidden="true" />
             </span>
             <h2 className="mt-4 font-display text-lg font-bold text-foreground">
-              Tidak ada hadiah di kategori ini
+              Tidak ada hadiah yang cocok
             </h2>
             <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-              Pilih kategori lain atau tampilkan semua hadiah yang tersedia saat ini.
+              Ubah kata kunci, kategori, atau filter untuk melihat seluruh hadiah yang tersedia.
             </p>
-            {categoryFilter && (
-              <Button variant="outline" className="mt-5" onClick={() => setCategoryFilter('')}>
-                Tampilkan Semua Kategori
-              </Button>
-            )}
+            <Button
+              variant="outline"
+              className="mt-5"
+              onClick={() => {
+                setSearch('');
+                setCategoryFilter('');
+                setSortBy('cheapest');
+              }}
+            >
+              Reset Filter
+            </Button>
           </div>
         ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {visibleRewards.map((reward) => {
-            const outOfStock = reward.stock <= 0;
-            const insufficient = currentBalance < reward.pointsCost;
-            const shortfall = Math.max(0, reward.pointsCost - currentBalance);
-            const progressPct = Math.min(100, Math.round((currentBalance / Math.max(reward.pointsCost, 1)) * 100));
-            const catMeta = CATEGORY_META[reward.category] ?? { label: reward.category, icon: Gift };
-            const CatIcon = catMeta.icon;
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {visibleRewards.map((reward) => {
+              const outOfStock = reward.stock <= 0;
+              const insufficient = currentBalance < reward.pointsCost;
+              const shortfall = Math.max(0, reward.pointsCost - currentBalance);
+              const progressPct = Math.min(
+                100,
+                Math.round((currentBalance / Math.max(reward.pointsCost, 1)) * 100)
+              );
+              const catMeta = getCategoryMeta(reward.category);
+              const CatIcon = catMeta.icon;
+              const isDarkBanner = reward.category === 'MERCHANDISE';
 
-            return (
-              <div
-                key={reward.id}
-                className="ios-card flex flex-col justify-between gap-5 border border-border bg-card p-5 sm:p-6"
-              >
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-background px-3 py-1 text-xs font-semibold text-foreground">
-                      <CatIcon className="h-3.5 w-3.5 shrink-0 text-[#155E63]" aria-hidden="true" />
-                      <span>{catMeta.label}</span>
-                    </span>
-                    <span className="tabular-data whitespace-nowrap text-xs text-muted-foreground">
-                      Stok <strong className="font-semibold text-foreground">{reward.stock}</strong>
-                    </span>
-                  </div>
-
-                  <div>
-                    <h2 className="font-display text-base font-bold leading-snug text-foreground sm:text-lg">
-                      {reward.name}
-                    </h2>
-                    <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                      {reward.description}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  {/* Price Row + Progress when insufficient */}
-                  <div className="ios-subcard bg-background p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs text-muted-foreground">Harga tukar</span>
-                      <span className="tabular-data font-display text-base font-bold text-[#155E63]">
-                        {formatPoints(reward.pointsCost)}
-                      </span>
+              return (
+                <article
+                  key={reward.id}
+                  className="ios-card flex flex-col justify-between gap-5 border border-border bg-card p-5 sm:p-6"
+                >
+                  <div className="space-y-4">
+                    {/* Visual Thumbnail Banner (real imageUrl or clean Swiss category visual) */}
+                    <div
+                      className={cn(
+                        'ios-subcard relative flex h-32 items-center justify-between overflow-hidden px-5',
+                        reward.imageUrl ? 'bg-background p-0' : catMeta.bannerBg
+                      )}
+                    >
+                      {reward.imageUrl ? (
+                        <img
+                          src={reward.imageUrl}
+                          alt={reward.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <>
+                          <div className="space-y-1.5">
+                            <span
+                              className={cn(
+                                'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-semibold',
+                                isDarkBanner
+                                  ? 'bg-white/10 text-white'
+                                  : 'bg-card text-foreground'
+                              )}
+                            >
+                              <CatIcon
+                                className={cn(
+                                  'h-3.5 w-3.5 shrink-0',
+                                  isDarkBanner ? 'text-[#94D2D6]' : 'text-[#155E63]'
+                                )}
+                                aria-hidden="true"
+                              />
+                              <span>{catMeta.label}</span>
+                            </span>
+                            <p
+                              className={cn(
+                                'tabular-data text-xs font-medium',
+                                isDarkBanner ? 'text-zinc-400' : 'text-muted-foreground'
+                              )}
+                            >
+                              Stok tersisa{' '}
+                              <strong className={isDarkBanner ? 'text-white' : 'text-foreground'}>
+                                {reward.stock}
+                              </strong>
+                            </p>
+                          </div>
+                          <span
+                            className={cn(
+                              'flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px]',
+                              catMeta.iconBg
+                            )}
+                          >
+                            <CatIcon className="h-7 w-7" aria-hidden="true" />
+                          </span>
+                        </>
+                      )}
                     </div>
-                    {insufficient && !outOfStock && (
-                      <div className="mt-2.5 space-y-1.5">
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-border/90">
-                          <div
-                            className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
-                            style={{ width: `${progressPct}%` }}
-                          />
-                        </div>
-                        <p className="tabular-data text-[11px] text-muted-foreground">
-                          Terkumpul {progressPct}% · Kurang {formatPoints(shortfall)}
-                        </p>
-                      </div>
-                    )}
+
+                    <div>
+                      <h2 className="font-display text-base font-bold leading-snug text-foreground sm:text-lg">
+                        {reward.name}
+                      </h2>
+                      <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                        {reward.description}
+                      </p>
+                    </div>
                   </div>
 
-                  <Button
-                    className="w-full"
-                    size="lg"
-                    variant={outOfStock || insufficient ? 'secondary' : 'default'}
-                    disabled={outOfStock || insufficient}
-                    onClick={() => setConfirmReward(reward)}
-                  >
-                    <Gift className="h-4 w-4" aria-hidden="true" />
-                    <span>
-                      {outOfStock
-                        ? 'Stok Habis'
-                        : insufficient
-                          ? `Kurang ${formatPoints(shortfall)}`
-                          : 'Tukar Poin'}
-                    </span>
-                  </Button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                  <div className="space-y-3">
+                    {/* Price Row + Progress when insufficient */}
+                    <div className="ios-subcard bg-background p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-muted-foreground">Harga tukar</span>
+                        <span className="tabular-data font-display text-base font-bold text-[#155E63]">
+                          {formatPoints(reward.pointsCost)}
+                        </span>
+                      </div>
+                      {insufficient && !outOfStock && (
+                        <div className="mt-2.5 space-y-1.5">
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-border/90">
+                            <div
+                              className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
+                              style={{ width: `${progressPct}%` }}
+                            />
+                          </div>
+                          <p className="tabular-data text-[11px] text-muted-foreground">
+                            Terkumpul {progressPct}% · Kurang {formatPoints(shortfall)}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-12 gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="lg"
+                        onClick={() => openRewardModal(reward)}
+                        aria-label={`Detail dan cara pakai ${reward.name}`}
+                        className="col-span-5 px-3 text-xs sm:text-sm"
+                      >
+                        <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>Detail</span>
+                      </Button>
+
+                      <Button
+                        type="button"
+                        className="col-span-7 px-3 text-xs sm:text-sm"
+                        size="lg"
+                        variant={outOfStock || insufficient ? 'secondary' : 'default'}
+                        disabled={outOfStock || insufficient}
+                        onClick={() => openRewardModal(reward)}
+                      >
+                        <Gift className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span className="truncate">
+                          {outOfStock
+                            ? 'Stok Habis'
+                            : insufficient
+                              ? `Kurang ${formatPoints(shortfall)}`
+                              : 'Tukar Poin'}
+                        </span>
+                      </Button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         )
-      ) : claims.length === 0 ? (
+      ) : visibleClaims.length === 0 ? (
         <div className="ios-card flex flex-col items-center border border-border bg-card px-6 py-14 text-center">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-[#67676F]">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-background text-muted-foreground">
             <Ticket className="h-5 w-5" aria-hidden="true" />
           </span>
-          <h2 className="mt-4 font-display text-lg font-bold text-foreground">Belum ada riwayat klaim</h2>
+          <h2 className="mt-4 font-display text-lg font-bold text-foreground">
+            {claims.length === 0 ? 'Belum ada riwayat klaim' : 'Tidak ada klaim dengan status ini'}
+          </h2>
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            Tukarkan Eco-Points Anda dengan voucher mitra, donasi bibit pohon, atau merchandise di Katalog Hadiah.
+            {claims.length === 0
+              ? 'Tukarkan Eco-Points Anda dengan voucher mitra, donasi bibit pohon, atau merchandise di Katalog Hadiah.'
+              : 'Ubah filter status untuk melihat riwayat klaim hadiah Anda yang lain.'}
           </p>
-          <Button variant="outline" className="mt-5" onClick={() => setTab('catalog')}>
-            Lihat Katalog Hadiah
+          <Button
+            variant="outline"
+            className="mt-5"
+            onClick={() => (claims.length === 0 ? setTab('catalog') : setClaimStatusFilter('ALL'))}
+          >
+            {claims.length === 0 ? 'Lihat Katalog Hadiah' : 'Tampilkan Semua Status'}
           </Button>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {claims.map((claim) => (
-            <Card key={claim.id}>
-              <CardContent className="space-y-4 p-5 sm:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Badge variant={claim.status === 'FULFILLED' ? 'available' : 'warning'}>
-                    {claim.status === 'FULFILLED' ? (
-                      <>
-                        <PackageCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Terpenuhi</span>
-                      </>
-                    ) : (
-                      <>
-                        <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Menunggu Pemenuhan</span>
-                      </>
-                    )}
-                  </Badge>
-                  <span className="tabular-data text-xs text-muted-foreground">
-                    {formatDateTime(claim.createdAt)}
-                  </span>
-                </div>
+          {visibleClaims.map((claim) => {
+            const catMeta = getCategoryMeta(claim.reward.category);
+            return (
+              <Card key={claim.id}>
+                <CardContent className="space-y-4 p-5 sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Badge variant={claim.status === 'FULFILLED' ? 'available' : 'warning'}>
+                      {claim.status === 'FULFILLED' ? (
+                        <>
+                          <PackageCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Terpenuhi</span>
+                        </>
+                      ) : (
+                        <>
+                          <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Menunggu Pemenuhan</span>
+                        </>
+                      )}
+                    </Badge>
+                    <span className="tabular-data text-xs text-muted-foreground">
+                      {formatDateTime(claim.createdAt)}
+                    </span>
+                  </div>
 
-                <div>
-                  <h2 className="font-display text-base font-bold text-foreground">{claim.reward.name}</h2>
-                  <p className="tabular-data mt-0.5 text-xs text-muted-foreground">
-                    Ditukar dengan <strong className="text-foreground">{formatPoints(claim.pointsSpent)}</strong>
-                  </p>
-                </div>
-
-                {/* Claim code sub-card (non-interactive container -> .ios-subcard) */}
-                <div className="ios-subcard flex items-center justify-between gap-3 bg-background px-4 py-3">
-                  <div className="min-w-0">
-                    <p className="text-[11px] text-muted-foreground">Kode klaim</p>
-                    <p className="code-mono mt-0.5 truncate text-sm font-bold tracking-wider text-foreground">
-                      {claim.claimCode}
+                  <div>
+                    <h2 className="font-display text-base font-bold text-foreground">
+                      {claim.reward.name}
+                    </h2>
+                    <p className="tabular-data mt-0.5 text-xs text-muted-foreground">
+                      Ditukar dengan{' '}
+                      <strong className="text-foreground">{formatPoints(claim.pointsSpent)}</strong>
                     </p>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="shrink-0"
-                    onClick={() => handleCopy(claim.claimCode)}
-                  >
-                    {copiedCode === claim.claimCode ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
-                        <span>Tersalin</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Salin</span>
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+
+                  {/* Claim code sub-card */}
+                  <div className="ios-subcard flex items-center justify-between gap-3 bg-background px-4 py-3">
+                    <div className="min-w-0">
+                      <p className="text-[11px] text-muted-foreground">Kode klaim</p>
+                      <p className="code-mono mt-0.5 truncate text-sm font-bold tracking-wider text-foreground">
+                        {claim.claimCode}
+                      </p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="shrink-0"
+                      onClick={() => handleCopy(claim.claimCode)}
+                    >
+                      {copiedCode === claim.claimCode ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
+                          <span>Tersalin</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Salin</span>
+                        </>
+                      )}
+                    </Button>
+                  </div>
+
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    {claim.status === 'FULFILLED'
+                      ? catMeta.claimHintFulfilled
+                      : catMeta.claimHintPending}
+                  </p>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
 
-      {/* Confirm Redemption Modal (portaled to document.body -> edge-to-edge overlay, zero top gap, scroll-locked) */}
-      {confirmReward &&
+      {/* Detail, Cara Penggunaan, & Multi-Quantity Redeem Modal */}
+      {selectedReward &&
         createPortal(
           <div
             className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
             role="dialog"
             aria-modal="true"
-            aria-label="Konfirmasi Penukaran Reward"
+            aria-label={`Detail hadiah ${selectedReward.name}`}
           >
-            <div className="ios-card animate-popover-in w-full max-w-md overflow-x-hidden border border-border bg-card p-5 shadow-[0_20px_50px_rgba(24,24,27,0.2)] sm:p-6">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-lg font-bold text-foreground">Konfirmasi Penukaran</h2>
-                <button
-                  type="button"
-                  onClick={() => !redeeming && setConfirmReward(null)}
-                  aria-label="Tutup"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Anda akan menukar{' '}
-                <strong className="tabular-data text-[#155E63]">{formatPoints(confirmReward.pointsCost)}</strong>{' '}
-                untuk <strong className="text-foreground">{confirmReward.name}</strong>.
-              </p>
-              <div className="ios-subcard mt-4 space-y-2 bg-background p-4 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Saldo saat ini</span>
-                  <span className="tabular-data font-medium text-foreground">{formatPoints(currentBalance)}</span>
-                </div>
-                <div className="flex justify-between border-t border-border/70 pt-2">
-                  <span className="text-muted-foreground">Sisa saldo setelah tukar</span>
-                  <span className="tabular-data font-bold text-[#155E63]">
-                    {formatPoints(currentBalance - confirmReward.pointsCost)}
-                  </span>
-                </div>
-              </div>
-              <div className="mt-5 grid grid-cols-2 gap-3">
-                <Button variant="outline" size="lg" onClick={() => setConfirmReward(null)} disabled={redeeming}>
-                  Batal
-                </Button>
-                <Button variant="default" size="lg" onClick={() => void handleConfirmRedeem()} disabled={redeeming}>
-                  {redeeming && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                  <span>Ya, Tukar</span>
-                </Button>
-              </div>
+            <div className="ios-card animate-popover-in max-h-[90vh] w-full max-w-lg overflow-x-hidden overflow-y-auto border border-border bg-card p-5 shadow-[0_20px_50px_rgba(24,24,27,0.2)] sm:p-6">
+              {(() => {
+                const catMeta = getCategoryMeta(selectedReward.category);
+                const CatIcon = catMeta.icon;
+                const isDarkBanner = selectedReward.category === 'MERCHANDISE';
+
+                return (
+                  <>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span
+                          className={cn(
+                            'flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px]',
+                            isDarkBanner
+                              ? 'bg-[#18181B] text-[#94D2D6]'
+                              : 'bg-[#E9F4F4] text-[#155E63]'
+                          )}
+                        >
+                          <CatIcon className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-[#155E63]">
+                            {catMeta.label} · Stok {selectedReward.stock}
+                          </p>
+                          <h2 className="truncate font-display text-lg font-bold text-foreground">
+                            {selectedReward.name}
+                          </h2>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => !redeeming && setSelectedReward(null)}
+                        aria-label="Tutup"
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                      {selectedReward.description}
+                    </p>
+
+                    {/* Cara Penggunaan (3-step tailored guide) */}
+                    <div className="ios-subcard mt-4 space-y-2.5 bg-background p-4">
+                      <p className="font-display text-xs font-bold text-foreground">
+                        Cara penggunaan hadiah
+                      </p>
+                      <ol className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+                        {catMeta.steps.map((step, idx) => (
+                          <li key={step} className="flex items-start gap-2.5">
+                            <span className="tabular-data mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-card text-[11px] font-bold text-[#155E63]">
+                              {idx + 1}
+                            </span>
+                            <span>{step}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+
+                    {/* Multi-Quantity Stepper + Balance Breakdown */}
+                    <div className="ios-subcard mt-3 space-y-3 bg-background p-4 text-xs">
+                      <div className="flex items-center justify-between gap-3">
+                        <div>
+                          <p className="font-semibold text-foreground">Jumlah penukaran</p>
+                          <p className="tabular-data text-[11px] text-muted-foreground">
+                            {formatPoints(selectedReward.pointsCost)} / item (maks. {maxRedeemQty})
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 rounded-full bg-card p-1">
+                          <button
+                            type="button"
+                            onClick={() => setRedeemQty((q) => Math.max(1, q - 1))}
+                            disabled={redeemQty <= 1 || redeeming}
+                            aria-label="Kurangi jumlah"
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-background text-foreground transition-colors hover:bg-muted disabled:opacity-40"
+                          >
+                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                          <span className="tabular-data min-w-[24px] text-center font-display text-sm font-bold text-foreground">
+                            {redeemQty}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setRedeemQty((q) => Math.min(maxRedeemQty, q + 1))}
+                            disabled={redeemQty >= maxRedeemQty || modalOutOfStock || modalInsufficient || redeeming}
+                            aria-label="Tambah jumlah"
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#18181B] text-white transition-colors hover:bg-primary-hover disabled:opacity-40"
+                          >
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5 border-t border-border/70 pt-3">
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Total tukar ({redeemQty} item)</span>
+                          <span className="tabular-data font-bold text-[#155E63]">
+                            {formatPoints(totalModalCost)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Saldo saat ini</span>
+                          <span className="tabular-data font-medium text-foreground">
+                            {formatPoints(currentBalance)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between border-t border-border/70 pt-1.5">
+                          <span className="text-muted-foreground">Sisa saldo setelah tukar</span>
+                          <span
+                            className={cn(
+                              'tabular-data font-bold',
+                              modalInsufficient ? 'text-[#9B2242]' : 'text-foreground'
+                            )}
+                          >
+                            {modalInsufficient
+                              ? `Kurang ${formatPoints(totalModalCost - currentBalance)}`
+                              : formatPoints(currentBalance - totalModalCost)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 grid grid-cols-2 gap-3">
+                      <Button
+                        variant="outline"
+                        size="lg"
+                        onClick={() => setSelectedReward(null)}
+                        disabled={redeeming}
+                      >
+                        Tutup
+                      </Button>
+                      <Button
+                        variant="default"
+                        size="lg"
+                        onClick={() => void handleConfirmRedeem()}
+                        disabled={redeeming || modalOutOfStock || modalInsufficient}
+                      >
+                        {redeeming && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                        <span>
+                          {modalOutOfStock
+                            ? 'Stok Habis'
+                            : modalInsufficient
+                              ? 'Poin Belum Cukup'
+                              : `Tukar ${redeemQty > 1 ? `(${redeemQty}x)` : ''}`}
+                        </span>
+                      </Button>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           </div>,
           document.body
