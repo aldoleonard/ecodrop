@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Award,
   ChevronDown,
   ChevronRight,
   ClipboardCheck,
@@ -216,6 +217,16 @@ export function CollectorShell() {
 
                   <div className="mt-1.5 space-y-0.5 border-t border-border/80 pt-1.5">
                     <Link
+                      to="/collector/performance"
+                      role="menuitem"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-background"
+                    >
+                      <Award className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
+                      <span>Performa &amp; Lencana</span>
+                    </Link>
+
+                    <Link
                       to="/collector/profile"
                       role="menuitem"
                       onClick={() => setMenuOpen(false)}
@@ -285,7 +296,7 @@ export function CollectorShell() {
             );
           })}
           <NavLink
-            to="/collector/profile"
+            to="/collector/performance"
             className={({ isActive }) =>
               cn(
                 'flex min-h-[48px] flex-col items-center justify-center gap-1 text-[11px] transition-colors',
@@ -293,8 +304,8 @@ export function CollectorShell() {
               )
             }
           >
-            <User className="h-5 w-5" aria-hidden="true" />
-            <span>Profil</span>
+            <Award className="h-5 w-5" aria-hidden="true" />
+            <span>Performa</span>
           </NavLink>
         </div>
       </nav>
