@@ -1,17 +1,18 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { EyeOff, MapPin, Star, Truck, X } from 'lucide-react';
+import { EyeOff, Info, MapPin, Star, Truck, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   BadgeIllustration,
   CollectorRankEmblem,
+  CourierBadgeIllustration,
   CourierRadarChart,
   TierEmblem,
 } from '@/components/gamification/GamificationArtwork';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getCitizenEcoTier, getCollectorShiftProgress } from '@/lib/gamification';
-import { formatKg } from '@/lib/utils';
+import { cn, formatKg } from '@/lib/utils';
 import { PublicUserProfileDto } from '@/types/order';
 
 export function PublicProfileModal({
@@ -24,6 +25,15 @@ export function PublicProfileModal({
   onClose: () => void;
 }) {
   const isOpen = Boolean(profile || loading);
+  const [inspectedBadge, setInspectedBadge] = useState<{
+    id: string;
+    title: string;
+    description: string;
+  } | null>(null);
+
+  useEffect(() => {
+    setInspectedBadge(null);
+  }, [profile?.id, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -53,12 +63,12 @@ export function PublicProfileModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+      className="animate-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-label="Profil publik komunitas"
     >
-      <div className="ios-card animate-popover-in max-h-[90vh] w-full max-w-lg overflow-x-hidden overflow-y-auto border border-border bg-card p-5 shadow-[0_20px_50px_rgba(24,24,27,0.2)] sm:p-6">
+      <div className="ios-card animate-modal-enter max-h-[90vh] w-full max-w-lg overflow-x-hidden overflow-y-auto border border-border bg-card p-5 shadow-[0_20px_50px_rgba(24,24,27,0.2)] sm:p-6">
         {loading || !profile ? (
           <div className="space-y-4 py-4">
             <div className="flex items-center justify-between">
@@ -73,7 +83,7 @@ export function PublicProfileModal({
               </button>
             </div>
             <Skeleton className="ios-subcard h-24 w-full" />
-            <Skeleton className="ios-subcard h-48 w-full" />
+            <Skeleton className="ios-subcard h-56 w-full" />
           </div>
         ) : profile.role === 'COLLECTOR' ? (
           (() => {
@@ -83,6 +93,32 @@ export function PublicProfileModal({
             );
             const rankLevel =
               profile.totalWeightKg >= 100 ? 3 : profile.totalWeightKg >= 25 ? 2 : 1;
+
+            const courierBadges = [
+              {
+                id: 'courier-fast' as const,
+                title: 'Tepat Waktu',
+                unlocked: profile.onTimeRate >= 85 && profile.completedOrders >= 3,
+                description:
+                  'Menjaga ketepatan waktu penjemputan minimal 85% dari minimal 3 jemputan selesai.',
+              },
+              {
+                id: 'courier-star' as const,
+                title: 'Kurir Bintang 5',
+                unlocked:
+                  (profile.averageRating !== null && profile.averageRating >= 4.5) ||
+                  profile.completedOrders >= 5,
+                description:
+                  'Meraih rating minimal 4.5 dari warga atau telah menuntaskan 5+ jemputan dengan baik.',
+              },
+              {
+                id: 'courier-heavy' as const,
+                title: 'Pejuang 100 kg',
+                unlocked: profile.totalWeightKg >= 100,
+                description:
+                  'Berhasil mengangkut dan menimbang minimal 100 kg limbah terpilah warga Bandung.',
+              },
+            ];
 
             return (
               <>
@@ -142,6 +178,73 @@ export function PublicProfileModal({
                 {/* Light Interactive Hexagonal Radar Chart */}
                 <div className="mt-4">
                   <CourierRadarChart metrics={profile.radarMetrics} />
+                </div>
+
+                {/* Courier Badges (open frameless showcase + clickable info) */}
+                <div className="mt-4 space-y-2.5">
+                  <p className="text-xs font-semibold text-foreground">
+                    Lencana Kurir ({courierBadges.filter((b) => b.unlocked).length}/{courierBadges.length})
+                  </p>
+                  <div className="grid grid-cols-3 gap-3 py-1">
+                    {courierBadges.map((b) => {
+                      const active = inspectedBadge?.id === b.id;
+                      return (
+                        <button
+                          key={b.id}
+                          type="button"
+                          onClick={() =>
+                            setInspectedBadge((curr) =>
+                              curr?.id === b.id ? null : { id: b.id, title: b.title, description: b.description }
+                            )
+                          }
+                          className="group flex flex-col items-center gap-1.5 text-center focus-visible:outline-none"
+                        >
+                          <div className="relative">
+                            <CourierBadgeIllustration
+                              badgeId={b.id}
+                              unlocked={b.unlocked}
+                              size={52}
+                              className={cn(
+                                'transition-transform duration-150 group-hover:scale-[1.04]',
+                                active && 'ring-2 ring-[#155E63] ring-offset-2 rounded-[16px]'
+                              )}
+                            />
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                'absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors',
+                                active
+                                  ? 'border-[#155E63] bg-[#155E63] text-white'
+                                  : 'group-hover:border-[#155E63] group-hover:text-[#155E63]'
+                              )}
+                            >
+                              <Info className="h-3 w-3" />
+                            </span>
+                          </div>
+                          <span
+                            className={cn(
+                              'line-clamp-2 font-display text-xs font-bold leading-snug',
+                              b.unlocked ? 'text-foreground' : 'text-muted-foreground'
+                            )}
+                          >
+                            {b.title}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex h-[52px] flex-col justify-center rounded-[14px] bg-background px-3.5 text-xs">
+                    {inspectedBadge ? (
+                      <>
+                        <p className="font-semibold text-[#155E63]">{inspectedBadge.title}</p>
+                        <p className="line-clamp-1 text-muted-foreground">{inspectedBadge.description}</p>
+                      </>
+                    ) : (
+                      <p className="text-center text-muted-foreground">
+                        Klik lencana atau ikon info untuk melihat syarat pencapaiannya.
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 {profile.topTags.length > 0 && (
@@ -235,7 +338,7 @@ export function PublicProfileModal({
                   </div>
                 </div>
 
-                {/* Public Featured Badges (Strictly max 3) */}
+                {/* Public Featured Badges (Frameless 3-column showcase + info button) */}
                 <div className="mt-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-semibold text-foreground">
@@ -266,32 +369,84 @@ export function PublicProfileModal({
                       Belum ada lencana yang dipajang.
                     </div>
                   ) : (
-                    <div className="grid grid-cols-3 gap-2.5">
-                      {[0, 1, 2].map((slot) => {
-                        const b = displayedBadges[slot];
-                        if (!b) {
+                    <>
+                      <div className="grid grid-cols-3 gap-3 py-1">
+                        {[0, 1, 2].map((slot) => {
+                          const b = displayedBadges[slot];
+                          if (!b) {
+                            return (
+                              <div
+                                key={`empty-badge-${slot}`}
+                                className="flex flex-col items-center justify-center gap-1.5 text-center opacity-50"
+                              >
+                                <span className="flex h-[56px] w-[56px] items-center justify-center rounded-[18px] border border-dashed border-border bg-background/60 text-xs text-muted-foreground">
+                                  -
+                                </span>
+                                <span className="text-[11px] text-muted-foreground">Kosong</span>
+                              </div>
+                            );
+                          }
+                          const active = inspectedBadge?.id === b.id;
                           return (
-                            <div
-                              key={`empty-badge-${slot}`}
-                              className="ios-subcard flex flex-col items-center justify-center border border-dashed border-border bg-background/50 p-3 text-center"
+                            <button
+                              key={b.id}
+                              type="button"
+                              onClick={() =>
+                                setInspectedBadge((curr) =>
+                                  curr?.id === b.id
+                                    ? null
+                                    : { id: b.id, title: b.title, description: b.description }
+                                )
+                              }
+                              aria-label={`Lihat deskripsi lencana ${b.title}`}
+                              className="group flex flex-col items-center gap-1.5 text-center focus-visible:outline-none"
                             >
-                              <span className="text-[11px] text-muted-foreground/70">Slot kosong</span>
-                            </div>
+                              <div className="relative">
+                                <BadgeIllustration
+                                  badgeId={b.id}
+                                  unlocked
+                                  size={56}
+                                  className={cn(
+                                    'transition-transform duration-150 group-hover:scale-[1.04]',
+                                    active && 'rounded-[18px] ring-2 ring-[#155E63] ring-offset-2'
+                                  )}
+                                />
+                                <span
+                                  aria-hidden="true"
+                                  className={cn(
+                                    'absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors',
+                                    active
+                                      ? 'border-[#155E63] bg-[#155E63] text-white'
+                                      : 'group-hover:border-[#155E63] group-hover:text-[#155E63]'
+                                  )}
+                                >
+                                  <Info className="h-3 w-3" />
+                                </span>
+                              </div>
+                              <p className="line-clamp-2 font-display text-xs font-bold leading-snug text-foreground">
+                                {b.title}
+                              </p>
+                            </button>
                           );
-                        }
-                        return (
-                          <div
-                            key={b.id}
-                            className="ios-subcard flex flex-col items-center gap-2 bg-background p-3 text-center"
-                          >
-                            <BadgeIllustration badgeId={b.id} unlocked size={44} />
-                            <p className="line-clamp-2 font-display text-xs font-bold leading-snug text-foreground">
-                              {b.title}
+                        })}
+                      </div>
+
+                      {/* Fixed-height badge description strip (0px layout jump) */}
+                      <div className="flex h-[52px] flex-col justify-center rounded-[14px] bg-background px-3.5 text-xs">
+                        {inspectedBadge ? (
+                          <>
+                            <p className="font-semibold text-[#155E63]">{inspectedBadge.title}</p>
+                            <p className="line-clamp-1 text-muted-foreground">
+                              {inspectedBadge.description}
                             </p>
-                          </div>
-                        );
-                      })}
-                    </div>
+                          </>
+                        ) : (
+                          <p className="text-center text-muted-foreground">
+                            Klik lencana atau ikon info untuk melihat deskripsi pencapaiannya.
+                          </p>
+                        )}
+                      </div>
+                    </>
                   )}
                 </div>
 

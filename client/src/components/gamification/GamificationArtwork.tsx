@@ -269,7 +269,7 @@ export function BadgeIllustration({
             fill="#FFFFFF"
             fontSize="12"
             fontWeight="700"
-            fontFamily="system-ui, sans-serif"
+            fontFamily="'Manrope', system-ui, sans-serif"
           >
             20kg
           </text>
@@ -356,7 +356,78 @@ export function CollectorRankEmblem({
 }
 
 /**
- * Interactive Light-Theme Hexagonal Radar Chart (zero label clipping + hover tooltip callout).
+ * Custom Swiss editorial SVG illustrations for Courier Achievement Badges.
+ */
+export function CourierBadgeIllustration({
+  badgeId,
+  unlocked,
+  size = 52,
+  className,
+}: {
+  badgeId: 'courier-fast' | 'courier-star' | 'courier-heavy';
+  unlocked: boolean;
+  size?: number;
+  className?: string;
+}) {
+  const bg = unlocked ? '#E9F4F4' : '#F6F5F2';
+  const stroke = unlocked ? '#155E63' : '#A1A1AA';
+  const ink = unlocked ? '#18181B' : '#A1A1AA';
+  const accent = unlocked ? '#155E63' : '#D4D4D8';
+  const gold = unlocked ? '#8A5A12' : '#D4D4D8';
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      fill="none"
+      aria-hidden="true"
+      className={cn('shrink-0 transition-opacity', !unlocked && 'opacity-65', className)}
+    >
+      <rect
+        x="4"
+        y="4"
+        width="56"
+        height="56"
+        rx="18"
+        fill={bg}
+        stroke={unlocked ? '#155E63' : '#E8E6E1'}
+        strokeOpacity={unlocked ? '0.28' : '1'}
+        strokeWidth="1.5"
+      />
+      {badgeId === 'courier-fast' && (
+        <>
+          <circle cx="32" cy="34" r="15" fill={unlocked ? '#FFFFFF' : '#EFECE7'} stroke={ink} strokeWidth="2.2" />
+          <path d="M27 15H37" stroke={accent} strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M32 34V25" stroke={accent} strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M32 34L39 38" stroke={ink} strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="32" cy="34" r="2.5" fill={accent} />
+        </>
+      )}
+      {badgeId === 'courier-star' && (
+        <>
+          <path
+            d="M32 15L36.8 25.4L48 27L39.8 34.8L41.8 46L32 40.6L22.2 46L24.2 34.8L16 27L27.2 25.4L32 15Z"
+            fill={gold}
+          />
+          <circle cx="32" cy="32" r="4.5" fill="#FFFFFF" />
+        </>
+      )}
+      {badgeId === 'courier-heavy' && (
+        <>
+          <path d="M16 41H48" stroke={ink} strokeWidth="2.4" strokeLinecap="round" />
+          <rect x="20" y="21" width="24" height="20" rx="5" fill={accent} />
+          <path d="M26 27H38M26 33H34" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="23" cy="45" r="3" fill={stroke} />
+          <circle cx="41" cy="45" r="3" fill={stroke} />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/**
+ * Interactive Light-Theme Hexagonal Radar Chart (brand Manrope font, soft halo hover, fixed-height callout).
  */
 export function CourierRadarChart({
   metrics,
@@ -430,10 +501,9 @@ export function CourierRadarChart({
         <polygon points={hexPoints(0.66)} fill="none" stroke="#D4D2CC" strokeWidth="1" strokeDasharray="3 3" />
         <polygon points={hexPoints(0.33)} fill="none" stroke="#D4D2CC" strokeWidth="1" strokeDasharray="3 3" />
 
-        {/* Axis spokes */}
+        {/* Subtle constant axis spokes (no jarring line color swap on hover) */}
         {safeMetrics.map((m, i) => {
           const outer = pointAt(i, 1);
-          const isHovered = hoveredKey === m.key;
           return (
             <line
               key={m.key}
@@ -441,8 +511,8 @@ export function CourierRadarChart({
               y1={cy}
               x2={outer.x}
               y2={outer.y}
-              stroke={isHovered ? '#155E63' : '#E8E6E1'}
-              strokeWidth={isHovered ? '1.6' : '1'}
+              stroke="#E8E6E1"
+              strokeWidth="1"
             />
           );
         })}
@@ -451,13 +521,13 @@ export function CourierRadarChart({
         <polygon
           points={dataPolygon}
           fill="#155E63"
-          fillOpacity="0.18"
+          fillOpacity="0.16"
           stroke="#155E63"
           strokeWidth="2"
           strokeLinejoin="round"
         />
 
-        {/* Interactive Vertex Dots */}
+        {/* Interactive Vertex Dots with Soft Translucent Halo */}
         {safeMetrics.map((m, i) => {
           const pt = dataCoords[i];
           const isHovered = hoveredKey === m.key;
@@ -468,14 +538,18 @@ export function CourierRadarChart({
               onMouseEnter={() => setHoveredKey(m.key)}
               onMouseLeave={() => setHoveredKey(null)}
             >
-              <circle cx={pt.x} cy={pt.y} r="12" fill="transparent" />
+              <circle cx={pt.x} cy={pt.y} r="14" fill="transparent" />
+              {isHovered && (
+                <circle cx={pt.x} cy={pt.y} r="10" fill="#155E63" fillOpacity="0.14" />
+              )}
               <circle
                 cx={pt.x}
                 cy={pt.y}
-                r={isHovered ? '5.5' : '3.8'}
+                r={isHovered ? '5' : '3.6'}
                 fill={isHovered ? '#155E63' : '#FFFFFF'}
                 stroke="#155E63"
                 strokeWidth="2"
+                className="transition-all duration-150"
               />
             </g>
           );
@@ -484,7 +558,7 @@ export function CourierRadarChart({
         {/* Center anchor */}
         <circle cx={cx} cy={cy} r="3" fill="#E8E6E1" />
 
-        {/* Interactive Crisp Axis Labels + Percentage */}
+        {/* Interactive Brand-Font Axis Labels + Percentage */}
         {safeMetrics.map((m, i) => {
           const pos = labelPositions[i];
           const isRight = pos.anchor === 'start';
@@ -496,8 +570,8 @@ export function CourierRadarChart({
               y={pos.y}
               textAnchor={pos.anchor}
               fontSize="12"
-              fontFamily="system-ui, -apple-system, sans-serif"
-              className="cursor-pointer transition-opacity"
+              fontFamily="'Manrope', system-ui, sans-serif"
+              className="cursor-pointer"
               onMouseEnter={() => setHoveredKey(m.key)}
               onMouseLeave={() => setHoveredKey(null)}
             >
@@ -526,20 +600,20 @@ export function CourierRadarChart({
         })}
       </svg>
 
-      {/* Interactive Hover Detail Strip */}
-      <div className="mt-2 rounded-[14px] bg-card px-3.5 py-2.5 text-xs">
+      {/* Fixed-Height Detail Strip (zero dialog height jump on hover) */}
+      <div className="mt-2 flex h-[60px] flex-col justify-center rounded-[14px] bg-card px-3.5 text-xs">
         {activeMetric ? (
-          <div className="flex flex-col gap-0.5">
-            <p className="font-semibold text-[#155E63]">
+          <>
+            <p className="font-display font-bold text-[#155E63]">
               {activeMetric.label} · {activeMetric.value}%
             </p>
-            <p className="text-muted-foreground">
+            <p className="mt-0.5 line-clamp-2 leading-snug text-muted-foreground">
               {RADAR_DESCRIPTIONS[activeMetric.key] ?? 'Skor performa berdasarkan riwayat penjemputan.'}
             </p>
-          </div>
+          </>
         ) : (
           <p className="text-center text-muted-foreground">
-            Arahkan kursor ke titik atau label grafik untuk melihat penjelasan tiap metrik.
+            Arahkan kursor ke titik atau label grafik untuk melihat arti tiap metrik.
           </p>
         )}
       </div>
