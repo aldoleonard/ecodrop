@@ -1258,7 +1258,7 @@ export async function getCollectorReputation(collectorId: string) {
       where: { collectorId },
       orderBy: { createdAt: 'desc' },
       include: {
-        reviewer: { select: { fullName: true } },
+        reviewer: { select: { id: true, fullName: true } },
         order: { select: { bookingCode: true } },
       },
     }),
@@ -1317,12 +1317,13 @@ export async function getCollectorReputation(collectorId: string) {
     completedCount: completedOrders.length,
     declinedCount,
     topTags,
-    recentReviews: reviews.slice(0, 3).map((r) => ({
+    recentReviews: reviews.slice(0, 50).map((r) => ({
       id: r.id,
       rating: r.rating,
       tags: r.tags,
       comment: r.comment,
       createdAt: r.createdAt,
+      reviewerId: r.reviewer.id,
       reviewerName: r.reviewer.fullName,
       bookingCode: r.order.bookingCode,
     })),

@@ -55,6 +55,7 @@ export interface CollectorReputationDto {
     tags: string[];
     comment: string | null;
     createdAt: string;
+    reviewerId?: string;
     reviewerName: string;
     bookingCode: string;
   }>;
