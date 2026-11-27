@@ -737,7 +737,7 @@ export function UserDashboardPage() {
                                 </span>
                               )}
                             </p>
-                            <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                            <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
                               <span className="font-semibold text-[#155E63]">{entryTier.name}</span>
                               {' · '}
                               {entry.completedOrders} setoran · {entry.totalCo2Kg.toFixed(1)} kg CO₂e
