@@ -285,12 +285,12 @@ export function LandingPage() {
               </p>
             </div>
 
-            {/* Asymmetric 2-Column Bento (7 cols stacked 01+02 | 5 cols natural-height dark 03) — uniform p-6 sm:p-7, gap-5, subcard p-4, zero height shift */}
+            {/* Asymmetric 2-Column Bento (7 cols stacked 01+02 | 5 cols dark anchor 03) — 60-30-10 palette, 0px tab shift, uniform p-6 & gap-5 */}
             <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
-              {/* Left 7 cols: Step 01 + Step 02 stacked with identical padding and locked preview height */}
+              {/* Left 7 cols: Step 01 + Step 02 share the exact same Warm Paper surface */}
               <div className="flex flex-col gap-4 lg:col-span-7">
                 {/* Step 01: Warm Paper Interactive Mode & Slot Picker */}
-                <article className="ios-card flex flex-col gap-5 bg-background p-6 sm:p-7">
+                <article className="ios-card flex flex-col gap-5 bg-background p-6">
                   <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                     <div className="max-w-md">
                       <span className="tabular-data font-display text-3xl font-extrabold leading-none tracking-tight text-foreground sm:text-4xl">
@@ -342,79 +342,90 @@ export function LandingPage() {
                     </div>
                   </div>
 
-                  {/* Fixed min-height so toggling tabs never shifts card or adjacent column height */}
-                  <div className="ios-subcard flex min-h-[116px] flex-col justify-between bg-card p-4">
-                    {stepMode === 'pickup' ? (
-                      <>
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-xs font-semibold text-muted-foreground">
-                            Pilih slot penjemputan
-                          </p>
-                          <span className="text-xs font-semibold text-[#155E63]">Kota Bandung</span>
-                        </div>
-                        <div className="mt-3 grid grid-cols-3 gap-2">
-                          {(
-                            [
-                              { id: 'pagi', label: 'Pagi', hours: '08:00-12:00' },
-                              { id: 'siang', label: 'Siang', hours: '12:00-15:00' },
-                              { id: 'sore', label: 'Sore', hours: '15:00-18:00' },
-                            ] as const
-                          ).map((slot) => {
-                            const active = stepSlot === slot.id;
-                            return (
-                              <button
-                                key={slot.id}
-                                type="button"
-                                onClick={() => setStepSlot(slot.id)}
+                  {/* CSS Grid cell overlay: both panels occupy [1/1] so height locks to max(panel A, panel B) with 0px shift */}
+                  <div className="ios-subcard grid bg-card p-4">
+                    <div
+                      aria-hidden={stepMode !== 'pickup'}
+                      className={cn(
+                        'col-start-1 row-start-1 flex flex-col justify-between',
+                        stepMode !== 'pickup' && 'invisible pointer-events-none select-none'
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-semibold text-muted-foreground">
+                          Pilih slot penjemputan
+                        </p>
+                        <span className="text-xs font-semibold text-[#155E63]">Kota Bandung</span>
+                      </div>
+                      <div className="mt-3 grid grid-cols-3 gap-2">
+                        {(
+                          [
+                            { id: 'pagi', label: 'Pagi', hours: '08:00-12:00' },
+                            { id: 'siang', label: 'Siang', hours: '12:00-15:00' },
+                            { id: 'sore', label: 'Sore', hours: '15:00-18:00' },
+                          ] as const
+                        ).map((slot) => {
+                          const active = stepSlot === slot.id;
+                          return (
+                            <button
+                              key={slot.id}
+                              type="button"
+                              tabIndex={stepMode === 'pickup' ? 0 : -1}
+                              onClick={() => setStepSlot(slot.id)}
+                              className={cn(
+                                'rounded-[14px] px-3 py-2.5 text-left transition-colors',
+                                active
+                                  ? 'bg-[#18181B] text-white'
+                                  : 'bg-background text-foreground hover:bg-[#E8E5DF]'
+                              )}
+                            >
+                              <p className="text-xs font-bold">{slot.label}</p>
+                              <p
                                 className={cn(
-                                  'rounded-[14px] px-3 py-2.5 text-left transition-colors',
-                                  active
-                                    ? 'bg-[#18181B] text-white'
-                                    : 'bg-background text-foreground hover:bg-[#E8E5DF]'
+                                  'tabular-data mt-0.5 text-[11px]',
+                                  active ? 'text-zinc-300' : 'text-muted-foreground'
                                 )}
                               >
-                                <p className="text-xs font-bold">{slot.label}</p>
-                                <p
-                                  className={cn(
-                                    'tabular-data mt-0.5 text-[11px]',
-                                    active ? 'text-zinc-300' : 'text-muted-foreground'
-                                  )}
-                                >
-                                  {slot.hours}
-                                </p>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-xs font-semibold text-muted-foreground">
-                            Tiket QR Setor Mandiri
+                                {slot.hours}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div
+                      aria-hidden={stepMode !== 'dropoff'}
+                      className={cn(
+                        'col-start-1 row-start-1 flex flex-col justify-between',
+                        stepMode !== 'dropoff' && 'invisible pointer-events-none select-none'
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-semibold text-muted-foreground">
+                          Tiket QR Setor Mandiri
+                        </p>
+                        <span className="text-xs font-semibold text-[#155E63]">Siap pindai</span>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between gap-4 rounded-[14px] bg-background px-3.5 py-2.5">
+                        <div className="min-w-0">
+                          <p className="code-mono text-sm font-bold text-foreground">
+                            ECO-DROP-BDG
                           </p>
-                          <span className="text-xs font-semibold text-[#155E63]">Siap pindai</span>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                            Berlaku di seluruh Drop-Point aktif Kota Bandung
+                          </p>
                         </div>
-                        <div className="mt-3 flex items-center justify-between gap-4 rounded-[14px] bg-background px-3.5 py-2.5">
-                          <div className="min-w-0">
-                            <p className="code-mono text-sm font-bold text-foreground">
-                              ECO-DROP-BDG
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-muted-foreground">
-                              Berlaku di seluruh Drop-Point aktif Kota Bandung
-                            </p>
-                          </div>
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#E9F4F4] text-[#155E63]">
-                            <QrCode className="h-5 w-5" aria-hidden="true" />
-                          </div>
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#E9F4F4] text-[#155E63]">
+                          <QrCode className="h-5 w-5" aria-hidden="true" />
                         </div>
-                      </>
-                    )}
+                      </div>
+                    </div>
                   </div>
                 </article>
 
-                {/* Step 02: Soft Petrol Concrete Weighing & 20% Guard Strip */}
-                <article className="ios-card flex flex-col gap-5 bg-[#E9F4F4] p-6 sm:p-7">
+                {/* Step 02: Same Warm Paper Surface for Clean 60-30-10 Palette Discipline */}
+                <article className="ios-card flex flex-col gap-5 bg-background p-6">
                   <div className="flex items-start justify-between gap-4">
                     <div className="max-w-lg">
                       <span className="tabular-data font-display text-3xl font-extrabold leading-none tracking-tight text-[#155E63] sm:text-4xl">
@@ -423,7 +434,7 @@ export function LandingPage() {
                       <h3 className="mt-2.5 font-display text-xl font-bold tracking-tight text-foreground">
                         Timbang transparan di tempat
                       </h3>
-                      <p className="mt-1.5 text-sm leading-relaxed text-[#2D4A4C]">
+                      <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                         Kurir menimbang tiap kategori di hadapan Anda dengan tarif snapshot yang terkunci saat booking.
                       </p>
                     </div>
@@ -460,8 +471,8 @@ export function LandingPage() {
                 </article>
               </div>
 
-              {/* Right 5 cols: Natural-Height Deep Charcoal Anchor Tile (Step 03) — uniform gap-5, zero stretched voids */}
-              <article className="ios-card dark-surface flex flex-col gap-5 bg-[#18181B] p-6 text-white sm:p-7 lg:col-span-5">
+              {/* Right 5 cols: Single Dark Anchor Card (Step 03) — even flex-1 metric fill, zero empty void, rounded-full white pill CTA */}
+              <article className="ios-card dark-surface flex flex-col gap-5 bg-[#18181B] p-6 text-white lg:col-span-5">
                 <div>
                   <span className="tabular-data font-display text-3xl font-extrabold leading-none tracking-tight text-white sm:text-4xl">
                     03
@@ -474,8 +485,8 @@ export function LandingPage() {
                   </p>
                 </div>
 
-                <div className="flex flex-col gap-3">
-                  <div className="ios-subcard flex items-center justify-between gap-4 bg-white/[0.07] p-4">
+                <div className="flex flex-1 flex-col gap-3">
+                  <div className="ios-subcard flex flex-1 items-center justify-between gap-4 bg-white/[0.07] p-4">
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-zinc-400">Eco-Wallet</p>
                       <p className="tabular-data mt-1 font-display text-2xl font-extrabold tracking-tight text-white">
@@ -490,7 +501,7 @@ export function LandingPage() {
                     </div>
                   </div>
 
-                  <div className="ios-subcard flex items-center justify-between gap-4 bg-white/[0.07] p-4">
+                  <div className="ios-subcard flex flex-1 items-center justify-between gap-4 bg-white/[0.07] p-4">
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-zinc-400">Jejak CO₂e</p>
                       <p className="tabular-data mt-1 font-display text-2xl font-extrabold tracking-tight text-[#94D2D6]">
@@ -505,19 +516,17 @@ export function LandingPage() {
                     </div>
                   </div>
 
-                  <div className="ios-subcard flex items-center justify-between gap-3 bg-white/[0.05] px-4 py-3">
-                    <div className="flex items-center gap-2.5 text-xs text-zinc-300">
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#155E63] text-white">
-                        <Check className="h-3 w-3" aria-hidden="true" />
-                      </span>
-                      <span>Terverifikasi otomatis tanpa klaim manual</span>
-                    </div>
+                  <div className="ios-subcard flex items-center gap-2.5 bg-white/[0.05] px-4 py-3 text-xs text-zinc-300">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#155E63] text-white">
+                      <Check className="h-3 w-3" aria-hidden="true" />
+                    </span>
+                    <span>Terverifikasi otomatis tanpa klaim manual</span>
                   </div>
                 </div>
 
                 <Link
                   to={dashboardHref}
-                  className="ios-subcard mt-auto inline-flex min-h-[48px] items-center justify-between gap-3 bg-[#155E63] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#124F54]"
+                  className="inline-flex min-h-[48px] items-center justify-between gap-3 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#18181B] transition-colors hover:bg-zinc-100"
                 >
                   <span>{user ? 'Lanjut ke Dashboard' : 'Mulai Setor Pertama Anda'}</span>
                   <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
