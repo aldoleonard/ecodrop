@@ -2,9 +2,12 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Camera,
+  Check,
   CheckCircle2,
   ChevronRight,
   ClipboardCheck,
+  Copy,
+  History,
   Loader2,
   MapPin,
   QrCode,
@@ -19,8 +22,9 @@ import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
 import { WeighingVerificationModal } from '@/components/shared/WeighingVerificationModal';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
+import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
-import { formatKg } from '@/lib/utils';
+import { formatDateTime, formatKg, formatPoints } from '@/lib/utils';
 import { ApiSuccessResponse } from '@/types/auth';
 import { OrderDto, PublicUserProfileDto } from '@/types/order';
 
@@ -57,6 +61,11 @@ export function CollectorDropOffPage() {
   const [searching, setSearching] = useState(false);
   const [foundOrder, setFoundOrder] = useState<OrderDto | null>(null);
   const [weighOpen, setWeighOpen] = useState(false);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+
+  // Recent completed self-dropoff verifications by this collector
+  const [recentDropOffs, setRecentDropOffs] = useState<OrderDto[]>([]);
+  const [loadingRecent, setLoadingRecent] = useState(true);
 
   // Citizen public profile preview
   const [citizenProfile, setCitizenProfile] = useState<PublicUserProfileDto | null>(null);
@@ -67,6 +76,31 @@ export function CollectorDropOffPage() {
   const [scannerError, setScannerError] = useState<string | null>(null);
   const [scannerStatus, setScannerStatus] = useState('Menyalakan kamera...');
   const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  const loadRecentDropOffs = useCallback(async () => {
+    setLoadingRecent(true);
+    try {
+      const res = await api.get<ApiSuccessResponse<OrderDto[]>>('/collector/orders', {
+        params: { mode: 'SELF_DROPOFF', status: 'COMPLETED' },
+      });
+      setRecentDropOffs(res.data.data.slice(0, 6));
+    } catch {
+      // Non-critical history load
+    } finally {
+      setLoadingRecent(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadRecentDropOffs();
+  }, [loadRecentDropOffs]);
+
+  function handleCopyCode(code: string) {
+    void navigator.clipboard?.writeText(code);
+    setCopiedCode(code);
+    toast.success(`Kode ${code} disalin`);
+    window.setTimeout(() => setCopiedCode((prev) => (prev === code ? null : prev)), 1800);
+  }
 
   const lookupCode = useCallback(async (rawCode: string) => {
     const cleaned = rawCode.trim().toUpperCase();
@@ -285,10 +319,22 @@ export function CollectorDropOffPage() {
         <section className="ios-card border border-border bg-card p-5 sm:p-6">
           <div className="flex flex-col gap-4 border-b border-border/80 pb-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <span className="code-mono rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
                   {foundOrder.bookingCode}
                 </span>
+                <button
+                  type="button"
+                  onClick={() => handleCopyCode(foundOrder.bookingCode)}
+                  aria-label={`Salin kode ${foundOrder.bookingCode}`}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  {copiedCode === foundOrder.bookingCode ? (
+                    <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                </button>
                 <OrderStatusBadge status={foundOrder.status} />
               </div>
               <button
@@ -387,6 +433,102 @@ export function CollectorDropOffPage() {
         </section>
       )}
 
+      {/* Recent Verified Self Drop-Offs */}
+      <section className="ios-card border border-border bg-card p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-3 pb-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-background text-[#155E63]">
+              <History className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="font-display text-base font-bold text-foreground">
+                Riwayat Verifikasi Setor Mandiri Terbaru
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Konfirmasi pesanan setor mandiri yang baru saja Anda timbang di Drop-Point.
+              </p>
+            </div>
+          </div>
+          {recentDropOffs.length > 0 && (
+            <span className="tabular-data hidden rounded-full bg-background px-3 py-1 text-xs font-semibold text-muted-foreground sm:inline-flex">
+              {recentDropOffs.length} terbaru
+            </span>
+          )}
+        </div>
+
+        {loadingRecent ? (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+            {[1, 2, 3].map((n) => (
+              <Skeleton key={n} className="ios-subcard h-28 w-full" />
+            ))}
+          </div>
+        ) : recentDropOffs.length === 0 ? (
+          <div className="ios-subcard border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
+            Belum ada pesanan setor mandiri yang diverifikasi. Pindai QR warga di atas untuk mulai menimbang.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {recentDropOffs.map((ord) => (
+              <div
+                key={ord.id}
+                className="ios-subcard flex flex-col justify-between gap-3 bg-background p-4"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1">
+                      <span className="code-mono rounded-full bg-card px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
+                        {ord.bookingCode}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyCode(ord.bookingCode)}
+                        aria-label={`Salin kode ${ord.bookingCode}`}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      >
+                        {copiedCode === ord.bookingCode ? (
+                          <Check className="h-3 w-3 text-[#155E63]" aria-hidden="true" />
+                        ) : (
+                          <Copy className="h-3 w-3" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                    <span className="tabular-data font-display text-xs font-bold text-[#155E63]">
+                      +{formatPoints(ord.totalPointsEarned ?? 0)}
+                    </span>
+                  </div>
+
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => void openCitizenProfile(ord.user.id)}
+                      className="group inline-flex max-w-full items-center gap-1 text-left font-display text-sm font-bold text-foreground transition-colors hover:text-[#155E63]"
+                    >
+                      <span className="truncate">{ord.user.fullName}</span>
+                      <ChevronRight
+                        className="h-3.5 w-3.5 shrink-0 text-muted-foreground group-hover:text-[#155E63]"
+                        aria-hidden="true"
+                      />
+                    </button>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                      {ord.dropPoint?.name ?? 'Drop-Point Bandung'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-2.5 text-[11px] text-muted-foreground">
+                  <span className="tabular-data font-semibold text-foreground">
+                    {formatKg(ord.totalActualWeightKg ?? ord.totalEstimatedWeightKg, 1)}
+                  </span>
+                  <span className="tabular-data">
+                    {formatDateTime(ord.completedAt ?? ord.updatedAt)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
       {/* Weighing Verification Modal */}
       <WeighingVerificationModal
         order={weighOpen ? foundOrder : null}
@@ -395,6 +537,7 @@ export function CollectorDropOffPage() {
           setWeighOpen(false);
           setFoundOrder(null);
           setBookingCode('');
+          void loadRecentDropOffs();
         }}
       />
 
