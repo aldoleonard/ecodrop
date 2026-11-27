@@ -245,22 +245,20 @@ export function OrderDetailPage() {
               </h1>
               <OrderStatusBadge status={order.status} />
             </div>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
               <span className="font-medium text-foreground">
                 {isPickup ? 'Jemput Rumah' : 'Setor Mandiri'}
               </span>
-              <span>·</span>
-              <span className="inline-flex items-center gap-1">
-                <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="tabular-data">
-                  {new Date(order.scheduledDate).toLocaleDateString('id-ID', {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                  })}
-                  {' · '}
-                  {TIME_SLOT_LABELS[order.timeSlot]}
-                </span>
+              {' · '}
+              <Calendar className="mr-1 inline-block h-3.5 w-3.5 -translate-y-[1px] align-middle" aria-hidden="true" />
+              <span className="tabular-data">
+                {new Date(order.scheduledDate).toLocaleDateString('id-ID', {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                })}
+                {' · '}
+                {TIME_SLOT_LABELS[order.timeSlot]}
               </span>
             </p>
           </div>
@@ -351,9 +349,9 @@ export function OrderDetailPage() {
                   <button
                     type="button"
                     onClick={() => void openCollectorProfile(order.collector!.id)}
-                    className="ios-subcard group flex flex-col justify-between bg-background p-4 text-left transition-colors hover:bg-muted/80"
+                    className="ios-subcard group flex flex-col justify-start bg-background p-4 text-left transition-colors hover:bg-muted/80"
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex w-full items-center justify-between gap-2">
                       <p className="text-xs text-muted-foreground">Kurir / Petugas</p>
                       <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#155E63]">
                         <span>Profil</span>
@@ -406,7 +404,7 @@ export function OrderDetailPage() {
 
           {/* Bottom-Left Companion Bento Card for SELF_DROPOFF (aligns flush with tall QR card) */}
           {!isPickup && (
-            <div className="ios-card flex flex-1 flex-col justify-center border border-border bg-card p-6">
+            <div className="ios-card flex flex-1 flex-col justify-center border border-border bg-card p-5 sm:p-6">
               {order.status === 'COMPLETED' && order.collector ? (
                 order.review ? (
                   <div className="space-y-2.5">
@@ -490,7 +488,7 @@ export function OrderDetailPage() {
 
         {/* Right Column (5 cols) */}
         <div className="flex flex-col gap-4 lg:col-span-5">
-          <div className={cn('ios-card flex flex-col justify-between gap-5 border border-[#27272A] bg-primary p-6 text-white', !isPickup && 'flex-1')}>
+          <div className={cn('ios-card flex flex-col justify-between gap-5 border border-[#27272A] bg-primary p-5 text-white sm:p-6', !isPickup && 'flex-1')}>
             {!isPickup ? (
               <>
                 <div>
@@ -592,7 +590,7 @@ export function OrderDetailPage() {
 
           {/* Bottom-Right Companion Bento Card for PICKUP (aligns flush with left Logistics card) */}
           {isPickup && (
-            <div className="ios-card flex flex-1 flex-col justify-center border border-border bg-card p-6">
+            <div className="ios-card flex flex-1 flex-col justify-center border border-border bg-card p-5 sm:p-6">
               {order.status === 'COMPLETED' && order.collector ? (
                 order.review ? (
                   <div className="space-y-2">
