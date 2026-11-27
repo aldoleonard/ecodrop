@@ -3,12 +3,16 @@ import {
   ArrowLeft,
   ArrowRight,
   Calculator,
+  Check,
   CheckCircle2,
+  Copy,
+  Home,
   Loader2,
   MapPin,
   Minus,
   Plus,
   QrCode,
+  Sparkles,
   Trash2,
   Truck,
 } from 'lucide-react';
@@ -23,26 +27,35 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SelectDropdown } from '@/components/ui/select-dropdown';
 import { api, getApiErrorMessage } from '@/lib/api';
+import { getCitizenEcoTier } from '@/lib/gamification';
 import { cn, formatKg, formatPoints } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
 import { ApiSuccessResponse } from '@/types/auth';
 import { OrderDto, OrderMode, TIME_SLOT_LABELS, TimeSlot } from '@/types/order';
 import { DropPoint, WasteCategory } from '@/types/spatial';
+import { WalletSummary } from '@/types/wallet';
 
 interface DraftItem {
   wasteCategoryId: string;
   estimatedWeightKg: string;
 }
 
+const WEIGHT_PRESETS = [1, 2, 5, 10] as const;
+
 export function CreateOrderPage() {
   const user = useAuthStore((s) => s.user);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const preselectedDropPointId = searchParams.get('dropPointId') ?? '';
+  const preselectedMode = searchParams.get('mode');
 
-  const [mode, setMode] = useState<OrderMode>(preselectedDropPointId ? 'SELF_DROPOFF' : 'PICKUP');
+  const [mode, setMode] = useState<OrderMode>(
+    preselectedMode === 'SELF_DROPOFF' || preselectedDropPointId ? 'SELF_DROPOFF' : 'PICKUP'
+  );
   const [categories, setCategories] = useState<WasteCategory[]>([]);
   const [dropPoints, setDropPoints] = useState<DropPoint[]>([]);
+  const [tierBonusPct, setTierBonusPct] = useState(0);
+  const [tierName, setTierName] = useState('');
   const [loadingMaster, setLoadingMaster] = useState(true);
 
   const [dropPointId, setDropPointId] = useState(preselectedDropPointId);
@@ -56,6 +69,7 @@ export function CreateOrderPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [createdOrder, setCreatedOrder] = useState<OrderDto | null>(null);
+  const [copiedCode, setCopiedCode] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -65,8 +79,9 @@ export function CreateOrderPage() {
       api.get<ApiSuccessResponse<DropPoint[]>>('/drop-points', {
         params: { openOnly: 'true' },
       }),
+      api.get<ApiSuccessResponse<WalletSummary>>('/wallet/summary').catch(() => null),
     ])
-      .then(([catRes, dpRes]) => {
+      .then(([catRes, dpRes, sumRes]) => {
         setCategories(catRes.data.data);
         const availableDps = dpRes.data.data.filter((d) => d.capacityStatus !== 'FULL');
         setDropPoints(availableDps);
@@ -77,6 +92,11 @@ export function CreateOrderPage() {
           setDropPointId(preselectedDropPointId);
         } else if (availableDps.length > 0) {
           setDropPointId(availableDps[0].id);
+        }
+        if (sumRes?.data.data) {
+          const tier = getCitizenEcoTier(sumRes.data.data.totalWeightKg);
+          setTierBonusPct(tier.bonusPercent);
+          setTierName(tier.name);
         }
       })
       .catch(() => toast.error('Gagal memuat data kategori atau drop-point'))
@@ -99,7 +119,7 @@ export function CreateOrderPage() {
   const estimate = useMemo(() => {
     const catMap = new Map(categories.map((c) => [c.id, c]));
     let totalKg = 0;
-    let totalPts = 0;
+    let basePts = 0;
     let totalCo2 = 0;
 
     for (const row of items) {
@@ -107,16 +127,20 @@ export function CreateOrderPage() {
       const w = Number(row.estimatedWeightKg);
       if (!cat || Number.isNaN(w) || w <= 0) continue;
       totalKg += w;
-      totalPts += Math.round(w * cat.pointsPerKg);
+      basePts += Math.round(w * cat.pointsPerKg);
       totalCo2 += w * cat.co2FactorPerKg;
     }
 
+    const bonusPts = Math.round(basePts * (tierBonusPct / 100));
+
     return {
       totalKg: Math.round(totalKg * 100) / 100,
-      totalPts,
+      basePts,
+      bonusPts,
+      totalPts: basePts + bonusPts,
       totalCo2: Math.round(totalCo2 * 100) / 100,
     };
-  }, [items, categories]);
+  }, [items, categories, tierBonusPct]);
 
   function addItemRow() {
     const usedIds = new Set(items.map((i) => i.wasteCategoryId));
@@ -130,6 +154,23 @@ export function CreateOrderPage() {
 
   function removeItemRow(index: number) {
     setItems((prev) => prev.filter((_, idx) => idx !== index));
+  }
+
+  function applyDefaultAddress() {
+    if (!user?.defaultAddress) return;
+    setPickupAddress(user.defaultAddress);
+    if (user.defaultLat !== null && user.defaultLng !== null) {
+      setPickupLat(user.defaultLat);
+      setPickupLng(user.defaultLng);
+    }
+    toast.success('Alamat default rumah diterapkan');
+  }
+
+  function handleCopyCreatedCode(code: string) {
+    void navigator.clipboard?.writeText(code);
+    setCopiedCode(true);
+    toast.success(`Kode ${code} disalin`);
+    window.setTimeout(() => setCopiedCode(false), 1800);
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -219,18 +260,38 @@ export function CreateOrderPage() {
               <QRCodeSVG value={createdOrder.bookingCode} size={184} fgColor="#18181B" />
             </div>
 
-            <div className="flex items-center gap-2.5 rounded-full bg-muted px-4 py-2">
-              <span className="text-xs text-muted-foreground">Kode booking</span>
-              <span className="code-mono text-sm font-bold tracking-wider text-foreground">
-                {createdOrder.bookingCode}
-              </span>
+            <div className="ios-subcard flex w-full items-center justify-between gap-3 bg-background px-4 py-3">
+              <div>
+                <p className="text-[11px] text-muted-foreground">Kode booking</p>
+                <p className="code-mono text-sm font-bold tracking-wider text-foreground">
+                  {createdOrder.bookingCode}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleCopyCreatedCode(createdOrder.bookingCode)}
+              >
+                {copiedCode ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
+                    <span>Tersalin</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Salin</span>
+                  </>
+                )}
+              </Button>
             </div>
 
-            <div className="grid w-full grid-cols-2 gap-2.5 pt-2">
-              <Button asChild variant="outline" className="w-full">
+            <div className="grid w-full grid-cols-2 gap-3 pt-1">
+              <Button asChild variant="outline" size="default" className="w-full">
                 <Link to="/orders">Daftar Pesanan</Link>
               </Button>
-              <Button asChild className="w-full">
+              <Button asChild size="default" className="w-full">
                 <Link to={`/orders/${createdOrder.id}`}>
                   <span>Lihat Detail</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -246,7 +307,7 @@ export function CreateOrderPage() {
   return (
     <div className="space-y-6">
       {/* Editorial Header with Back Button */}
-      <div className="flex items-start gap-3.5">
+      <div className="flex items-start gap-3">
         <Button asChild variant="outline" size="icon" aria-label="Kembali ke Pesanan" className="mt-1 shrink-0">
           <Link to="/orders">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -260,27 +321,27 @@ export function CreateOrderPage() {
         </div>
       </div>
 
-      {/* Mode Switcher (Smooth iOS cards with crisp solid active border, zero glow) */}
+      {/* Mode Switcher (Concentric iOS cards with Deep Petrol active state) */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <button
           type="button"
           onClick={() => setMode('PICKUP')}
           className={cn(
-            'ios-card flex items-center gap-4 bg-card p-5 text-left transition-colors duration-150',
+            'ios-card flex items-center gap-4 p-5 text-left transition-colors duration-150',
             mode === 'PICKUP'
-              ? 'border-[1.5px] border-primary'
-              : 'border border-border hover:border-foreground/30'
+              ? 'border border-[#155E63]/35 bg-[#E9F4F4]/60 ring-1 ring-inset ring-[#155E63]/20'
+              : 'border border-border bg-card hover:border-foreground/25'
           )}
         >
           <span
             className={cn(
-              'flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors',
-              mode === 'PICKUP' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'
+              'flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] transition-colors',
+              mode === 'PICKUP' ? 'bg-[#155E63] text-white' : 'bg-background text-foreground'
             )}
           >
             <Truck className="h-5 w-5" aria-hidden="true" />
           </span>
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="font-display text-sm font-bold text-foreground sm:text-base">Jemput di Rumah</p>
             <p className="mt-0.5 text-xs text-muted-foreground">
               Kurir menjemput dan menimbang langsung di alamat Anda
@@ -292,65 +353,98 @@ export function CreateOrderPage() {
           type="button"
           onClick={() => setMode('SELF_DROPOFF')}
           className={cn(
-            'ios-card flex items-center gap-4 bg-card p-5 text-left transition-colors duration-150',
+            'ios-card flex items-center gap-4 p-5 text-left transition-colors duration-150',
             mode === 'SELF_DROPOFF'
-              ? 'border-[1.5px] border-primary'
-              : 'border border-border hover:border-foreground/30'
+              ? 'border border-[#155E63]/35 bg-[#E9F4F4]/60 ring-1 ring-inset ring-[#155E63]/20'
+              : 'border border-border bg-card hover:border-foreground/25'
           )}
         >
           <span
             className={cn(
-              'flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors',
-              mode === 'SELF_DROPOFF' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'
+              'flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] transition-colors',
+              mode === 'SELF_DROPOFF' ? 'bg-[#155E63] text-white' : 'bg-background text-foreground'
             )}
           >
             <QrCode className="h-5 w-5" aria-hidden="true" />
           </span>
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="font-display text-sm font-bold text-foreground sm:text-base">Setor Mandiri</p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Dapat kode booking &amp; QR untuk diverifikasi di drop-point
+              Dapat kode booking &amp; QR untuk diverifikasi di Drop-Point
             </p>
           </div>
         </button>
       </div>
 
       <form onSubmit={handleSubmit} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
-        <div className="space-y-5 lg:col-span-8">
-          {/* Location / DropPoint */}
+        <div className="space-y-4 lg:col-span-8">
+          {/* Location / DropPoint & Schedule */}
           <Card>
             <CardHeader>
               <CardTitle>{mode === 'PICKUP' ? 'Lokasi & Jadwal Penjemputan' : 'Tujuan Drop-Point & Jadwal'}</CardTitle>
+              <CardDescription>
+                {mode === 'PICKUP'
+                  ? 'Pastikan alamat dan pin peta akurat agar kurir mudah menemukan rumah Anda.'
+                  : 'Pilih Drop-Point aktif yang masih memiliki kapasitas tersedia.'}
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {mode === 'SELF_DROPOFF' ? (
-                <div className="space-y-1.5">
-                  <Label htmlFor="order-dp">Drop-Point Tujuan</Label>
-                  <SelectDropdown
-                    id="order-dp"
-                    value={dropPointId}
-                    onChange={setDropPointId}
-                    disabled={loadingMaster}
-                    shape="field"
-                    className="w-full"
-                    placeholder="Pilih drop-point tujuan..."
-                    options={dropPoints.map((dp) => ({
-                      value: dp.id,
-                      label: `${dp.name} (${dp.occupancyPercent.toFixed(0)}% terisi)`,
-                      description: dp.operatingHours,
-                    }))}
-                  />
+                <div className="space-y-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="order-dp">Drop-Point Tujuan</Label>
+                    <SelectDropdown
+                      id="order-dp"
+                      value={dropPointId}
+                      onChange={setDropPointId}
+                      disabled={loadingMaster}
+                      shape="field"
+                      className="w-full"
+                      placeholder="Pilih drop-point tujuan..."
+                      options={dropPoints.map((dp) => ({
+                        value: dp.id,
+                        label: `${dp.name} (${dp.occupancyPercent.toFixed(0)}% terisi)`,
+                        description: dp.operatingHours,
+                      }))}
+                    />
+                  </div>
                   {selectedDropPoint && (
-                    <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{selectedDropPoint.address}</span>
-                    </p>
+                    <div className="ios-subcard space-y-2 bg-background p-4 text-xs">
+                      <p className="flex items-start gap-2 font-medium text-foreground">
+                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#155E63]" aria-hidden="true" />
+                        <span>{selectedDropPoint.address}</span>
+                      </p>
+                      <div className="flex items-center justify-between text-muted-foreground">
+                        <span>Jam operasional: {selectedDropPoint.operatingHours}</span>
+                        <span className="tabular-data font-semibold text-[#155E63]">
+                          Okupansi {selectedDropPoint.occupancyPercent.toFixed(0)}%
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-border/80">
+                        <div
+                          className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
+                          style={{ width: `${Math.min(100, selectedDropPoint.occupancyPercent)}%` }}
+                        />
+                      </div>
+                    </div>
                   )}
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-4">
                   <div className="space-y-1.5">
-                    <Label htmlFor="pickup-address">Alamat Penjemputan</Label>
+                    <div className="flex items-center justify-between gap-2">
+                      <Label htmlFor="pickup-address">Alamat Penjemputan</Label>
+                      {user?.defaultAddress && pickupAddress !== user.defaultAddress && (
+                        <button
+                          type="button"
+                          onClick={applyDefaultAddress}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#155E63] hover:underline"
+                        >
+                          <Home className="h-3 w-3" aria-hidden="true" />
+                          <span>Pakai alamat rumah</span>
+                        </button>
+                      )}
+                    </div>
                     <Input
                       id="pickup-address"
                       value={pickupAddress}
@@ -358,19 +452,21 @@ export function CreateOrderPage() {
                       placeholder="Masukkan alamat lengkap penjemputan"
                     />
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <Label>Pin Lokasi Penjemputan (klik peta untuk menggeser)</Label>
-                    <CoordinatePickerMap
-                      lat={pickupLat}
-                      lng={pickupLng}
-                      onChange={(lat, lng) => {
-                        setPickupLat(lat);
-                        setPickupLng(lng);
-                      }}
-                      heightClass="h-52"
-                    />
+                    <div className="overflow-hidden rounded-[18px] border border-border">
+                      <CoordinatePickerMap
+                        lat={pickupLat}
+                        lng={pickupLng}
+                        onChange={(lat, lng) => {
+                          setPickupLat(lat);
+                          setPickupLng(lng);
+                        }}
+                        heightClass="h-52"
+                      />
+                    </div>
                     {pickupLat !== null && pickupLng !== null && (
-                      <p className="tabular-data text-xs text-muted-foreground">
+                      <p className="code-mono text-xs text-muted-foreground">
                         Koordinat pin: {pickupLat.toFixed(5)}, {pickupLng.toFixed(5)}
                       </p>
                     )}
@@ -416,146 +512,188 @@ export function CreateOrderPage() {
             </CardContent>
           </Card>
 
-          {/* Multi-item waste selector */}
+          {/* Multi-item waste selector with Quick Weight Presets */}
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+            <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle>Daftar Kategori Limbah</CardTitle>
-                <CardDescription>Anda dapat memilih lebih dari satu jenis limbah dalam satu pesanan.</CardDescription>
+                <CardDescription>
+                  Pilih satu atau beberapa jenis limbah terpilah beserta perkiraan beratnya.
+                </CardDescription>
               </div>
-              <Button type="button" variant="outline" size="sm" onClick={addItemRow}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={addItemRow}
+                className="w-full shrink-0 sm:w-auto"
+              >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Tambah Item</span>
               </Button>
             </CardHeader>
             <CardContent className="space-y-3">
-              {items.map((row, idx) => (
-                <div
-                  key={idx}
-                  className="ios-subcard grid grid-cols-1 gap-3 border border-border bg-muted/45 p-4 sm:grid-cols-12 sm:items-end"
-                >
-                  <div className="space-y-1 sm:col-span-7">
-                    <Label htmlFor={`item-cat-${idx}`} className="text-xs">
-                      Kategori Limbah
-                    </Label>
-                    <SelectDropdown
-                      id={`item-cat-${idx}`}
-                      value={row.wasteCategoryId}
-                      onChange={(val) =>
-                        setItems((prev) =>
-                          prev.map((it, i) => (i === idx ? { ...it, wasteCategoryId: val } : it))
-                        )
-                      }
-                      shape="field"
-                      className="w-full"
-                      placeholder="Pilih kategori..."
-                      options={[
-                        { value: '', label: 'Pilih kategori...' },
-                        ...availableCategories.map((cat) => ({
-                          value: cat.id,
-                          label: `${cat.name} (${cat.pointsPerKg} PTS/kg)`,
-                        })),
-                      ]}
-                    />
-                    {(() => {
-                      const matched = availableCategories.find((c) => c.id === row.wasteCategoryId);
-                      if (!matched) return null;
-                      const lower = `${matched.slug} ${matched.name}`.toLowerCase();
-                      const tip =
-                        matched.description ||
-                        (lower.includes('jelantah') || lower.includes('minyak')
-                          ? 'Simpan dalam botol atau jerigen tertutup rapat agar tidak tumpah.'
-                          : lower.includes('e-waste') || lower.includes('elektronik')
-                            ? 'Pastikan dalam kondisi kering dan pisahkan baterai lepas bila ada.'
-                            : lower.includes('kardus') || lower.includes('kertas')
-                              ? 'Lipat rata, ikat rapi, dan hindari kondisi basah atau berminyak.'
-                              : lower.includes('plastik')
-                                ? 'Kosongkan isi cairan dan bilas singkat sebelum disetor.'
-                                : 'Pastikan limbah sudah terpilah sesuai kategorinya.');
-                      return (
-                        <p className="pt-1 text-[11px] leading-snug text-muted-foreground">
-                          Panduan pilah: {tip}
-                        </p>
-                      );
-                    })()}
-                  </div>
+              {items.map((row, idx) => {
+                const matched = availableCategories.find((c) => c.id === row.wasteCategoryId);
+                const lower = matched ? `${matched.slug} ${matched.name}`.toLowerCase() : '';
+                const tip = matched
+                  ? matched.description ||
+                    (lower.includes('jelantah') || lower.includes('minyak')
+                      ? 'Simpan dalam botol atau jerigen tertutup rapat agar tidak tumpah.'
+                      : lower.includes('e-waste') || lower.includes('elektronik')
+                        ? 'Pastikan dalam kondisi kering dan pisahkan baterai lepas bila ada.'
+                        : lower.includes('kardus') || lower.includes('kertas')
+                          ? 'Lipat rata, ikat rapi, dan hindari kondisi basah atau berminyak.'
+                          : lower.includes('plastik')
+                            ? 'Kosongkan isi cairan dan bilas singkat sebelum disetor.'
+                            : 'Pastikan limbah sudah terpilah sesuai kategorinya.')
+                  : null;
 
-                  <div className="space-y-1 sm:col-span-4">
-                    <Label htmlFor={`item-kg-${idx}`} className="text-xs">
-                      Estimasi Berat (kg)
-                    </Label>
-                    <div className="flex h-11 items-center justify-between rounded-full border border-border bg-card px-1.5 transition-colors focus-within:border-[1.5px] focus-within:border-primary">
-                      <button
-                        type="button"
-                        aria-label="Kurangi berat 0.5 kg"
-                        onClick={() =>
-                          setItems((prev) =>
-                            prev.map((it, i) => {
-                              if (i !== idx) return it;
-                              const cur = Number(it.estimatedWeightKg) || 0;
-                              const next = Math.max(0.5, Math.round((cur - 0.5) * 10) / 10);
-                              return { ...it, estimatedWeightKg: String(next) };
-                            })
-                          )
-                        }
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-colors hover:bg-primary hover:text-primary-foreground active:scale-[0.95]"
-                      >
-                        <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                      <input
-                        id={`item-kg-${idx}`}
-                        type="number"
-                        inputMode="decimal"
-                        step="0.1"
-                        min="0.1"
-                        max="500"
-                        className="tabular-data w-full min-w-0 bg-transparent px-2 text-center text-sm font-semibold text-foreground focus:outline-none"
-                        value={row.estimatedWeightKg}
-                        onChange={(e) =>
-                          setItems((prev) =>
-                            prev.map((it, i) => (i === idx ? { ...it, estimatedWeightKg: e.target.value } : it))
-                          )
-                        }
-                      />
-                      <button
-                        type="button"
-                        aria-label="Tambah berat 0.5 kg"
-                        onClick={() =>
-                          setItems((prev) =>
-                            prev.map((it, i) => {
-                              if (i !== idx) return it;
-                              const cur = Number(it.estimatedWeightKg) || 0;
-                              const next = Math.min(500, Math.round((cur + 0.5) * 10) / 10);
-                              return { ...it, estimatedWeightKg: String(next) };
-                            })
-                          )
-                        }
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-colors hover:bg-primary hover:text-primary-foreground active:scale-[0.95]"
-                      >
-                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
+                return (
+                  <div
+                    key={idx}
+                    className="ios-subcard space-y-3 border border-border bg-background/70 p-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-muted-foreground">
+                        Item Limbah #{idx + 1}
+                      </span>
+                      {items.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removeItemRow(idx)}
+                          className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-destructive-ink transition-colors hover:bg-destructive-soft"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Hapus</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-start">
+                      <div className="space-y-1.5 sm:col-span-7">
+                        <Label htmlFor={`item-cat-${idx}`} className="text-xs">
+                          Kategori Limbah
+                        </Label>
+                        <SelectDropdown
+                          id={`item-cat-${idx}`}
+                          value={row.wasteCategoryId}
+                          onChange={(val) =>
+                            setItems((prev) =>
+                              prev.map((it, i) => (i === idx ? { ...it, wasteCategoryId: val } : it))
+                            )
+                          }
+                          shape="field"
+                          className="w-full"
+                          placeholder="Pilih kategori..."
+                          options={[
+                            { value: '', label: 'Pilih kategori...' },
+                            ...availableCategories.map((cat) => ({
+                              value: cat.id,
+                              label: `${cat.name} (${cat.pointsPerKg} PTS/kg)`,
+                            })),
+                          ]}
+                        />
+                        {tip && (
+                          <p className="text-[11px] leading-snug text-muted-foreground">
+                            Panduan pilah: {tip}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-2 sm:col-span-5">
+                        <Label htmlFor={`item-kg-${idx}`} className="text-xs">
+                          Estimasi Berat (kg)
+                        </Label>
+                        <div className="flex h-11 items-center justify-between rounded-full border border-border bg-card px-1.5 transition-colors focus-within:border-[1.5px] focus-within:border-primary">
+                          <button
+                            type="button"
+                            aria-label="Kurangi berat 0.5 kg"
+                            onClick={() =>
+                              setItems((prev) =>
+                                prev.map((it, i) => {
+                                  if (i !== idx) return it;
+                                  const cur = Number(it.estimatedWeightKg) || 0;
+                                  const next = Math.max(0.5, Math.round((cur - 0.5) * 10) / 10);
+                                  return { ...it, estimatedWeightKg: String(next) };
+                                })
+                              )
+                            }
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-background text-foreground transition-colors hover:bg-primary hover:text-primary-foreground active:scale-[0.95]"
+                          >
+                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                          <input
+                            id={`item-kg-${idx}`}
+                            type="number"
+                            inputMode="decimal"
+                            step="0.1"
+                            min="0.1"
+                            max="500"
+                            className="tabular-data w-full min-w-0 bg-transparent px-2 text-center text-sm font-semibold text-foreground focus:outline-none"
+                            value={row.estimatedWeightKg}
+                            onChange={(e) =>
+                              setItems((prev) =>
+                                prev.map((it, i) => (i === idx ? { ...it, estimatedWeightKg: e.target.value } : it))
+                              )
+                            }
+                          />
+                          <button
+                            type="button"
+                            aria-label="Tambah berat 0.5 kg"
+                            onClick={() =>
+                              setItems((prev) =>
+                                prev.map((it, i) => {
+                                  if (i !== idx) return it;
+                                  const cur = Number(it.estimatedWeightKg) || 0;
+                                  const next = Math.min(500, Math.round((cur + 0.5) * 10) / 10);
+                                  return { ...it, estimatedWeightKg: String(next) };
+                                })
+                              )
+                            }
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-background text-foreground transition-colors hover:bg-primary hover:text-primary-foreground active:scale-[0.95]"
+                          >
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+
+                        {/* 1-Tap Weight Presets */}
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {WEIGHT_PRESETS.map((preset) => {
+                            const active = Number(row.estimatedWeightKg) === preset;
+                            return (
+                              <button
+                                key={preset}
+                                type="button"
+                                onClick={() =>
+                                  setItems((prev) =>
+                                    prev.map((it, i) =>
+                                      i === idx ? { ...it, estimatedWeightKg: String(preset) } : it
+                                    )
+                                  )
+                                }
+                                className={cn(
+                                  'tabular-data rounded-full border py-1 text-[11px] font-semibold transition-colors',
+                                  active
+                                    ? 'border-[#155E63] bg-[#E9F4F4] text-[#155E63]'
+                                    : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                                )}
+                              >
+                                {preset} kg
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
                   </div>
-
-                  <div className="flex justify-end sm:col-span-1">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      disabled={items.length <= 1}
-                      onClick={() => removeItemRow(idx)}
-                      aria-label="Hapus baris limbah"
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive-ink" aria-hidden="true" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </CardContent>
           </Card>
         </div>
 
-        {/* Sticky Light Sidecart Summary (Pure White, Apple Checkout style) */}
+        {/* Sticky Light Sidecart Summary */}
         <div className="lg:sticky lg:top-20 lg:col-span-4">
           <Card>
             <CardHeader className="flex flex-row items-start justify-between gap-2 pb-4">
@@ -565,7 +703,7 @@ export function CreateOrderPage() {
                   {mode === 'PICKUP' ? 'Layanan Jemput Rumah' : 'Layanan Setor Mandiri'}
                 </CardDescription>
               </div>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-[#67676F]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-background text-foreground">
                 <Calculator className="h-[18px] w-[18px]" aria-hidden="true" />
               </span>
             </CardHeader>
@@ -589,13 +727,24 @@ export function CreateOrderPage() {
                     </div>
                   );
                 })}
+                {tierBonusPct > 0 && estimate.bonusPts > 0 && (
+                  <div className="flex items-center justify-between gap-2 pt-1 text-[#155E63]">
+                    <span className="inline-flex items-center gap-1 font-medium">
+                      <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Bonus {tierName} (+{tierBonusPct}%)</span>
+                    </span>
+                    <span className="tabular-data shrink-0 font-bold">
+                      +{formatPoints(estimate.bonusPts)}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Total Highlight Box */}
-              <div className="ios-subcard space-y-3 bg-muted/65 p-4">
+              <div className="ios-subcard space-y-3 bg-background p-4">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="text-xs font-medium text-muted-foreground">Estimasi Eco-Points</span>
-                  <span className="tabular-data font-display text-2xl font-bold text-foreground">
+                  <span className="tabular-data font-display text-2xl font-bold text-[#155E63]">
                     {formatPoints(estimate.totalPts)}
                   </span>
                 </div>
@@ -617,7 +766,7 @@ export function CreateOrderPage() {
               </div>
 
               <p className="text-[11px] leading-relaxed text-muted-foreground">
-                Tarif poin di-snapshot saat pesanan dibuat. Poin final dihitung dari hasil timbangan aktual kurir.
+                Tarif poin dikunci saat pesanan dibuat. Poin final dihitung dari hasil timbangan aktual petugas.
               </p>
 
               <Button type="submit" size="lg" className="w-full" disabled={submitting || loadingMaster}>
