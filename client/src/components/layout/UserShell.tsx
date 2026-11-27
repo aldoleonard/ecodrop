@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Award,
   ChevronDown,
+  ChevronRight,
   ClipboardList,
   Compass,
   Gift,
@@ -12,13 +13,16 @@ import {
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { TierEmblem } from '@/components/gamification/GamificationArtwork';
+import { PublicProfileModal } from '@/components/gamification/PublicProfileModal';
 import { EcoDropLogo } from '@/components/shared/EcoDropLogo';
 import { NotificationBell } from '@/components/shared/NotificationBell';
-import { api } from '@/lib/api';
+import { api, getApiErrorMessage } from '@/lib/api';
 import { getCitizenEcoTier } from '@/lib/gamification';
 import { cn, formatPoints } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
 import { ApiSuccessResponse } from '@/types/auth';
+import { PublicUserProfileDto } from '@/types/order';
 import { WalletSummary } from '@/types/wallet';
 
 const USER_NAV = [
@@ -36,7 +40,9 @@ export function UserShell() {
   const isMapRoute = location.pathname === '/explore';
 
   const [menuOpen, setMenuOpen] = useState(false);
-  const [tierName, setTierName] = useState<string | null>(null);
+  const [tierInfo, setTierInfo] = useState<{ name: string; level: number } | null>(null);
+  const [selfProfile, setSelfProfile] = useState<PublicUserProfileDto | null>(null);
+  const [selfProfileLoading, setSelfProfileLoading] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -45,7 +51,8 @@ export function UserShell() {
       .get<ApiSuccessResponse<WalletSummary>>('/wallet/summary')
       .then((res) => {
         if (!active) return;
-        setTierName(getCitizenEcoTier(res.data.data.totalWeightKg).name);
+        const tier = getCitizenEcoTier(res.data.data.totalWeightKg);
+        setTierInfo({ name: tier.name, level: tier.level });
       })
       .catch(() => {
         // Ignore non-critical badge load
@@ -54,6 +61,23 @@ export function UserShell() {
       active = false;
     };
   }, []);
+
+  async function handleOpenSelfPreview() {
+    if (!user) return;
+    setMenuOpen(false);
+    setSelfProfileLoading(true);
+    setSelfProfile(null);
+    try {
+      const res = await api.get<ApiSuccessResponse<PublicUserProfileDto>>(
+        `/users/${user.id}/public-profile`
+      );
+      setSelfProfile(res.data.data);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Gagal memuat preview profil publik'));
+    } finally {
+      setSelfProfileLoading(false);
+    }
+  }
 
   useEffect(() => {
     setMenuOpen(false);
@@ -173,23 +197,31 @@ export function UserShell() {
               {menuOpen && (
                 <div
                   role="menu"
-                  className="ios-subcard animate-popover-in absolute right-0 mt-2 w-60 border border-border bg-card p-2 shadow-[0_14px_36px_rgba(24,24,27,0.12)]"
+                  className="ios-subcard animate-popover-in absolute right-0 mt-2 w-72 border border-border bg-card p-2 shadow-[0_14px_36px_rgba(24,24,27,0.12)]"
                 >
-                  <div className="border-b border-border/80 px-3 py-2.5">
-                    <div className="flex items-center justify-between gap-2">
+                  {/* Clickable Self Public Profile Preview Header */}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => void handleOpenSelfPreview()}
+                    className="flex w-full items-center gap-3 rounded-[14px] bg-background/80 p-3 text-left transition-colors hover:bg-muted"
+                  >
+                    <TierEmblem level={tierInfo?.level ?? 1} size={40} />
+                    <div className="min-w-0 flex-1">
                       <p className="truncate font-display text-sm font-bold text-foreground">
                         {user?.fullName}
                       </p>
-                      {tierName && (
-                        <span className="shrink-0 whitespace-nowrap rounded-full bg-[#E9F4F4] px-2 py-0.5 text-[10px] font-semibold text-[#155E63]">
-                          {tierName}
-                        </span>
-                      )}
+                      <p className="truncate text-xs font-semibold text-[#155E63]">
+                        {tierInfo ? `Lv.${tierInfo.level} · ${tierInfo.name}` : 'Warga Bandung'}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        Lihat preview profil publik
+                      </p>
                     </div>
-                    <p className="mt-0.5 truncate text-xs text-muted-foreground">{user?.email}</p>
-                  </div>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  </button>
 
-                  <div className="mt-1.5 space-y-0.5">
+                  <div className="mt-1.5 space-y-0.5 border-t border-border/80 pt-1.5">
                     <Link
                       to="/achievements"
                       role="menuitem"
@@ -271,6 +303,15 @@ export function UserShell() {
           })}
         </div>
       </nav>
+      {/* Self Public Profile Preview Modal (accessible from header dropdown anywhere) */}
+      <PublicProfileModal
+        profile={selfProfile}
+        loading={selfProfileLoading}
+        onClose={() => {
+          setSelfProfile(null);
+          setSelfProfileLoading(false);
+        }}
+      />
     </div>
   );
 }
