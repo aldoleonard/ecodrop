@@ -198,12 +198,40 @@
   }
 }
 
+@keyframes modal-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes modal-panel-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+}
+
 .animate-modal-backdrop {
   animation: modal-backdrop-in 180ms var(--ease-out) both;
 }
 
+.animate-modal-backdrop-out {
+  animation: modal-backdrop-out 150ms ease-in both;
+}
+
 .animate-modal-enter {
   animation: modal-panel-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-modal-exit {
+  animation: modal-panel-out 150ms ease-in both;
 }
 
 @keyframes success-pop {
@@ -259,7 +287,11 @@
   .animate-popover-in,
   .animate-page-enter,
   .animate-modal-backdrop,
-  .animate-modal-enter {
+  .animate-modal-backdrop-out,
+  .animate-modal-enter,
+  .animate-modal-exit,
+  .animate-success-pop,
+  .animate-check-draw {
     animation: none;
   }
   [data-reveal] {
