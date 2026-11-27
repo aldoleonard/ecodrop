@@ -398,16 +398,22 @@ export function RewardsPage() {
       {loading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
           <span className="sr-only">Memuat katalog reward...</span>
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="ios-card flex flex-col justify-between gap-5 border border-border bg-card p-5 sm:p-6">
-              <Skeleton className="ios-subcard h-32 w-full" />
-              <div className="space-y-2">
-                <Skeleton className="h-5 w-48 rounded-full" />
-                <Skeleton className="h-3.5 w-full rounded-full" />
+          {[1, 2, 3, 4, 5, 6].map((n) => (
+            <div key={n} className="ios-card flex flex-col justify-between gap-4 border border-border bg-card p-5 sm:p-6">
+              <div className="space-y-4">
+                <Skeleton className="ios-subcard h-32 w-full" />
+                <div className="space-y-2">
+                  <Skeleton className="h-5 w-4/5 rounded-full" />
+                  <Skeleton className="h-3.5 w-full rounded-full" />
+                  <Skeleton className="h-3.5 w-2/3 rounded-full" />
+                </div>
               </div>
               <div className="space-y-3">
-                <Skeleton className="ios-subcard h-16 w-full" />
-                <Skeleton className="h-11 w-full rounded-full" />
+                <Skeleton className="ios-subcard h-[76px] w-full" />
+                <div className="grid grid-cols-12 gap-2">
+                  <Skeleton className="col-span-5 h-10 rounded-full" />
+                  <Skeleton className="col-span-7 h-10 rounded-full" />
+                </div>
               </div>
             </div>
           ))}
