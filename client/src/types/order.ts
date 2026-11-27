@@ -132,7 +132,7 @@ export interface PublicCollectorProfileDto {
   onTimeRate: number;
   completionRate: number;
   topTags: Array<{ tag: string; count: number }>;
-  radarMetrics: Array<{ key: string; label: string; value: number }>;
+  radarMetrics: Array<{ key: string; label: string; value: number; detail?: string }>;
 }
 
 export type PublicUserProfileDto = PublicCitizenProfileDto | PublicCollectorProfileDto;

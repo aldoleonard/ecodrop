@@ -294,6 +294,7 @@ export interface RadarMetric {
   key: string;
   label: string;
   value: number;
+  detail?: string;
 }
 
 const RADAR_DESCRIPTIONS: Record<string, string> = {
@@ -608,7 +609,9 @@ export function CourierRadarChart({
               {activeMetric.label} · {activeMetric.value}%
             </p>
             <p className="mt-0.5 line-clamp-2 leading-snug text-muted-foreground">
-              {RADAR_DESCRIPTIONS[activeMetric.key] ?? 'Skor performa berdasarkan riwayat penjemputan.'}
+              {activeMetric.detail ??
+                RADAR_DESCRIPTIONS[activeMetric.key] ??
+                'Skor performa berdasarkan riwayat penjemputan.'}
             </p>
           </>
         ) : (
