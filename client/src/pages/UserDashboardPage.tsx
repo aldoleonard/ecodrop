@@ -127,60 +127,6 @@ export function UserDashboardPage() {
         </div>
       </div>
 
-      {/* Compact Eco-Tier Progress Bar (Citizen Gamification) */}
-      {(!loading || summary) && (
-        <div className="ios-card flex flex-col gap-4 border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
-              <Award className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="font-display text-sm font-bold text-foreground">
-                  Eco-Tier: {ecoTier.name}
-                </p>
-                <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground">
-                  Level {ecoTier.level}/{ecoTier.totalLevels}
-                </span>
-              </div>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {ecoTier.nextTierName
-                  ? `${formatKg(ecoTier.remainingKg, 1)} lagi untuk naik ke tier ${ecoTier.nextTierName}`
-                  : 'Tier tertinggi kontributor daur ulang Bandung tercapai'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-            <div className="w-full space-y-1.5 sm:w-56">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-muted-foreground">
-                  {ecoTier.nextTierName ? `Menuju ${ecoTier.nextTierName}` : 'Progres tier'}
-                </span>
-                <span className="tabular-data font-bold text-[#155E63]">{ecoTier.progressPercent}%</span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-[#155E63] transition-all duration-300"
-                  style={{ width: `${ecoTier.progressPercent}%` }}
-                />
-              </div>
-            </div>
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setTierModalOpen(true)}
-              className="shrink-0 rounded-full"
-            >
-              <Info className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Detail Tier</span>
-            </Button>
-          </div>
-        </div>
-      )}
-
       {loading && !summary ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12" aria-busy="true">
           <span className="sr-only">Memuat beranda warga...</span>
@@ -265,56 +211,41 @@ export function UserDashboardPage() {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          {/* Top Row Left (5 cols): Deep Charcoal Eco-Wallet Anchor Card with bespoke circular-contour hairlines */}
-          <div className="ios-card relative flex flex-col justify-between gap-6 overflow-hidden border border-[#27272A] bg-primary p-6 text-white selection:bg-white selection:text-foreground lg:col-span-5">
-            {/* Bespoke architectural circular-economy contour arcs (solid 1px hairlines, zero dots/glow) */}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 420 300"
-              fill="none"
-              className="pointer-events-none absolute inset-0 h-full w-full"
-              preserveAspectRatio="xMaxYMax slice"
-            >
-              <circle cx="380" cy="280" r="110" stroke="#27272A" strokeWidth="1" />
-              <circle cx="380" cy="280" r="175" stroke="#232327" strokeWidth="1" />
-              <circle cx="380" cy="280" r="245" stroke="#1F1F23" strokeWidth="1" />
-              <circle cx="380" cy="280" r="320" stroke="#1C1C20" strokeWidth="1" />
-            </svg>
-
-            <div className="relative z-10 flex items-start justify-between gap-3">
+        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+          {/* Top Row Left (5 cols): Matte Deep Charcoal Eco-Wallet Anchor Card (DESIGN.md v2.2) */}
+          <div className="ios-card dark-surface flex flex-col justify-between gap-5 bg-[#18181B] p-6 text-white lg:col-span-5">
+            <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-medium text-[#A1A1AA]">Saldo Eco-Points aktif</p>
-                <p className="tabular-data mt-1.5 font-display text-[38px] font-bold leading-none tracking-tight text-white">
+                <p className="text-xs font-medium text-zinc-400">Saldo Eco-Points aktif</p>
+                <p className="tabular-data mt-1.5 font-display text-[36px] font-extrabold leading-none tracking-tight text-white">
                   {formatPoints(user?.pointsBalance ?? summary?.pointsBalance ?? 0)}
                 </p>
               </div>
-              <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#2E2E33] bg-[#222226] text-[#E4E4E7]">
-                <Wallet className="h-[18px] w-[18px]" aria-hidden="true" />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-white/10 text-[#94D2D6]">
+                <Wallet className="h-5 w-5" aria-hidden="true" />
               </span>
             </div>
 
             {/* Ledger Breakdown */}
-            <div className="relative z-10 space-y-2.5">
+            <div className="space-y-2.5">
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="ios-subcard border border-[#27272A] bg-[#202024] px-4 py-3">
-                  <p className="text-[11px] text-[#A1A1AA]">Total poin masuk</p>
-                  <p className="tabular-data mt-1 font-display text-base font-bold text-white">
+                <div className="ios-subcard bg-white/[0.07] p-4">
+                  <p className="text-xs text-zinc-400">Poin masuk</p>
+                  <p className="tabular-data mt-1 font-display text-lg font-bold text-white">
                     {formatPoints(summary?.totalEarned ?? 0)}
                   </p>
                 </div>
-                <div className="ios-subcard border border-[#27272A] bg-[#202024] px-4 py-3">
-                  <p className="text-[11px] text-[#A1A1AA]">Total poin terpakai</p>
-                  <p className="tabular-data mt-1 font-display text-base font-bold text-white">
+                <div className="ios-subcard bg-white/[0.07] p-4">
+                  <p className="text-xs text-zinc-400">Poin terpakai</p>
+                  <p className="tabular-data mt-1 font-display text-lg font-bold text-white">
                     {formatPoints(summary?.totalSpent ?? 0)}
                   </p>
                 </div>
               </div>
 
-              {/* Single-row button-height bar -> rounded-full; solid opaque icon color avoids SVG stroke overlap */}
-              <div className="flex items-center justify-between rounded-full border border-[#27272A] bg-[#202024] px-4 py-3 text-xs">
-                <span className="inline-flex items-center gap-2 text-[#D4D4D8]">
-                  <Lock className="h-3.5 w-3.5 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
+              <div className="flex items-center justify-between rounded-full bg-white/[0.07] px-4 py-3 text-xs">
+                <span className="inline-flex items-center gap-2 text-zinc-300">
+                  <Lock className="h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden="true" />
                   <span>Poin tertahan (Payout hold)</span>
                 </span>
                 <span className="tabular-data font-semibold text-white">
@@ -324,8 +255,8 @@ export function UserDashboardPage() {
             </div>
 
             {/* 50/50 Full-Width Actions */}
-            <div className="relative z-10 grid grid-cols-2 gap-2.5">
-              <Button asChild className="w-full bg-white text-foreground hover:bg-white/90">
+            <div className="grid grid-cols-2 gap-2.5">
+              <Button asChild variant="inverse" className="w-full">
                 <Link to="/rewards">
                   <Gift className="h-4 w-4" aria-hidden="true" />
                   <span>Tukar Reward</span>
@@ -333,8 +264,8 @@ export function UserDashboardPage() {
               </Button>
               <Button
                 asChild
-                variant="ghost"
-                className="w-full border border-white/15 bg-white/[0.06] text-white hover:bg-white/15 hover:text-white"
+                variant="outline"
+                className="w-full border-white/20 bg-transparent text-white hover:border-white/35 hover:bg-white/10 hover:text-white"
               >
                 <Link to="/wallet">Buka Eco-Wallet</Link>
               </Button>
@@ -342,13 +273,13 @@ export function UserDashboardPage() {
           </div>
 
           {/* Top Row Right (7 cols): Active Order + 2 Compact Action Tiles */}
-          <div className="flex flex-col justify-between gap-4 lg:col-span-7">
-            <Card className="flex-1">
+          <div className="flex flex-col gap-4 lg:col-span-7">
+            <Card className="flex flex-1 flex-col">
               <CardHeader className="flex flex-row items-start justify-between gap-3">
                 <div>
                   <CardTitle>Pesanan Aktif Saat Ini</CardTitle>
                   <CardDescription>
-                    Status diperbarui otomatis secara real-time saat kurir atau admin memproses.
+                    Status diperbarui otomatis saat kurir atau admin memproses.
                   </CardDescription>
                 </div>
                 <Button asChild size="sm" variant="default" className="shrink-0">
@@ -358,17 +289,17 @@ export function UserDashboardPage() {
                   </Link>
                 </Button>
               </CardHeader>
-              <CardContent>
+              <CardContent className="flex flex-1 flex-col justify-center">
                 {activeOrder ? (
-                  <div className="ios-subcard flex flex-col justify-between gap-4 bg-muted/65 p-4 sm:flex-row sm:items-center">
-                    <div className="space-y-1.5">
+                  <div className="ios-subcard flex flex-col justify-between gap-4 bg-background p-4 sm:flex-row sm:items-center">
+                    <div className="min-w-0 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="code-mono rounded-full bg-card px-3 py-1 text-xs font-semibold text-foreground">
                           {activeOrder.bookingCode}
                         </span>
                         <OrderStatusBadge status={activeOrder.status} />
                       </div>
-                      <p className="text-[15px] font-semibold text-foreground">
+                      <p className="truncate text-[15px] font-semibold text-foreground">
                         {activeOrder.mode === 'PICKUP'
                           ? activeOrder.pickupAddress
                           : activeOrder.dropPoint?.name}
@@ -379,7 +310,12 @@ export function UserDashboardPage() {
                         {formatKg(activeOrder.totalEstimatedWeightKg, 1)}
                       </p>
                     </div>
-                    <Button asChild size="sm" variant="outline" className="shrink-0 self-start sm:self-center">
+                    <Button
+                      asChild
+                      size="sm"
+                      variant="outline"
+                      className="shrink-0 self-start sm:self-center"
+                    >
                       <Link to={`/orders/${activeOrder.id}`}>
                         <span>Lihat detail</span>
                         <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -387,9 +323,9 @@ export function UserDashboardPage() {
                     </Button>
                   </div>
                 ) : (
-                  <div className="ios-subcard flex flex-col items-start justify-between gap-3 border border-dashed border-border p-4 sm:flex-row sm:items-center">
+                  <div className="ios-subcard flex flex-col items-start justify-between gap-3 bg-background p-4 sm:flex-row sm:items-center">
                     <p className="text-sm text-muted-foreground">
-                      Belum ada pesanan aktif. Jadwalkan penjemputan atau setor mandiri ke drop-point terdekat.
+                      Belum ada pesanan aktif. Jadwalkan penjemputan atau setor mandiri ke Drop-Point terdekat.
                     </p>
                     <Button asChild size="sm" variant="outline" className="shrink-0">
                       <Link to="/explore">Lihat Peta</Link>
@@ -402,10 +338,10 @@ export function UserDashboardPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Link
                 to="/explore"
-                className="ios-card group flex items-center justify-between border border-border bg-card p-5 transition-colors hover:border-foreground/25"
+                className="ios-card group flex items-center justify-between border border-border bg-card p-5 transition-colors hover:border-foreground/20 hover:bg-background"
               >
                 <div className="flex items-center gap-3.5">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#E9F4F4] text-[#155E63] transition-colors group-hover:bg-[#155E63] group-hover:text-white">
                     <Compass className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div>
@@ -421,15 +357,15 @@ export function UserDashboardPage() {
 
               <Link
                 to="/wallet/payout"
-                className="ios-card group flex items-center justify-between border border-border bg-card p-5 transition-colors hover:border-foreground/25"
+                className="ios-card group flex items-center justify-between border border-border bg-card p-5 transition-colors hover:border-foreground/20 hover:bg-background"
               >
                 <div className="flex items-center gap-3.5">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-background text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                     <Banknote className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div>
-                    <p className="font-display text-sm font-bold text-foreground">Tarik Poin Simulasi</p>
-                    <p className="text-xs text-muted-foreground">Cairkan ke Bank atau E-Wallet</p>
+                    <p className="font-display text-sm font-bold text-foreground">Cairkan Poin</p>
+                    <p className="text-xs text-muted-foreground">Transfer ke Bank atau E-Wallet</p>
                   </div>
                 </div>
                 <ArrowUpRight
@@ -440,24 +376,26 @@ export function UserDashboardPage() {
             </div>
           </div>
 
-          {/* Bottom Row Left (8 cols): Interactive Recent Orders Feed/Table */}
-          <Card className="lg:col-span-8">
+          {/* Middle Row Left (8 cols): Interactive Recent Orders Feed/Table */}
+          <Card className="flex flex-col lg:col-span-8">
             <CardHeader className="flex flex-row items-center justify-between gap-3">
               <div>
                 <CardTitle>Pesanan Terbaru</CardTitle>
-                <CardDescription>Klik baris mana saja untuk membuka detail dan timeline pesanan.</CardDescription>
+                <CardDescription>Klik baris untuk membuka detail dan riwayat status.</CardDescription>
               </div>
-              <Button asChild variant="outline" size="sm">
+              <Button asChild variant="outline" size="sm" className="shrink-0">
                 <Link to="/orders">Lihat semua</Link>
               </Button>
             </CardHeader>
-            <CardContent>
+            <CardContent className="flex flex-1 flex-col">
               {recentOrders.length === 0 ? (
-                <p className="py-10 text-center text-sm text-muted-foreground">Belum ada riwayat pesanan.</p>
+                <div className="ios-subcard flex flex-1 items-center justify-center bg-background p-8 text-center text-sm text-muted-foreground">
+                  Belum ada riwayat pesanan.
+                </div>
               ) : (
-                <div className="space-y-1.5">
+                <div className="flex flex-1 flex-col gap-2">
                   {/* Column Headers (Desktop/Tablet) */}
-                  <div className="hidden grid-cols-12 items-center px-3.5 pb-2 text-xs font-medium text-muted-foreground sm:grid">
+                  <div className="hidden grid-cols-12 items-center px-3.5 pb-1 text-xs font-medium text-muted-foreground sm:grid">
                     <span className="col-span-2">Pesanan</span>
                     <span className="col-span-4">Lokasi / Drop-Point</span>
                     <span className="col-span-2 text-right">Berat</span>
@@ -477,7 +415,7 @@ export function UserDashboardPage() {
                           navigate(`/orders/${ord.id}`);
                         }
                       }}
-                      className="ios-subcard group grid grid-cols-1 items-center gap-2 px-3.5 py-3 transition-colors duration-150 hover:bg-muted/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-12 sm:gap-3"
+                      className="ios-subcard group grid flex-1 grid-cols-1 items-center gap-2 bg-background/70 px-3.5 py-3 transition-colors duration-150 hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-12 sm:gap-3"
                     >
                       <div className="flex items-center justify-between sm:col-span-2 sm:block">
                         <p className="code-mono text-xs font-semibold text-foreground">{ord.bookingCode}</p>
@@ -516,7 +454,7 @@ export function UserDashboardPage() {
                       <div className="hidden justify-end sm:col-span-1 sm:flex">
                         <span
                           aria-hidden="true"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-[background-color,border-color,color,transform] duration-150 group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-[background-color,border-color,color] duration-150 group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground"
                         >
                           <ArrowUpRight className="h-3.5 w-3.5" />
                         </span>
@@ -528,12 +466,12 @@ export function UserDashboardPage() {
             </CardContent>
           </Card>
 
-          {/* Bottom Row Right (4 cols): Nearby Bandung Drop-Points Bento (natural flow, zero top gap) */}
+          {/* Middle Row Right (4 cols): Nearby Bandung Drop-Points Bento (even flex-1 rows, zero bottom void) */}
           <Card className="flex flex-col lg:col-span-4">
             <CardHeader className="flex flex-row items-start justify-between gap-2 pb-4">
               <div>
                 <CardTitle>Drop-Point Terdekat</CardTitle>
-                <CardDescription>Titik setor aktif di Bandung beserta kapasitasnya.</CardDescription>
+                <CardDescription>Titik setor aktif beserta kapasitasnya.</CardDescription>
               </div>
               <Link
                 to="/explore"
@@ -543,11 +481,11 @@ export function UserDashboardPage() {
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="flex flex-1 flex-col gap-3">
               {nearbyPoints.length === 0 ? (
-                <p className="py-6 text-center text-xs text-muted-foreground">
-                  Belum ada drop-point aktif yang tersedia.
-                </p>
+                <div className="ios-subcard flex flex-1 items-center justify-center bg-background p-6 text-center text-xs text-muted-foreground">
+                  Belum ada Drop-Point aktif yang tersedia.
+                </div>
               ) : (
                 nearbyPoints.map((dp) => {
                   const barColor =
@@ -561,7 +499,7 @@ export function UserDashboardPage() {
                     <Link
                       key={dp.id}
                       to={`/orders/new?mode=SELF_DROPOFF&dropPointId=${dp.id}`}
-                      className="ios-subcard group block bg-muted/55 p-3.5 transition-colors hover:bg-muted"
+                      className="ios-subcard flex flex-1 flex-col justify-between bg-background p-4 transition-colors hover:bg-muted/80"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -572,13 +510,13 @@ export function UserDashboardPage() {
                           </p>
                         </div>
                         {dp.distanceKm !== null && (
-                          <span className="tabular-data shrink-0 rounded-full bg-card px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
+                          <span className="tabular-data shrink-0 whitespace-nowrap rounded-full bg-card px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
                             {formatKm(dp.distanceKm)}
                           </span>
                         )}
                       </div>
 
-                      <div className="mt-2.5 space-y-1">
+                      <div className="mt-3 space-y-1">
                         <div className="flex items-center justify-between text-[11px]">
                           <span className="text-muted-foreground">Okupansi</span>
                           <span className="tabular-data font-semibold text-foreground">
@@ -599,60 +537,116 @@ export function UserDashboardPage() {
             </CardContent>
           </Card>
 
-          {/* Community Collective Goal (5 cols) + Bandung Top Contributors Leaderboard (7 cols) */}
+          {/* Bottom Row: Left 5 cols (Eco-Tier + Target Kolektif stacked) | Right 7 cols (Leaderboard) — zero 200px void! */}
           {leaderboard && (
             <>
-              <Card className="flex flex-col lg:col-span-5">
-                <CardHeader className="pb-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <CardTitle>Target Kolektif Bandung</CardTitle>
-                      <CardDescription>
-                        Kontribusi gabungan seluruh warga EcoDrop di Kota Bandung.
-                      </CardDescription>
-                    </div>
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
-                      <Users className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="ios-subcard space-y-3 bg-muted/55 p-4">
-                    <div className="flex items-end justify-between gap-2">
+              <div className="flex flex-col gap-4 lg:col-span-5">
+                {/* Eco-Tier Progress Card */}
+                <Card>
+                  <CardHeader className="flex flex-row items-start justify-between gap-3 pb-3">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-[#E9F4F4] text-[#155E63]">
+                        <Award className="h-5 w-5" aria-hidden="true" />
+                      </span>
                       <div>
-                        <p className="text-xs text-muted-foreground">Terkumpul bersama</p>
-                        <p className="tabular-data mt-0.5 font-display text-2xl font-bold text-foreground">
-                          {formatKg(leaderboard.communityTotalKg, 1)}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <CardTitle className="text-base">Eco-Tier: {ecoTier.name}</CardTitle>
+                          <span className="whitespace-nowrap rounded-full bg-background px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground">
+                            Level {ecoTier.level}/{ecoTier.totalLevels}
+                          </span>
+                        </div>
+                        <CardDescription className="mt-0.5">
+                          {ecoTier.nextTierName
+                            ? `${formatKg(ecoTier.remainingKg, 1)} lagi menuju ${ecoTier.nextTierName}`
+                            : 'Tier tertinggi kontributor Bandung tercapai'}
+                        </CardDescription>
                       </div>
-                      <p className="tabular-data text-xs font-semibold text-[#155E63]">
-                        Target {formatKg(leaderboard.communityGoalKg, 0)} ({leaderboard.goalProgressPercent}%)
-                      </p>
                     </div>
-                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-border/80">
-                      <div
-                        className="h-full rounded-full bg-[#155E63] transition-all duration-300"
-                        style={{ width: `${leaderboard.goalProgressPercent}%` }}
-                      />
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Total emisi dicegah bersama:{' '}
-                      <strong className="tabular-data text-foreground">
-                        {leaderboard.communityTotalCo2Kg.toFixed(1)} kg CO₂e
-                      </strong>
-                    </p>
-                  </div>
 
-                  {leaderboard.myRank && (
-                    <div className="flex items-center justify-between rounded-full bg-muted/70 px-4 py-3 text-xs">
-                      <span className="font-medium text-muted-foreground">Posisi Anda saat ini</span>
-                      <span className="tabular-data font-display text-sm font-bold text-[#155E63]">
-                        Peringkat #{leaderboard.myRank.rank} · {formatKg(leaderboard.myRank.totalKg, 1)}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setTierModalOpen(true)}
+                      className="shrink-0"
+                    >
+                      <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Detail</span>
+                    </Button>
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">
+                          {ecoTier.nextTierName ? `Progres ke ${ecoTier.nextTierName}` : 'Progres tier'}
+                        </span>
+                        <span className="tabular-data font-bold text-[#155E63]">
+                          {ecoTier.progressPercent}%
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                        <div
+                          className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
+                          style={{ width: `${ecoTier.progressPercent}%` }}
+                        />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Target Kolektif Bandung Card */}
+                <Card className="flex flex-1 flex-col">
+                  <CardHeader className="pb-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <CardTitle>Target Kolektif Bandung</CardTitle>
+                        <CardDescription>
+                          Kontribusi gabungan seluruh warga EcoDrop.
+                        </CardDescription>
+                      </div>
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-[#E9F4F4] text-[#155E63]">
+                        <Users className="h-5 w-5" aria-hidden="true" />
                       </span>
                     </div>
-                  )}
-                </CardContent>
-              </Card>
+                  </CardHeader>
+                  <CardContent className="flex flex-1 flex-col justify-between gap-3">
+                    <div className="ios-subcard space-y-3 bg-background p-4">
+                      <div className="flex items-end justify-between gap-2">
+                        <div>
+                          <p className="text-xs text-muted-foreground">Terkumpul bersama</p>
+                          <p className="tabular-data mt-0.5 font-display text-2xl font-bold text-foreground">
+                            {formatKg(leaderboard.communityTotalKg, 1)}
+                          </p>
+                        </div>
+                        <p className="tabular-data text-xs font-semibold text-[#155E63]">
+                          Target {formatKg(leaderboard.communityGoalKg, 0)} ({leaderboard.goalProgressPercent}%)
+                        </p>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-border/80">
+                        <div
+                          className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
+                          style={{ width: `${leaderboard.goalProgressPercent}%` }}
+                        />
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Emisi dicegah bersama:{' '}
+                        <strong className="tabular-data text-foreground">
+                          {leaderboard.communityTotalCo2Kg.toFixed(1)} kg CO₂e
+                        </strong>
+                      </p>
+                    </div>
+
+                    {leaderboard.myRank && (
+                      <div className="flex items-center justify-between rounded-full bg-background px-4 py-3 text-xs">
+                        <span className="font-medium text-muted-foreground">Posisi Anda saat ini</span>
+                        <span className="tabular-data font-display text-sm font-bold text-[#155E63]">
+                          Peringkat #{leaderboard.myRank.rank} · {formatKg(leaderboard.myRank.totalKg, 1)}
+                        </span>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
 
               <Card className="flex flex-col lg:col-span-7">
                 <CardHeader className="pb-4">
@@ -660,29 +654,29 @@ export function UserDashboardPage() {
                     <div>
                       <CardTitle>Papan Peringkat Warga Bandung</CardTitle>
                       <CardDescription>
-                        Kontributor teratas berdasarkan total limbah daur ulang terverifikasi.
+                        Kontributor teratas berdasarkan total limbah terverifikasi.
                       </CardDescription>
                     </div>
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-background text-foreground">
                       <Trophy className="h-4 w-4" aria-hidden="true" />
                     </span>
                   </div>
                 </CardHeader>
-                <CardContent className="flex-1">
+                <CardContent className="flex flex-1 flex-col">
                   {leaderboard.topCitizens.length === 0 ? (
-                    <p className="py-6 text-center text-xs text-muted-foreground">
+                    <div className="ios-subcard flex flex-1 items-center justify-center bg-background p-6 text-center text-xs text-muted-foreground">
                       Belum ada data setoran selesai di Bandung.
-                    </p>
+                    </div>
                   ) : (
-                    <div className="space-y-3">
+                    <div className="flex flex-1 flex-col gap-2.5">
                       {leaderboard.topCitizens.slice(0, 5).map((entry) => (
                         <div
                           key={entry.userId}
                           className={cn(
-                            'ios-subcard flex items-center justify-between gap-3 px-4 py-3 text-sm',
+                            'ios-subcard flex flex-1 items-center justify-between gap-3 px-4 py-3 text-sm',
                             entry.isCurrentUser
-                              ? 'border border-[#155E63]/30 bg-[#E9F4F4]'
-                              : 'bg-muted/45'
+                              ? 'bg-[#E9F4F4] ring-1 ring-inset ring-[#155E63]/25'
+                              : 'bg-background'
                           )}
                         >
                           <div className="flex min-w-0 items-center gap-3">
@@ -702,7 +696,9 @@ export function UserDashboardPage() {
                               <p className="truncate font-semibold text-foreground">
                                 {entry.fullName}
                                 {entry.isCurrentUser && (
-                                  <span className="ml-1.5 text-xs font-medium text-[#155E63]">(Anda)</span>
+                                  <span className="ml-1.5 text-xs font-medium text-[#155E63]">
+                                    (Anda)
+                                  </span>
                                 )}
                               </p>
                               <p className="text-xs text-muted-foreground">
