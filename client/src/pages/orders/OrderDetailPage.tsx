@@ -322,89 +322,94 @@ export function OrderDetailPage() {
         </CardContent>
       </Card>
 
-      {/* Balanced 2-Column Row (items-start prevents stretching voids in both Pickup & Self-Dropoff) */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
-        <Card className="lg:col-span-7">
-          <CardHeader className="pb-4">
-            <CardTitle>
-              {isPickup ? 'Detail Penjemputan & Petugas' : 'Detail Setor Mandiri & Petugas'}
-            </CardTitle>
-            <CardDescription>
-              Informasi lokasi, jadwal layanan, petugas verifikasi, dan ringkasan poin pesanan.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {/* True Flush Bento Grid (stretch equal height in both PICKUP & SELF_DROPOFF, zero dead voids) */}
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+        {/* Left Column (7 cols) */}
+        <div className="flex flex-col gap-4 lg:col-span-7">
+          <Card className={cn(!isPickup ? '' : 'flex-1')}>
+            <CardHeader className="pb-4">
+              <CardTitle>
+                {isPickup ? 'Detail Penjemputan & Petugas' : 'Detail Setor Mandiri & Petugas'}
+              </CardTitle>
+              <CardDescription>
+                Informasi lokasi, jadwal layanan, petugas verifikasi, dan ringkasan poin pesanan.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="ios-subcard bg-background p-4">
+                  <p className="text-xs text-muted-foreground">
+                    {isPickup ? 'Alamat penjemputan' : 'Drop-point tujuan'}
+                  </p>
+                  <p className="mt-1.5 flex items-start gap-2 text-sm font-semibold text-foreground">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#155E63]" aria-hidden="true" />
+                    <span>{isPickup ? order.pickupAddress : order.dropPoint?.name}</span>
+                  </p>
+                </div>
+
+                {order.collector ? (
+                  <button
+                    type="button"
+                    onClick={() => void openCollectorProfile(order.collector!.id)}
+                    className="ios-subcard group flex flex-col justify-between bg-background p-4 text-left transition-colors hover:bg-muted/80"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs text-muted-foreground">Kurir / Petugas</p>
+                      <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#155E63]">
+                        <span>Profil</span>
+                        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                    </div>
+                    <p className="mt-1.5 flex items-center gap-2 text-sm font-semibold text-foreground">
+                      <Truck className="h-4 w-4 shrink-0 text-[#155E63]" aria-hidden="true" />
+                      <span className="truncate">{order.collector.fullName}</span>
+                    </p>
+                  </button>
+                ) : (
+                  <div className="ios-subcard bg-background p-4">
+                    <p className="text-xs text-muted-foreground">Kurir / Petugas</p>
+                    <p className="mt-1.5 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+                      <Truck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Menunggu penugasan</span>
+                    </p>
+                  </div>
+                )}
+              </div>
+
               <div className="ios-subcard bg-background p-4">
-                <p className="text-xs text-muted-foreground">
-                  {isPickup ? 'Alamat penjemputan' : 'Drop-point tujuan'}
+                <p className="text-xs text-muted-foreground">Jadwal &amp; catatan layanan</p>
+                <p className="mt-1 text-sm font-semibold text-foreground">
+                  {new Date(order.scheduledDate).toLocaleDateString('id-ID', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  })}{' '}
+                  · {TIME_SLOT_LABELS[order.timeSlot]}
                 </p>
-                <p className="mt-1.5 flex items-start gap-2 text-sm font-semibold text-foreground">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#155E63]" aria-hidden="true" />
-                  <span>{isPickup ? order.pickupAddress : order.dropPoint?.name}</span>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {order.userNotes ? `Catatan warga: ${order.userNotes}` : 'Tidak ada catatan tambahan dari warga.'}
                 </p>
               </div>
 
-              {order.collector ? (
-                <button
-                  type="button"
-                  onClick={() => void openCollectorProfile(order.collector!.id)}
-                  className="ios-subcard group flex flex-col justify-between bg-background p-4 text-left transition-colors hover:bg-muted/80"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs text-muted-foreground">Kurir / Petugas</p>
-                    <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#155E63]">
-                      <span>Profil</span>
-                      <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </span>
-                  </div>
-                  <p className="mt-1.5 flex items-center gap-2 text-sm font-semibold text-foreground">
-                    <Truck className="h-4 w-4 shrink-0 text-[#155E63]" aria-hidden="true" />
-                    <span className="truncate">{order.collector.fullName}</span>
-                  </p>
-                </button>
-              ) : (
-                <div className="ios-subcard bg-background p-4">
-                  <p className="text-xs text-muted-foreground">Kurir / Petugas</p>
-                  <p className="mt-1.5 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-                    <Truck className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>Menunggu penugasan</span>
-                  </p>
-                </div>
-              )}
-            </div>
+              <div className="ios-subcard flex flex-wrap items-center justify-between gap-2 bg-background px-4 py-3 text-xs">
+                <span className="font-medium text-muted-foreground">
+                  {order.totalPointsEarned !== null ? 'Total insentif diterima' : 'Estimasi poin dari tarif terkunci'}
+                </span>
+                <span className="tabular-data font-display text-sm font-bold text-[#155E63]">
+                  {order.totalPointsEarned !== null
+                    ? `+${formatPoints(order.totalPointsEarned)}`
+                    : `~${formatPoints(estimatedPointsTotal)}`}
+                </span>
+              </div>
+            </CardContent>
+          </Card>
 
-            <div className="ios-subcard bg-background p-4">
-              <p className="text-xs text-muted-foreground">Jadwal &amp; catatan layanan</p>
-              <p className="mt-1 text-sm font-semibold text-foreground">
-                {new Date(order.scheduledDate).toLocaleDateString('id-ID', {
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                })}{' '}
-                · {TIME_SLOT_LABELS[order.timeSlot]}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {order.userNotes ? `Catatan warga: ${order.userNotes}` : 'Tidak ada catatan tambahan dari warga.'}
-              </p>
-            </div>
-
-            <div className="ios-subcard flex flex-wrap items-center justify-between gap-2 bg-background px-4 py-3 text-xs">
-              <span className="font-medium text-muted-foreground">
-                {order.totalPointsEarned !== null ? 'Total insentif diterima' : 'Estimasi poin dari tarif terkunci'}
-              </span>
-              <span className="tabular-data font-display text-sm font-bold text-[#155E63]">
-                {order.totalPointsEarned !== null
-                  ? `+${formatPoints(order.totalPointsEarned)}`
-                  : `~${formatPoints(estimatedPointsTotal)}`}
-              </span>
-            </div>
-
-            {/* Integrated Courier Rating Strip (replaces oversized standalone review card & balances left card height) */}
-            {order.status === 'COMPLETED' && order.collector && (
-              <div className="ios-subcard space-y-2.5 bg-background p-4">
-                {order.review ? (
-                  <>
+          {/* Bottom-Left Companion Bento Card for SELF_DROPOFF (aligns flush with tall QR card) */}
+          {!isPickup && (
+            <div className="ios-card flex flex-1 flex-col justify-center border border-border bg-card p-6">
+              {order.status === 'COMPLETED' && order.collector ? (
+                order.review ? (
+                  <div className="space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1" aria-label={`Rating ${order.review.rating} dari 5`}>
                         {[1, 2, 3, 4, 5].map((star) => (
@@ -419,11 +424,11 @@ export function OrderDetailPage() {
                             aria-hidden="true"
                           />
                         ))}
-                        <span className="tabular-data ml-1.5 font-display text-xs font-bold text-foreground">
+                        <span className="tabular-data ml-1.5 font-display text-sm font-bold text-foreground">
                           {order.review.rating} / 5
                         </span>
                       </div>
-                      <span className="text-[11px] font-medium text-[#155E63]">Penilaian terkirim</span>
+                      <span className="text-xs font-semibold text-[#155E63]">Penilaian terkirim</span>
                     </div>
                     {order.review.tags.length > 0 && (
                       <div className="flex flex-wrap gap-1.5">
@@ -440,37 +445,52 @@ export function OrderDetailPage() {
                     {order.review.comment && (
                       <p className="text-xs italic text-muted-foreground">"{order.review.comment}"</p>
                     )}
-                  </>
+                  </div>
                 ) : (
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div>
-                      <p className="text-xs font-semibold text-foreground">
+                      <p className="font-display text-sm font-bold text-foreground">
                         Beri penilaian untuk {order.collector.fullName}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-muted-foreground">
-                        Ulasan Anda membantu memperbarui grafik performa kurir.
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        Ulasan Anda membantu memperbarui grafik performa petugas.
                       </p>
                     </div>
                     <Button
                       type="button"
                       variant="outline"
-                      size="sm"
+                      size="default"
                       onClick={() => setReviewOpen(true)}
                       className="w-full shrink-0 sm:w-auto"
                     >
-                      <Star className="h-3.5 w-3.5 text-[#8A5A12]" aria-hidden="true" />
+                      <Star className="h-4 w-4 text-[#8A5A12]" aria-hidden="true" />
                       <span>Beri Penilaian</span>
                     </Button>
                   </div>
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                )
+              ) : (
+                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                  <div>
+                    <p className="font-display text-sm font-bold text-foreground">Panduan Setor Mandiri</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                      Tunjukkan QR Code di kanan kepada petugas di {order.dropPoint?.name} saat menimbang limbah.
+                    </p>
+                  </div>
+                  <Button asChild variant="outline" size="default" className="w-full shrink-0 sm:w-auto">
+                    <Link to="/wallet">
+                      <span>Buka Eco-Wallet</span>
+                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
-        {/* Right (5 cols): Matte Deep Charcoal QR Pass / Incentive Card (compact natural height, zero voids) */}
-        <div className="lg:col-span-5">
-          <div className="ios-card flex flex-col gap-5 border border-[#27272A] bg-primary p-6 text-white">
+        {/* Right Column (5 cols) */}
+        <div className="flex flex-col gap-4 lg:col-span-5">
+          <div className={cn('ios-card flex flex-col justify-between gap-5 border border-[#27272A] bg-primary p-6 text-white', !isPickup && 'flex-1')}>
             {!isPickup ? (
               <>
                 <div>
@@ -545,31 +565,18 @@ export function OrderDetailPage() {
                   </span>
                 </div>
 
-                <div className="space-y-2.5">
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div className="ios-subcard border border-[#27272A] bg-[#202024] p-4">
-                      <p className="text-xs text-[#A1A1AA]">Total berat</p>
-                      <p className="tabular-data mt-1 font-display text-base font-bold text-white">
-                        {formatKg(order.totalActualWeightKg ?? order.totalEstimatedWeightKg, 1)}
-                      </p>
-                    </div>
-                    <div className="ios-subcard border border-[#27272A] bg-[#202024] p-4">
-                      <p className="text-xs text-[#A1A1AA]">CO₂e dicegah</p>
-                      <p className="tabular-data mt-1 font-display text-base font-bold text-[#94D2D6]">
-                        {order.totalCo2SavedKg !== null ? `${order.totalCo2SavedKg.toFixed(1)} kg` : '-'}
-                      </p>
-                    </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="ios-subcard border border-[#27272A] bg-[#202024] p-4">
+                    <p className="text-xs text-[#A1A1AA]">Total berat</p>
+                    <p className="tabular-data mt-1 font-display text-base font-bold text-white">
+                      {formatKg(order.totalActualWeightKg ?? order.totalEstimatedWeightKg, 1)}
+                    </p>
                   </div>
-
-                  <div className="ios-subcard flex items-center justify-between border border-[#27272A] bg-[#202024] px-4 py-3 text-xs">
-                    <span className="text-[#A1A1AA]">
-                      {order.totalPointsEarned !== null ? 'Status insentif' : 'Estimasi poin'}
-                    </span>
-                    <span className="tabular-data font-semibold text-white">
-                      {order.totalPointsEarned !== null
-                        ? 'Masuk ke Eco-Wallet'
-                        : `~${formatPoints(estimatedPointsTotal)}`}
-                    </span>
+                  <div className="ios-subcard border border-[#27272A] bg-[#202024] p-4">
+                    <p className="text-xs text-[#A1A1AA]">CO₂e dicegah</p>
+                    <p className="tabular-data mt-1 font-display text-base font-bold text-[#94D2D6]">
+                      {order.totalCo2SavedKg !== null ? `${order.totalCo2SavedKg.toFixed(1)} kg` : '-'}
+                    </p>
                   </div>
                 </div>
 
@@ -582,6 +589,82 @@ export function OrderDetailPage() {
               </>
             )}
           </div>
+
+          {/* Bottom-Right Companion Bento Card for PICKUP (aligns flush with left Logistics card) */}
+          {isPickup && (
+            <div className="ios-card flex flex-1 flex-col justify-center border border-border bg-card p-6">
+              {order.status === 'COMPLETED' && order.collector ? (
+                order.review ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1" aria-label={`Rating ${order.review.rating} dari 5`}>
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <Star
+                            key={star}
+                            className={cn(
+                              'h-4 w-4',
+                              star <= order.review!.rating
+                                ? 'fill-[#8A5A12] text-[#8A5A12]'
+                                : 'text-border'
+                            )}
+                            aria-hidden="true"
+                          />
+                        ))}
+                        <span className="tabular-data ml-1.5 font-display text-sm font-bold text-foreground">
+                          {order.review.rating} / 5
+                        </span>
+                      </div>
+                      <span className="text-xs font-semibold text-[#155E63]">Terkirim</span>
+                    </div>
+                    {order.review.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {order.review.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded-full bg-[#E9F4F4] px-2.5 py-0.5 text-[11px] font-semibold text-[#155E63]"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-display text-sm font-bold text-foreground">
+                        Nilai {order.collector.fullName}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        Bantu perbarui skor radar kurir.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="default"
+                      onClick={() => setReviewOpen(true)}
+                      className="shrink-0"
+                    >
+                      <Star className="h-4 w-4 text-[#8A5A12]" aria-hidden="true" />
+                      <span>Nilai</span>
+                    </Button>
+                  </div>
+                )
+              ) : (
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-display text-sm font-bold text-foreground">Status Penjemputan</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {order.totalPointsEarned !== null
+                        ? 'Eco-Points sudah masuk ke saldo aktif Anda.'
+                        : `Estimasi insentif sekitar ${formatPoints(estimatedPointsTotal)} setelah ditimbang.`}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
