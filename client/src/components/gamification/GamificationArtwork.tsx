@@ -476,7 +476,7 @@ export function CourierRadarChart({
       .join(' ');
 
   const dataCoords = safeMetrics.map((m, i) =>
-    pointAt(i, Math.max(0.1, Math.min(1, m.value / 100)))
+    pointAt(i, Math.max(0.04, Math.min(1, m.value / 100)))
   );
   const dataPolygon = dataCoords.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
 

@@ -59,9 +59,9 @@ function computeCollectorRadar(params: {
   totalWeightKg: number;
   topTags: Array<{ tag: string; count: number }>;
 }) {
-  const ratingScore = params.averageRating ? Math.round((params.averageRating / 5) * 100) : 78;
+  const hasReviews = params.totalReviews > 0 && params.averageRating !== null;
+  const ratingPct = hasReviews ? Math.round((params.averageRating! / 5) * 100) : 0;
   const tagMap = new Map(params.topTags.map((t) => [t.tag.toLowerCase(), t.count]));
-  const totalRev = Math.max(1, params.totalReviews);
 
   const countTagHits = (keywords: string[]) => {
     let hits = 0;
@@ -71,50 +71,64 @@ function computeCollectorRadar(params: {
     return hits;
   };
 
-  const hasTagBoost = (hits: number) => Math.min(18, Math.round((hits / totalRev) * 18));
-  const clamp = (v: number) => Math.max(15, Math.min(100, Math.round(v)));
+  const tagRatioPct = (hits: number) =>
+    hasReviews ? Math.min(100, Math.round((hits / params.totalReviews) * 100)) : 0;
+  const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
 
   const speedHits = countTagHits(['cepat', 'tepat']);
   const accuracyHits = countTagHits(['akurat', 'timbang', 'transparan', 'jujur']);
   const friendlyHits = countTagHits(['ramah', 'sopan', 'komunikatif']);
   const neatHits = countTagHits(['rapi', 'bersih']);
-  const ratingText = params.averageRating !== null ? `Rating ${params.averageRating}/5` : 'Belum ada ulasan';
+  const ratingText = hasReviews ? `Rating ${params.averageRating}/5` : 'Belum ada ulasan';
 
   return [
     {
       key: 'speed',
       label: 'Kecepatan',
-      value: clamp(params.onTimeRate * 0.72 + ratingScore * 0.28 + hasTagBoost(speedHits)),
+      value:
+        params.completedCount === 0
+          ? 0
+          : hasReviews
+            ? clamp(params.onTimeRate * 0.65 + tagRatioPct(speedHits) * 0.35)
+            : clamp(params.onTimeRate * 0.7),
       detail: `${params.onTimeRate}% tepat waktu · ${speedHits} apresiasi cepat/tepat waktu`,
     },
     {
       key: 'accuracy',
       label: 'Ketepatan',
-      value: clamp(ratingScore * 0.78 + params.completionRate * 0.22 + hasTagBoost(accuracyHits)),
+      value:
+        params.completedCount === 0
+          ? 0
+          : hasReviews
+            ? clamp(params.completionRate * 0.6 + tagRatioPct(accuracyHits) * 0.4)
+            : clamp(params.completionRate * 0.7),
       detail: `${params.completionRate}% selesai · ${accuracyHits} apresiasi timbangan akurat`,
     },
     {
       key: 'friendliness',
       label: 'Keramahan',
-      value: clamp(ratingScore * 0.85 + 10 + hasTagBoost(friendlyHits)),
+      value: hasReviews ? clamp(ratingPct * 0.65 + tagRatioPct(friendlyHits) * 0.35) : 0,
       detail: `${ratingText} · ${friendlyHits} apresiasi ramah/komunikatif`,
     },
     {
       key: 'neatness',
       label: 'Kerapian',
-      value: clamp(ratingScore * 0.8 + params.completionRate * 0.15 + hasTagBoost(neatHits)),
+      value: hasReviews ? clamp(ratingPct * 0.65 + tagRatioPct(neatHits) * 0.35) : 0,
       detail: `${ratingText} · ${neatHits} apresiasi rapi & bersih`,
     },
     {
       key: 'consistency',
       label: 'Konsistensi',
-      value: clamp(params.completionRate * 0.65 + Math.min(35, params.completedCount * 5)),
+      value:
+        params.completedCount === 0
+          ? 0
+          : clamp(params.completionRate * 0.65 + Math.min(35, params.completedCount * 5)),
       detail: `${params.completedCount} jemputan selesai · ${params.declinedCount} dikembalikan`,
     },
     {
       key: 'impact',
       label: 'Dampak Berat',
-      value: clamp(20 + Math.min(80, Math.round((params.totalWeightKg / 120) * 80))),
+      value: params.totalWeightKg <= 0 ? 0 : clamp((params.totalWeightKg / 120) * 100),
       detail: `Total ${params.totalWeightKg.toFixed(1)} kg limbah berhasil diangkut`,
     },
   ];
