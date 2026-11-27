@@ -1,10 +1,10 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   ArrowRight,
   Calculator,
   Check,
-  CheckCircle2,
   Copy,
   Home,
   Loader2,
@@ -17,7 +17,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CoordinatePickerMap } from '@/components/shared/CoordinatePickerMap';
 import { Button } from '@/components/ui/button';
@@ -44,7 +44,6 @@ const WEIGHT_PRESETS = [1, 2, 5, 10] as const;
 
 export function CreateOrderPage() {
   const user = useAuthStore((s) => s.user);
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const preselectedDropPointId = searchParams.get('dropPointId') ?? '';
   const preselectedMode = searchParams.get('mode');
@@ -229,11 +228,7 @@ export function CreateOrderPage() {
       });
 
       toast.success(`Pesanan ${res.data.data.bookingCode} berhasil dibuat`);
-      if (res.data.data.mode === 'SELF_DROPOFF') {
-        setCreatedOrder(res.data.data);
-      } else {
-        navigate(`/orders/${res.data.data.id}`, { replace: true });
-      }
+      setCreatedOrder(res.data.data);
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Gagal membuat pesanan'));
     } finally {
@@ -241,68 +236,25 @@ export function CreateOrderPage() {
     }
   }
 
-  if (createdOrder) {
-    return (
-      <div className="mx-auto max-w-lg py-4">
-        <Card>
-          <CardHeader className="text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
-              <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
-            </div>
-            <CardTitle className="mt-3 text-xl">Booking Setor Mandiri Siap</CardTitle>
-            <CardDescription>
-              Tunjukkan kode booking atau QR Code ini kepada petugas di{' '}
-              <strong className="text-foreground">{createdOrder.dropPoint?.name}</strong>.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col items-center space-y-4">
-            <div className="ios-subcard border border-border bg-white p-4">
-              <QRCodeSVG value={createdOrder.bookingCode} size={184} fgColor="#18181B" />
-            </div>
+  // 0px-shift scroll lock for Order Created Success Dialog
+  useEffect(() => {
+    if (!createdOrder) return;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyPaddingRight = document.body.style.paddingRight;
 
-            <div className="ios-subcard flex w-full items-center justify-between gap-3 bg-background px-4 py-3">
-              <div>
-                <p className="text-[11px] text-muted-foreground">Kode booking</p>
-                <p className="code-mono text-sm font-bold tracking-wider text-foreground">
-                  {createdOrder.bookingCode}
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => handleCopyCreatedCode(createdOrder.bookingCode)}
-              >
-                {copiedCode ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
-                    <span>Tersalin</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Salin</span>
-                  </>
-                )}
-              </Button>
-            </div>
+    document.documentElement.style.overflow = 'hidden';
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
+      document.documentElement.style.setProperty('--modal-scrollbar-comp', `${scrollbarWidth}px`);
+    }
 
-            <div className="grid w-full grid-cols-2 gap-3 pt-1">
-              <Button asChild variant="outline" size="default" className="w-full">
-                <Link to="/orders">Daftar Pesanan</Link>
-              </Button>
-              <Button asChild size="default" className="w-full">
-                <Link to={`/orders/${createdOrder.id}`}>
-                  <span>Lihat Detail</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.paddingRight = prevBodyPaddingRight;
+      document.documentElement.style.removeProperty('--modal-scrollbar-comp');
+    };
+  }, [createdOrder]);
 
   return (
     <div className="space-y-6">
@@ -321,7 +273,7 @@ export function CreateOrderPage() {
         </div>
       </div>
 
-      {/* Mode Switcher (Concentric iOS cards with Deep Petrol active state) */}
+      {/* Mode Switcher (Solid matte border, zero glow ring) */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <button
           type="button"
@@ -329,7 +281,7 @@ export function CreateOrderPage() {
           className={cn(
             'ios-card flex items-center gap-4 p-5 text-left transition-colors duration-150',
             mode === 'PICKUP'
-              ? 'border border-[#155E63]/35 bg-[#E9F4F4]/60 ring-1 ring-inset ring-[#155E63]/20'
+              ? 'border-[1.5px] border-[#155E63] bg-[#E9F4F4]/55'
               : 'border border-border bg-card hover:border-foreground/25'
           )}
         >
@@ -355,7 +307,7 @@ export function CreateOrderPage() {
           className={cn(
             'ios-card flex items-center gap-4 p-5 text-left transition-colors duration-150',
             mode === 'SELF_DROPOFF'
-              ? 'border border-[#155E63]/35 bg-[#E9F4F4]/60 ring-1 ring-inset ring-[#155E63]/20'
+              ? 'border-[1.5px] border-[#155E63] bg-[#E9F4F4]/55'
               : 'border border-border bg-card hover:border-foreground/25'
           )}
         >
@@ -554,20 +506,22 @@ export function CreateOrderPage() {
                     key={idx}
                     className="ios-subcard space-y-3 border border-border bg-background/70 p-4"
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex h-8 items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-muted-foreground">
                         Item Limbah #{idx + 1}
                       </span>
-                      {items.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => removeItemRow(idx)}
-                          className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-destructive-ink transition-colors hover:bg-destructive-soft"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Hapus</span>
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        disabled={items.length <= 1}
+                        onClick={() => removeItemRow(idx)}
+                        className={cn(
+                          'inline-flex h-8 items-center gap-1.5 rounded-full border border-destructive/25 bg-destructive-soft/60 px-3 text-xs font-semibold text-destructive-ink transition-colors hover:bg-destructive-soft',
+                          items.length <= 1 && 'pointer-events-none invisible'
+                        )}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Hapus</span>
+                      </button>
                     </div>
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-start">
@@ -783,6 +737,103 @@ export function CreateOrderPage() {
           </Card>
         </div>
       </form>
+
+      {/* Portaled 0px-Shift Order Created Success Dialog (for both PICKUP & SELF_DROPOFF) */}
+      {createdOrder &&
+        createPortal(
+          <div
+            className="animate-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Pesanan berhasil dibuat"
+          >
+            <div className="ios-card animate-modal-enter max-h-[90vh] w-full max-w-md overflow-x-hidden overflow-y-auto border border-border bg-card p-6 text-center shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
+              {/* Animated SVG Checkmark */}
+              <div className="animate-success-pop mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
+                <svg
+                  width="28"
+                  height="28"
+                  viewBox="0 0 28 28"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M6.5 14.5L11.5 19.5L21.5 9.5"
+                    stroke="#155E63"
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="animate-check-draw"
+                  />
+                </svg>
+              </div>
+
+              <h2 className="mt-4 font-display text-xl font-bold text-foreground">
+                {createdOrder.mode === 'SELF_DROPOFF'
+                  ? 'Booking Setor Mandiri Siap'
+                  : 'Pesanan Penjemputan Dibuat'}
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                {createdOrder.mode === 'SELF_DROPOFF' ? (
+                  <>
+                    Tunjukkan kode atau QR ini ke petugas di{' '}
+                    <strong className="text-foreground">{createdOrder.dropPoint?.name}</strong>.
+                  </>
+                ) : (
+                  <>
+                    Pesanan Anda telah masuk antrean penjemputan sesuai jadwal yang dipilih.
+                  </>
+                )}
+              </p>
+
+              {createdOrder.mode === 'SELF_DROPOFF' && (
+                <div className="ios-subcard mx-auto mt-4 w-fit border border-border bg-white p-4">
+                  <QRCodeSVG value={createdOrder.bookingCode} size={168} fgColor="#18181B" />
+                </div>
+              )}
+
+              <div className="ios-subcard mt-4 flex items-center justify-between gap-3 bg-background px-4 py-3 text-left">
+                <div>
+                  <p className="text-[11px] text-muted-foreground">Kode booking</p>
+                  <p className="code-mono text-sm font-bold tracking-wider text-foreground">
+                    {createdOrder.bookingCode}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleCopyCreatedCode(createdOrder.bookingCode)}
+                >
+                  {copiedCode ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
+                      <span>Tersalin</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Salin</span>
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <Button asChild variant="outline" size="default" className="w-full">
+                  <Link to="/orders">Daftar Pesanan</Link>
+                </Button>
+                <Button asChild size="default" className="w-full">
+                  <Link to={`/orders/${createdOrder.id}`}>
+                    <span>Lihat Detail</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
