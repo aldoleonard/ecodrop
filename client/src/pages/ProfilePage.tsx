@@ -18,7 +18,7 @@ import {
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { BadgeIllustration } from '@/components/gamification/GamificationArtwork';
+import { BadgeIllustration, CourierBadgeIllustration } from '@/components/gamification/GamificationArtwork';
 import { CoordinatePickerMap } from '@/components/shared/CoordinatePickerMap';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -28,6 +28,7 @@ import { api, getApiErrorMessage } from '@/lib/api';
 import { cn, formatPoints } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
 import { ApiSuccessResponse, AuthUser } from '@/types/auth';
+import { CourierBadgeDto, PublicUserProfileDto } from '@/types/order';
 import { WalletAchievementsDto } from '@/types/wallet';
 
 const profileSchema = z
@@ -71,10 +72,11 @@ export function ProfilePage() {
   const [profileErrors, setProfileErrors] = useState<Record<string, string>>({});
   const [savingProfile, setSavingProfile] = useState(false);
 
-  // Citizen public badge showcase & privacy
+  // Public badge showcase & privacy (shared by Citizen & Collector)
   const [showPublicBadges, setShowPublicBadges] = useState(user?.showPublicBadges ?? true);
   const [featuredBadgeIds, setFeaturedBadgeIds] = useState<string[]>(user?.featuredBadgeIds ?? []);
   const [achievements, setAchievements] = useState<WalletAchievementsDto | null>(null);
+  const [courierBadges, setCourierBadges] = useState<CourierBadgeDto[]>([]);
   const [savingShowcase, setSavingShowcase] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -87,11 +89,22 @@ export function ProfilePage() {
   const [savingPassword, setSavingPassword] = useState(false);
 
   useEffect(() => {
-    if (!user || user.role !== 'USER') return;
-    void api
-      .get<ApiSuccessResponse<WalletAchievementsDto>>('/wallet/achievements')
-      .then((res) => setAchievements(res.data.data))
-      .catch(() => {});
+    if (!user) return;
+    if (user.role === 'USER') {
+      void api
+        .get<ApiSuccessResponse<WalletAchievementsDto>>('/wallet/achievements')
+        .then((res) => setAchievements(res.data.data))
+        .catch(() => {});
+    } else if (user.role === 'COLLECTOR') {
+      void api
+        .get<ApiSuccessResponse<PublicUserProfileDto>>(`/users/${user.id}/public-profile`)
+        .then((res) => {
+          if (res.data.data.role === 'COLLECTOR' && res.data.data.allBadges) {
+            setCourierBadges(res.data.data.allBadges);
+          }
+        })
+        .catch(() => {});
+    }
   }, [user]);
 
   const initials = (user?.fullName ?? 'U')
@@ -204,7 +217,9 @@ export function ProfilePage() {
     }
   }
 
-  const allBadges = achievements?.badges ?? [];
+  const isCollector = user?.role === 'COLLECTOR';
+  const allBadges = isCollector ? courierBadges : (achievements?.badges ?? []);
+  const badgesRoute = isCollector ? '/collector/performance?tab=badges' : '/achievements?tab=badges';
 
   return (
     <div className="space-y-6">
@@ -508,8 +523,8 @@ export function ProfilePage() {
         </div>
       </div>
 
-      {/* Citizen: Public Profile Badge Showcase & Privacy Controls */}
-      {user?.role === 'USER' && (
+      {/* Citizen & Collector: Public Profile Badge Showcase & Privacy Controls */}
+      {(user?.role === 'USER' || user?.role === 'COLLECTOR') && (
         <Card>
           <CardHeader>
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -519,7 +534,9 @@ export function ProfilePage() {
                   <CardTitle>Tampilan &amp; Privasi Profil Publik</CardTitle>
                 </div>
                 <CardDescription className="mt-1">
-                  Atur apakah lencana Anda terlihat saat warga lain membuka profil Anda di Papan Peringkat Bandung.
+                  {isCollector
+                    ? 'Atur apakah lencana kurir Anda terlihat saat warga melihat profil Anda di Papan Peringkat atau Detail Pesanan.'
+                    : 'Atur apakah lencana Anda terlihat saat warga lain membuka profil Anda di Papan Peringkat Bandung.'}
                 </CardDescription>
               </div>
               <Button
@@ -545,7 +562,7 @@ export function ProfilePage() {
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-foreground">Tampilkan lencana di profil publik</p>
                 <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                  Email, nomor telepon, dan alamat rumah Anda selalu dirahasiakan dari warga lain.
+                  Email, nomor telepon, dan alamat pribadi Anda selalu dirahasiakan dari publik.
                 </p>
               </div>
               <button
@@ -568,7 +585,7 @@ export function ProfilePage() {
               </button>
             </div>
 
-            {/* Featured Badges Picker (all 9 slots: unlocked selectable + locked clickable to /achievements?tab=badges) */}
+            {/* Featured Badges Picker (all 9 slots: unlocked selectable + locked clickable to badges tab) */}
             <div className={cn('space-y-3', !showPublicBadges && 'opacity-50')}>
               <div className="flex flex-col gap-1 text-xs sm:flex-row sm:items-center sm:justify-between">
                 <p className="font-semibold text-foreground">
@@ -590,10 +607,14 @@ export function ProfilePage() {
                       return (
                         <Link
                           key={badge.id}
-                          to="/achievements?tab=badges"
+                          to={badgesRoute}
                           className="ios-subcard group flex items-center gap-3 border border-dashed border-border bg-background/60 p-3.5 text-left transition-colors hover:border-[#155E63]/40 hover:bg-background"
                         >
-                          <BadgeIllustration badgeId={badge.id} unlocked={false} size={42} />
+                          {isCollector ? (
+                            <CourierBadgeIllustration badgeId={badge.id} unlocked={false} size={42} />
+                          ) : (
+                            <BadgeIllustration badgeId={badge.id} unlocked={false} size={42} />
+                          )}
                           <div className="min-w-0 flex-1">
                             <p className="truncate font-display text-xs font-bold text-muted-foreground group-hover:text-foreground">
                               {badge.title}
@@ -625,7 +646,11 @@ export function ProfilePage() {
                             : 'border border-border bg-card hover:bg-background'
                         )}
                       >
-                        <BadgeIllustration badgeId={badge.id} unlocked size={42} />
+                        {isCollector ? (
+                          <CourierBadgeIllustration badgeId={badge.id} unlocked size={42} />
+                        ) : (
+                          <BadgeIllustration badgeId={badge.id} unlocked size={42} />
+                        )}
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-display text-xs font-bold text-foreground">
                             {badge.title}
@@ -652,31 +677,6 @@ export function ProfilePage() {
             </div>
           </CardContent>
         </Card>
-      )}
-
-      {/* Collector: Shortcut to dedicated Performance & Badges page */}
-      {user?.role === 'COLLECTOR' && (
-        <div className="ios-card flex flex-col justify-between gap-4 border border-border bg-card p-5 sm:flex-row sm:items-center sm:p-6">
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
-              <Sparkles className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="font-display text-base font-bold text-foreground">
-                Performa, Radar &amp; Lencana Kurir
-              </h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Pantau grafik radar 6 sumbu, progres lencana, riwayat ulasan warga, dan Papan Peringkat Kurir Bandung.
-              </p>
-            </div>
-          </div>
-          <Button asChild variant="outline" size="default" className="w-full shrink-0 sm:w-auto">
-            <Link to="/collector/performance">
-              <span>Buka Performa &amp; Lencana</span>
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </Button>
-        </div>
       )}
     </div>
   );
