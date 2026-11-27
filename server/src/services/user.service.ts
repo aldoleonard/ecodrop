@@ -1,7 +1,10 @@
 import bcrypt from 'bcryptjs';
+import { OrderStatus, Role } from '@prisma/client';
 import { prisma } from '../config/prisma';
 import { AppError } from '../utils/appError';
 import { getUserWithBalance } from './auth.service';
+import { getCollectorReputation } from './order.service';
+import { getWalletAchievements } from './wallet.service';
 import { UpdatePasswordInput, UpdateProfileInput } from '../validators/user.validator';
 
 export async function updateUserProfile(userId: string, input: UpdateProfileInput) {
@@ -13,6 +16,8 @@ export async function updateUserProfile(userId: string, input: UpdateProfileInpu
       ...(input.defaultAddress !== undefined ? { defaultAddress: input.defaultAddress } : {}),
       ...(input.defaultLat !== undefined ? { defaultLat: input.defaultLat } : {}),
       ...(input.defaultLng !== undefined ? { defaultLng: input.defaultLng } : {}),
+      ...(input.showPublicBadges !== undefined ? { showPublicBadges: input.showPublicBadges } : {}),
+      ...(input.featuredBadgeIds !== undefined ? { featuredBadgeIds: input.featuredBadgeIds } : {}),
     },
   });
 
@@ -42,4 +47,133 @@ export async function updateUserPassword(userId: string, input: UpdatePasswordIn
       data: { revokedAt: new Date() },
     }),
   ]);
+}
+
+function computeCollectorRadar(params: {
+  averageRating: number | null;
+  totalReviews: number;
+  onTimeRate: number;
+  completionRate: number;
+  completedCount: number;
+  totalWeightKg: number;
+  topTags: Array<{ tag: string; count: number }>;
+}) {
+  const ratingScore = params.averageRating ? Math.round((params.averageRating / 5) * 100) : 78;
+  const tagMap = new Map(params.topTags.map((t) => [t.tag.toLowerCase(), t.count]));
+  const totalRev = Math.max(1, params.totalReviews);
+
+  const hasTagBoost = (keywords: string[]) => {
+    let hits = 0;
+    for (const [tag, count] of tagMap.entries()) {
+      if (keywords.some((k) => tag.includes(k))) hits += count;
+    }
+    return Math.min(18, Math.round((hits / totalRev) * 18));
+  };
+
+  const clamp = (v: number) => Math.max(15, Math.min(100, Math.round(v)));
+
+  return [
+    { key: 'speed', label: 'Kecepatan', value: clamp(params.onTimeRate * 0.72 + ratingScore * 0.28 + hasTagBoost(['cepat', 'tepat'])) },
+    { key: 'accuracy', label: 'Ketepatan', value: clamp(ratingScore * 0.78 + params.completionRate * 0.22 + hasTagBoost(['akurat', 'timbang', 'jujur'])) },
+    { key: 'friendliness', label: 'Keramahan', value: clamp(ratingScore * 0.85 + 10 + hasTagBoost(['ramah', 'sopan', 'komunikatif'])) },
+    { key: 'neatness', label: 'Kerapian', value: clamp(ratingScore * 0.8 + params.completionRate * 0.15 + hasTagBoost(['rapi', 'bersih'])) },
+    { key: 'consistency', label: 'Konsistensi', value: clamp(params.completionRate * 0.65 + Math.min(35, params.completedCount * 5)) },
+    { key: 'impact', label: 'Dampak Berat', value: clamp(20 + Math.min(80, Math.round((params.totalWeightKg / 120) * 80))) },
+  ];
+}
+
+export async function getPublicUserProfile(targetUserId: string, viewerId: string) {
+  const target = await prisma.user.findUnique({
+    where: { id: targetUserId },
+    select: {
+      id: true,
+      fullName: true,
+      role: true,
+      createdAt: true,
+      showPublicBadges: true,
+      featuredBadgeIds: true,
+      baseDropPoint: { select: { name: true } },
+    },
+  });
+
+  if (!target || target.role === Role.ADMIN) {
+    throw new AppError(404, 'USER_NOT_FOUND', 'Profil publik tidak ditemukan');
+  }
+
+  const isSelf = target.id === viewerId;
+
+  if (target.role === Role.COLLECTOR) {
+    const [reputation, weightAgg] = await Promise.all([
+      getCollectorReputation(target.id),
+      prisma.order.aggregate({
+        where: { collectorId: target.id, status: OrderStatus.COMPLETED },
+        _sum: { totalActualWeightKg: true },
+      }),
+    ]);
+
+    const totalWeightKg = Math.round(Number(weightAgg._sum.totalActualWeightKg ?? 0) * 10) / 10;
+    const radarMetrics = computeCollectorRadar({
+      averageRating: reputation.averageRating,
+      totalReviews: reputation.totalReviews,
+      onTimeRate: reputation.onTimeRate,
+      completionRate: reputation.completionRate,
+      completedCount: reputation.completedCount,
+      totalWeightKg,
+      topTags: reputation.topTags,
+    });
+
+    return {
+      id: target.id,
+      fullName: target.fullName,
+      role: target.role,
+      memberSince: target.createdAt,
+      isSelf,
+      baseDropPointName: target.baseDropPoint?.name ?? 'Hub Kota Bandung',
+      completedOrders: reputation.completedCount,
+      totalWeightKg,
+      averageRating: reputation.averageRating,
+      totalReviews: reputation.totalReviews,
+      onTimeRate: reputation.onTimeRate,
+      completionRate: reputation.completionRate,
+      topTags: reputation.topTags,
+      radarMetrics,
+    };
+  }
+
+  // Citizen public profile
+  const [impactAgg, achievements] = await Promise.all([
+    prisma.order.aggregate({
+      where: { userId: target.id, status: OrderStatus.COMPLETED },
+      _sum: { totalActualWeightKg: true, totalCo2SavedKg: true },
+      _count: { _all: true },
+    }),
+    getWalletAchievements(target.id),
+  ]);
+
+  const totalWeightKg = Math.round(Number(impactAgg._sum.totalActualWeightKg ?? 0) * 10) / 10;
+  const totalCo2Kg = Math.round(Number(impactAgg._sum.totalCo2SavedKg ?? 0) * 10) / 10;
+  const canViewBadges = target.showPublicBadges || isSelf;
+
+  const unlockedBadges = achievements.badges.filter((b) => b.unlocked);
+  const featuredSet = new Set(target.featuredBadgeIds);
+  const orderedBadges = [
+    ...unlockedBadges.filter((b) => featuredSet.has(b.id)),
+    ...unlockedBadges.filter((b) => !featuredSet.has(b.id)),
+  ];
+
+  return {
+    id: target.id,
+    fullName: target.fullName,
+    role: target.role,
+    memberSince: target.createdAt,
+    isSelf,
+    totalWeightKg,
+    totalCo2Kg,
+    completedOrders: impactAgg._count._all,
+    showPublicBadges: target.showPublicBadges,
+    featuredBadgeIds: target.featuredBadgeIds,
+    unlockedBadgesCount: achievements.unlockedCount,
+    totalBadges: achievements.totalBadges,
+    badges: canViewBadges ? orderedBadges : [],
+  };
 }

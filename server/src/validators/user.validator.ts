@@ -8,6 +8,8 @@ export const updateProfileSchema = z.object({
       defaultAddress: z.string().trim().max(255).nullable().optional(),
       defaultLat: z.number().min(-90, 'Latitude minimal -90').max(90, 'Latitude maksimal 90').nullable().optional(),
       defaultLng: z.number().min(-180, 'Longitude minimal -180').max(180, 'Longitude maksimal 180').nullable().optional(),
+      showPublicBadges: z.boolean().optional(),
+      featuredBadgeIds: z.array(z.string().trim().min(1).max(40)).max(3, 'Maksimal 3 lencana unggulan').optional(),
     })
     .refine(
       (data) => {

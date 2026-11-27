@@ -15,6 +15,8 @@ export interface AuthUserDto {
   defaultLat: number | null;
   defaultLng: number | null;
   baseDropPointId: string | null;
+  showPublicBadges: boolean;
+  featuredBadgeIds: string[];
   pointsBalance: number;
   createdAt: Date;
 }
@@ -33,6 +35,8 @@ export async function getUserWithBalance(userId: string): Promise<AuthUserDto> {
         defaultLat: true,
         defaultLng: true,
         baseDropPointId: true,
+        showPublicBadges: true,
+        featuredBadgeIds: true,
         createdAt: true,
       },
     }),

@@ -1,7 +1,22 @@
 import { NextFunction, Request, Response } from 'express';
-import { updateUserPassword, updateUserProfile } from '../services/user.service';
+import { getPublicUserProfile, updateUserPassword, updateUserProfile } from '../services/user.service';
 import { sendSuccess } from '../utils/apiResponse';
 import { AppError } from '../utils/appError';
+
+export async function getPublicProfile(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!req.user) {
+      throw new AppError(401, 'UNAUTHORIZED', 'Autentikasi diperlukan');
+    }
+    const profile = await getPublicUserProfile(String(req.params.id), req.user.id);
+    sendSuccess(res, {
+      message: 'Profil publik berhasil dimuat',
+      data: profile,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
 
 export async function patchProfile(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {

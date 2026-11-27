@@ -77,10 +77,12 @@ model User {
   phone           String
   role            Role     @default(USER)
   defaultAddress  String?
-  defaultLat      Float?
-  defaultLng      Float?
-  baseDropPointId String?
-  createdAt       DateTime @default(now())
+  defaultLat       Float?
+  defaultLng       Float?
+  baseDropPointId  String?
+  showPublicBadges Boolean  @default(true)
+  featuredBadgeIds String[] @default([])
+  createdAt        DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
   baseDropPoint        DropPoint?           @relation("CollectorBaseDropPoint", fields: [baseDropPointId], references: [id], onDelete: SetNull)
