@@ -14,8 +14,12 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { toast } from 'sonner';
 import { EcoDropLogo } from '@/components/shared/EcoDropLogo';
 import { NotificationBell } from '@/components/shared/NotificationBell';
+import { api } from '@/lib/api';
+import { getCitizenEcoTier } from '@/lib/gamification';
 import { cn, formatPoints } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
+import { ApiSuccessResponse } from '@/types/auth';
+import { WalletSummary } from '@/types/wallet';
 
 const USER_NAV = [
   { to: '/dashboard', label: 'Beranda', icon: LayoutDashboard },
@@ -32,7 +36,24 @@ export function UserShell() {
   const isMapRoute = location.pathname === '/explore';
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [tierName, setTierName] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get<ApiSuccessResponse<WalletSummary>>('/wallet/summary')
+      .then((res) => {
+        if (!active) return;
+        setTierName(getCitizenEcoTier(res.data.data.totalWeightKg).name);
+      })
+      .catch(() => {
+        // Ignore non-critical badge load
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -152,13 +173,30 @@ export function UserShell() {
                   className="ios-subcard animate-popover-in absolute right-0 mt-2 w-60 border border-border bg-card p-2 shadow-[0_14px_36px_rgba(24,24,27,0.12)]"
                 >
                   <div className="border-b border-border/80 px-3 py-2.5">
-                    <p className="truncate font-display text-sm font-bold text-foreground">
-                      {user?.fullName}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate font-display text-sm font-bold text-foreground">
+                        {user?.fullName}
+                      </p>
+                      {tierName && (
+                        <span className="shrink-0 whitespace-nowrap rounded-full bg-[#E9F4F4] px-2 py-0.5 text-[10px] font-semibold text-[#155E63]">
+                          {tierName}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">{user?.email}</p>
                   </div>
 
                   <div className="mt-1.5 space-y-0.5">
+                    <Link
+                      to="/achievements"
+                      role="menuitem"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-background"
+                    >
+                      <Award className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
+                      <span>Pencapaian &amp; Tier</span>
+                    </Link>
+
                     <Link
                       to="/profile"
                       role="menuitem"
@@ -167,16 +205,6 @@ export function UserShell() {
                     >
                       <User className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                       <span>Pengaturan Akun</span>
-                    </Link>
-
-                    <Link
-                      to="/wallet"
-                      role="menuitem"
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-background"
-                    >
-                      <Award className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
-                      <span>Lencana &amp; Tantangan</span>
                     </Link>
                   </div>
 

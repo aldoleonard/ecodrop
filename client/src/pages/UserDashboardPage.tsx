@@ -11,7 +11,6 @@ import {
   Lock,
   MapPin,
   Plus,
-  Trophy,
   Users,
   Wallet,
   X,
@@ -73,17 +72,38 @@ export function UserDashboardPage() {
 
   useEffect(() => {
     if (!tierModalOpen) return;
-    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-    const prevPaddingRight = document.documentElement.style.paddingRight;
-    if (scrollbarWidth > 0) {
-      document.documentElement.style.paddingRight = `${scrollbarWidth}px`;
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setTierModalOpen(false);
+    const isInsideModal = (target: EventTarget | null) =>
+      target instanceof Element && Boolean(target.closest('[data-modal-content]'));
+
+    const onWheel = (e: WheelEvent) => {
+      if (!isInsideModal(e.target)) {
+        e.preventDefault();
+      }
     };
+    const onTouchMove = (e: TouchEvent) => {
+      if (!isInsideModal(e.target)) {
+        e.preventDefault();
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setTierModalOpen(false);
+        return;
+      }
+      if (
+        ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key) &&
+        !isInsideModal(e.target)
+      ) {
+        e.preventDefault();
+      }
+    };
+
+    window.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
     window.addEventListener('keydown', onKey);
     return () => {
-      document.documentElement.style.paddingRight = prevPaddingRight;
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('keydown', onKey);
     };
   }, [tierModalOpen]);
@@ -612,8 +632,8 @@ export function UserDashboardPage() {
                       </span>
                     </div>
                   </CardHeader>
-                  <CardContent className="flex flex-1 flex-col justify-between gap-3">
-                    <div className="ios-subcard space-y-3 bg-background p-4">
+                  <CardContent className="flex flex-1 flex-col gap-3">
+                    <div className="ios-subcard flex flex-1 flex-col justify-between gap-3 bg-background p-4">
                       <div className="flex items-end justify-between gap-2">
                         <div>
                           <p className="text-xs text-muted-foreground">Terkumpul bersama</p>
@@ -625,18 +645,20 @@ export function UserDashboardPage() {
                           Target {formatKg(leaderboard.communityGoalKg, 0)} ({leaderboard.goalProgressPercent}%)
                         </p>
                       </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-border/80">
-                        <div
-                          className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
-                          style={{ width: `${leaderboard.goalProgressPercent}%` }}
-                        />
+                      <div className="space-y-2.5">
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-border/80">
+                          <div
+                            className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
+                            style={{ width: `${leaderboard.goalProgressPercent}%` }}
+                          />
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          Emisi dicegah bersama:{' '}
+                          <strong className="tabular-data text-foreground">
+                            {leaderboard.communityTotalCo2Kg.toFixed(1)} kg CO₂e
+                          </strong>
+                        </p>
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        Emisi dicegah bersama:{' '}
-                        <strong className="tabular-data text-foreground">
-                          {leaderboard.communityTotalCo2Kg.toFixed(1)} kg CO₂e
-                        </strong>
-                      </p>
                     </div>
 
                     {leaderboard.myRank && (
@@ -653,16 +675,20 @@ export function UserDashboardPage() {
 
               <Card className="flex flex-col lg:col-span-7">
                 <CardHeader className="pb-4">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-start justify-between gap-2">
                     <div>
                       <CardTitle>Papan Peringkat Warga Bandung</CardTitle>
                       <CardDescription>
                         Kontributor teratas berdasarkan total limbah terverifikasi.
                       </CardDescription>
                     </div>
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-background text-foreground">
-                      <Trophy className="h-4 w-4" aria-hidden="true" />
-                    </span>
+                    <Link
+                      to="/achievements"
+                      aria-label="Buka halaman Pencapaian dan Tier"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
+                    >
+                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
                   </div>
                 </CardHeader>
                 <CardContent className="flex flex-1 flex-col gap-2.5">
@@ -753,7 +779,10 @@ export function UserDashboardPage() {
             aria-modal="true"
             aria-label="Detail Eco-Tier Warga"
           >
-            <div className="ios-card animate-popover-in max-h-[90vh] w-full max-w-lg overflow-y-auto border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
+            <div
+              data-modal-content=""
+              className="ios-card animate-popover-in max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]"
+            >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
@@ -861,11 +890,17 @@ export function UserDashboardPage() {
                 })}
               </div>
 
-              <div className="mt-5 flex justify-end">
+              <div className="mt-5 flex items-center justify-between gap-3">
+                <Button asChild variant="outline" className="min-h-[44px]">
+                  <Link to="/achievements" onClick={() => setTierModalOpen(false)}>
+                    <span>Lihat Semua Pencapaian</span>
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </Button>
                 <Button
                   type="button"
                   onClick={() => setTierModalOpen(false)}
-                  className="min-h-[44px] rounded-full px-6"
+                  className="min-h-[44px] px-6"
                 >
                   Mengerti
                 </Button>

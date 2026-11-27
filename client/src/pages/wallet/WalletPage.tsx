@@ -3,15 +3,12 @@ import {
   AlertTriangle,
   ArrowDownLeft,
   ArrowUpRight,
-  Award,
   Banknote,
-  CheckCircle2,
   Gift,
   Leaf,
   Loader2,
   Lock,
   RotateCcw,
-  Target,
   Wallet,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -34,7 +31,6 @@ import {
   PayoutRequestDto,
   PayoutStatus,
   PointLedgerItem,
-  WalletAchievementsDto,
   WalletSummary,
 } from '@/types/wallet';
 
@@ -66,8 +62,6 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
   const [summary, setSummary] = useState<WalletSummary | null>(null);
   const [ledger, setLedger] = useState<PointLedgerItem[]>([]);
   const [payouts, setPayouts] = useState<PayoutRequestDto[]>([]);
-  const [achievements, setAchievements] = useState<WalletAchievementsDto | null>(null);
-  const [claimingChallenge, setClaimingChallenge] = useState(false);
   const [ledgerFilter, setLedgerFilter] = useState<'' | LedgerType>('');
   const [loading, setLoading] = useState(true);
 
@@ -84,18 +78,16 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
   const loadWalletData = useCallback(async () => {
     setLoading(true);
     try {
-      const [sumRes, ledRes, payRes, achRes] = await Promise.all([
+      const [sumRes, ledRes, payRes] = await Promise.all([
         api.get<ApiSuccessResponse<WalletSummary>>('/wallet/summary'),
         api.get<ApiSuccessResponse<PointLedgerItem[]>>('/wallet/ledger', {
           params: { limit: 30, ...(ledgerFilter ? { type: ledgerFilter } : {}) },
         }),
         api.get<ApiSuccessResponse<PayoutRequestDto[]>>('/payouts/my'),
-        api.get<ApiSuccessResponse<WalletAchievementsDto>>('/wallet/achievements'),
       ]);
       setSummary(sumRes.data.data);
       setLedger(ledRes.data.data);
       setPayouts(payRes.data.data);
-      setAchievements(achRes.data.data);
       const currentUser = useAuthStore.getState().user;
       if (currentUser && currentUser.pointsBalance !== sumRes.data.data.pointsBalance) {
         setUser({ ...currentUser, pointsBalance: sumRes.data.data.pointsBalance });
@@ -110,20 +102,6 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
   useEffect(() => {
     void loadWalletData();
   }, [loadWalletData, lastWalletEventAt]);
-
-  async function handleClaimChallenge() {
-    if (claimingChallenge) return;
-    setClaimingChallenge(true);
-    try {
-      await api.post('/wallet/challenge/claim');
-      toast.success('Bonus +150 PTS Tantangan Bulanan masuk ke Eco-Wallet!');
-      await loadWalletData();
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Gagal mengklaim bonus tantangan bulanan'));
-    } finally {
-      setClaimingChallenge(false);
-    }
-  }
 
   const minPoints = summary?.minPayoutPoints ?? 500;
   const rateIdr = summary?.pointToIdrRate ?? 10;
@@ -386,171 +364,6 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
                     </p>
                   </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {/* Monthly Eco-Challenge (5 cols) + Milestone Badges (7 cols) */}
-      {achievements && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          {/* Left: Monthly Eco-Challenge */}
-          <Card className="flex flex-col lg:col-span-5">
-            <CardHeader className="pb-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <CardTitle>{achievements.monthlyChallenge.title}</CardTitle>
-                  <CardDescription>{achievements.monthlyChallenge.description}</CardDescription>
-                </div>
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
-                  <Target className="h-5 w-5" aria-hidden="true" />
-                </span>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="ios-subcard space-y-2.5 bg-muted/55 p-4">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-muted-foreground">Progres kategori bulan ini</span>
-                  <span className="tabular-data font-bold text-foreground">
-                    {Math.min(
-                      achievements.monthlyChallenge.progressCount,
-                      achievements.monthlyChallenge.targetCategories
-                    )}
-                    /{achievements.monthlyChallenge.targetCategories} kategori
-                  </span>
-                </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-border/80">
-                  <div
-                    className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
-                    style={{
-                      width: `${Math.min(
-                        100,
-                        Math.round(
-                          (achievements.monthlyChallenge.progressCount /
-                            achievements.monthlyChallenge.targetCategories) *
-                            100
-                        )
-                      )}%`,
-                    }}
-                  />
-                </div>
-                {achievements.monthlyChallenge.completedCategories.length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {achievements.monthlyChallenge.completedCategories.map((cat) => (
-                      <span
-                        key={cat}
-                        className="rounded-full bg-card px-2.5 py-0.5 text-[11px] font-medium text-foreground"
-                      >
-                        {cat}
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-[11px] text-muted-foreground">
-                    Belum ada setoran terverifikasi di bulan ini.
-                  </p>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between rounded-full bg-muted/70 px-4 py-3 text-xs">
-                <span className="font-medium text-muted-foreground">Hadiah tantangan</span>
-                <span className="tabular-data font-display text-sm font-bold text-[#155E63]">
-                  +{formatPoints(achievements.monthlyChallenge.rewardPoints)}
-                </span>
-              </div>
-
-              {achievements.monthlyChallenge.claimed ? (
-                <div className="flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#E9F4F4] px-4 text-xs font-semibold text-[#155E63]">
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                  <span>Bonus Bulan Ini Sudah Diklaim</span>
-                </div>
-              ) : (
-                <Button
-                  type="button"
-                  onClick={() => void handleClaimChallenge()}
-                  disabled={!achievements.monthlyChallenge.canClaim || claimingChallenge}
-                  className="min-h-[44px] w-full rounded-full"
-                >
-                  {claimingChallenge ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Gift className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  <span>
-                    {achievements.monthlyChallenge.canClaim
-                      ? `Klaim Bonus +${formatPoints(achievements.monthlyChallenge.rewardPoints)}`
-                      : `Setor ${achievements.monthlyChallenge.targetCategories - achievements.monthlyChallenge.progressCount} Kategori Lagi`}
-                  </span>
-                </Button>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Right: Milestone Badges */}
-          <Card className="flex flex-col lg:col-span-7">
-            <CardHeader className="pb-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <CardTitle>
-                    Lencana Pencapaian{' '}
-                    <span className="tabular-data ml-1 text-sm font-medium text-muted-foreground">
-                      ({achievements.unlockedCount}/{achievements.totalBadges})
-                    </span>
-                  </CardTitle>
-                  <CardDescription>
-                    Terbuka otomatis dari riwayat setoran dan dampak lingkungan terverifikasi Anda.
-                  </CardDescription>
-                </div>
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">
-                  <Award className="h-5 w-5" aria-hidden="true" />
-                </span>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {achievements.badges.map((badge) => (
-                  <div
-                    key={badge.id}
-                    className={cn(
-                      'ios-subcard flex items-start gap-3 border p-3.5 transition-colors',
-                      badge.unlocked
-                        ? 'border-[#155E63]/25 bg-[#E9F4F4]/60'
-                        : 'border-border bg-muted/40'
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
-                        badge.unlocked
-                          ? 'bg-[#155E63] text-white'
-                          : 'bg-card text-muted-foreground'
-                      )}
-                    >
-                      {badge.unlocked ? (
-                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                      ) : (
-                        <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                      )}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="truncate text-sm font-bold text-foreground">{badge.title}</p>
-                        <span
-                          className={cn(
-                            'tabular-data shrink-0 text-[11px] font-semibold',
-                            badge.unlocked ? 'text-[#155E63]' : 'text-muted-foreground'
-                          )}
-                        >
-                          {badge.progressText}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                        {badge.description}
-                      </p>
-                    </div>
-                  </div>
-                ))}
               </div>
             </CardContent>
           </Card>

@@ -5,6 +5,7 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AdminShell } from '@/components/layout/AdminShell';
 import { CollectorShell } from '@/components/layout/CollectorShell';
 import { UserShell } from '@/components/layout/UserShell';
+import { AchievementsPage } from '@/pages/AchievementsPage';
 import { AdminAnalyticsPage } from '@/pages/admin/AdminAnalyticsPage';
 import { AdminDispatchPage } from '@/pages/admin/AdminDispatchPage';
 import { AdminDropPointsPage } from '@/pages/admin/AdminDropPointsPage';
@@ -88,6 +89,7 @@ export default function App() {
             <Route path="/wallet" element={<WalletPage defaultTab="ledger" />} />
             <Route path="/wallet/payout" element={<WalletPage defaultTab="payout" />} />
             <Route path="/rewards" element={<RewardsPage />} />
+            <Route path="/achievements" element={<AchievementsPage />} />
             <Route path="/profile" element={<ProfilePage />} />
           </Route>
         </Route>

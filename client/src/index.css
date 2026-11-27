@@ -61,24 +61,6 @@
     overflow-x: clip;
   }
 
-  /* Lock root scroll and seamlessly match dimmed backdrop while any modal is open */
-  html:has([role='dialog'][aria-modal='true']),
-  html:has([role='dialog'][aria-modal='true']) body {
-    overflow: hidden;
-  }
-
-  html:has([role='dialog'][aria-modal='true']) {
-    background-color: #7b7a79;
-  }
-
-  html:has([role='dialog'][aria-modal='true'])::-webkit-scrollbar-track {
-    background: #7b7a79;
-  }
-
-  html:has([role='dialog'][aria-modal='true'])::-webkit-scrollbar-thumb {
-    background-color: transparent;
-  }
-
   body {
     @apply bg-background font-sans text-foreground antialiased;
     overflow-x: clip;
