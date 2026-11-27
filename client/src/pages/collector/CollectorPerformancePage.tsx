@@ -18,13 +18,14 @@ import {
   CourierBadgeIllustration,
   CourierRadarChart,
   RadarMetric,
+  TierEmblem,
 } from '@/components/gamification/GamificationArtwork';
 import { PublicProfileModal } from '@/components/gamification/PublicProfileModal';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
-import { COLLECTOR_RANKS, getCollectorShiftProgress } from '@/lib/gamification';
+import { COLLECTOR_RANKS, getCitizenEcoTier, getCollectorShiftProgress } from '@/lib/gamification';
 import { cn, formatDateTime, formatKg } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
 import { ApiSuccessResponse } from '@/types/auth';
@@ -37,6 +38,8 @@ import {
 
 type PerformanceTab = 'profile' | 'badges' | 'leaderboard';
 type RatingFilter = 'all' | '5' | 'lte4';
+type LeaderboardView = 'collectors' | 'citizens';
+type LeaderboardPeriod = 'all' | 'month';
 
 function formatRating(rating: number): string {
   return Number.isInteger(rating) ? String(rating) : rating.toFixed(1);
@@ -50,6 +53,9 @@ export function CollectorPerformancePage() {
     ['profile', 'badges', 'leaderboard'].includes(initialTab) ? initialTab : 'profile'
   );
   const [ratingFilter, setRatingFilter] = useState<RatingFilter>('all');
+  const [leaderboardView, setLeaderboardView] = useState<LeaderboardView>('collectors');
+  const [leaderboardPeriod, setLeaderboardPeriod] = useState<LeaderboardPeriod>('all');
+  const [loadingLeaderboard, setLoadingLeaderboard] = useState(false);
 
   const [selfProfile, setSelfProfile] = useState<PublicCollectorProfileDto | null>(null);
   const [reputation, setReputation] = useState<CollectorReputationDto | null>(null);
@@ -66,7 +72,9 @@ export function CollectorPerformancePage() {
       const [profileRes, repRes, lbRes] = await Promise.all([
         api.get<ApiSuccessResponse<PublicUserProfileDto>>(`/users/${user.id}/public-profile`),
         api.get<ApiSuccessResponse<CollectorReputationDto>>('/collector/reputation'),
-        api.get<ApiSuccessResponse<CommunityLeaderboardDto>>('/orders/leaderboard'),
+        api.get<ApiSuccessResponse<CommunityLeaderboardDto>>('/orders/leaderboard', {
+          params: { period: 'all' },
+        }),
       ]);
       if (profileRes.data.data.role === 'COLLECTOR') {
         setSelfProfile(profileRes.data.data);
@@ -83,6 +91,22 @@ export function CollectorPerformancePage() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  async function handlePeriodChange(nextPeriod: LeaderboardPeriod) {
+    if (nextPeriod === leaderboardPeriod) return;
+    setLeaderboardPeriod(nextPeriod);
+    setLoadingLeaderboard(true);
+    try {
+      const res = await api.get<ApiSuccessResponse<CommunityLeaderboardDto>>('/orders/leaderboard', {
+        params: { period: nextPeriod },
+      });
+      setLeaderboard(res.data.data);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Gagal memuat papan peringkat'));
+    } finally {
+      setLoadingLeaderboard(false);
+    }
+  }
 
   function handleTabChange(next: PerformanceTab) {
     setActiveTab(next);
@@ -224,7 +248,7 @@ export function CollectorPerformancePage() {
           {[
             { key: 'profile' as const, label: 'Profil & Radar', icon: Sparkles },
             { key: 'badges' as const, label: 'Lencana & Ulasan', icon: Award },
-            { key: 'leaderboard' as const, label: 'Peringkat Kurir', icon: Medal },
+            { key: 'leaderboard' as const, label: 'Peringkat', icon: Medal },
           ].map((t) => {
             const Icon = t.icon;
             const isActive = activeTab === t.key;
@@ -615,74 +639,196 @@ export function CollectorPerformancePage() {
           </Card>
         </div>
       ) : (
-        /* TAB 3: Top 10 Kurir Teladan Bandung Leaderboard */
+        /* TAB 3: Community Leaderboard (Top 10 Kurir Teladan & Top 10 Warga Bandung) */
         <Card>
-          <CardHeader className="pb-3">
-            <CardTitle>Papan Peringkat Kurir Teladan Bandung (Top 10)</CardTitle>
-            <CardDescription>
-              Klik baris kurir untuk melihat grafik radar performa, apresiasi warga, dan lencana kurir.
-            </CardDescription>
+          <CardHeader className="pb-4">
+            <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+              <div>
+                <CardTitle>
+                  {leaderboardView === 'collectors'
+                    ? 'Papan Peringkat Kurir Teladan Bandung (Top 10)'
+                    : 'Papan Peringkat Warga Bandung (Top 10)'}
+                </CardTitle>
+                <CardDescription className="mt-1">
+                  Klik warga atau kurir untuk melihat profil publik, Eco-Tier, lencana, dan grafik performa kurir.
+                </CardDescription>
+              </div>
+
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="grid w-full grid-cols-2 rounded-full border border-border bg-background p-1 sm:inline-flex sm:w-auto">
+                  <button
+                    type="button"
+                    onClick={() => setLeaderboardView('collectors')}
+                    className={cn(
+                      'rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors',
+                      leaderboardView === 'collectors'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    Kurir Teladan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLeaderboardView('citizens')}
+                    className={cn(
+                      'rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors',
+                      leaderboardView === 'citizens'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    Warga Bandung
+                  </button>
+                </div>
+
+                <div className="grid w-full grid-cols-2 rounded-full border border-border bg-background p-1 sm:inline-flex sm:w-auto">
+                  <button
+                    type="button"
+                    onClick={() => void handlePeriodChange('all')}
+                    className={cn(
+                      'rounded-full px-3 py-1.5 text-xs font-semibold transition-colors',
+                      leaderboardPeriod === 'all'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    Semua Waktu
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handlePeriodChange('month')}
+                    className={cn(
+                      'rounded-full px-3 py-1.5 text-xs font-semibold transition-colors',
+                      leaderboardPeriod === 'month'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    Bulan Ini
+                  </button>
+                </div>
+              </div>
+            </div>
           </CardHeader>
           <CardContent className="space-y-2.5">
-            {topCollectors.length === 0 ? (
+            {loadingLeaderboard ? (
+              <div className="space-y-2.5" aria-busy="true">
+                {[1, 2, 3, 4].map((n) => (
+                  <Skeleton key={n} className="ios-subcard h-16 w-full" />
+                ))}
+              </div>
+            ) : leaderboardView === 'collectors' ? (
+              topCollectors.length === 0 ? (
+                <div className="ios-subcard border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+                  Belum ada data peringkat kurir pada periode ini.
+                </div>
+              ) : (
+                topCollectors.map((col) => {
+                  const isSelf = col.collectorId === user?.id;
+                  return (
+                    <button
+                      key={col.collectorId}
+                      type="button"
+                      onClick={() => void openPublicProfile(col.collectorId)}
+                      className={cn(
+                        'ios-subcard group flex w-full items-center justify-between gap-3 p-4 text-left transition-colors',
+                        isSelf
+                          ? 'border border-[#155E63]/35 bg-[#E9F4F4]/70 hover:bg-[#E9F4F4]'
+                          : 'bg-background hover:bg-muted/80'
+                      )}
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span
+                          className={cn(
+                            'tabular-data flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+                            col.rank === 1
+                              ? 'bg-primary text-primary-foreground'
+                              : col.rank <= 3
+                                ? 'bg-[#E9F4F4] text-[#155E63]'
+                                : 'bg-card text-muted-foreground'
+                          )}
+                        >
+                          #{col.rank}
+                        </span>
+                        <CollectorRankEmblem totalKg={col.totalKg} size={36} />
+                        <div className="min-w-0">
+                          <p className="truncate font-display text-sm font-bold text-foreground">
+                            {col.fullName}
+                            {isSelf && (
+                              <span className="ml-1.5 text-xs font-semibold text-[#155E63]">(Anda)</span>
+                            )}
+                          </p>
+                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                            <MapPin className="mr-1 inline-block h-3 w-3 -translate-y-[1px]" aria-hidden="true" />
+                            {col.baseDropPointName} · {col.completedOrders} jemputan · {formatKg(col.totalKg, 1)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2.5">
+                        <div className="text-right">
+                          <p className="inline-flex items-center gap-1 font-display text-sm font-bold text-foreground">
+                            <Star className="h-3.5 w-3.5 fill-[#8A5A12] text-[#8A5A12]" aria-hidden="true" />
+                            <span className="tabular-data">
+                              {col.averageRating !== null ? formatRating(col.averageRating) : 'Baru'}
+                            </span>
+                          </p>
+                          <p className="tabular-data text-[11px] text-muted-foreground">
+                            {col.totalReviews} ulasan
+                          </p>
+                        </div>
+                        <ChevronRight
+                          className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+                          aria-hidden="true"
+                        />
+                      </div>
+                    </button>
+                  );
+                })
+              )
+            ) : (leaderboard?.topCitizens ?? []).length === 0 ? (
               <div className="ios-subcard border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-                Belum ada data peringkat kurir Bandung.
+                Belum ada data peringkat warga pada periode ini.
               </div>
             ) : (
-              topCollectors.map((col) => {
-                const isSelf = col.collectorId === user?.id;
+              (leaderboard?.topCitizens ?? []).map((row) => {
+                const citizenTier = getCitizenEcoTier(row.totalKg);
                 return (
                   <button
-                    key={col.collectorId}
+                    key={row.userId}
                     type="button"
-                    onClick={() => void openPublicProfile(col.collectorId)}
-                    className={cn(
-                      'ios-subcard group flex w-full items-center justify-between gap-3 p-4 text-left transition-colors',
-                      isSelf
-                        ? 'border border-[#155E63]/35 bg-[#E9F4F4]/70 hover:bg-[#E9F4F4]'
-                        : 'bg-background hover:bg-muted/80'
-                    )}
+                    onClick={() => void openPublicProfile(row.userId)}
+                    className="ios-subcard group flex w-full items-center justify-between gap-3 bg-background p-4 text-left transition-colors hover:bg-muted/80"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <span
                         className={cn(
                           'tabular-data flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold',
-                          col.rank === 1
+                          row.rank === 1
                             ? 'bg-primary text-primary-foreground'
-                            : col.rank <= 3
+                            : row.rank <= 3
                               ? 'bg-[#E9F4F4] text-[#155E63]'
                               : 'bg-card text-muted-foreground'
                         )}
                       >
-                        #{col.rank}
+                        #{row.rank}
                       </span>
-                      <CollectorRankEmblem totalKg={col.totalKg} size={36} />
+                      <TierEmblem level={citizenTier.level} size={36} />
                       <div className="min-w-0">
                         <p className="truncate font-display text-sm font-bold text-foreground">
-                          {col.fullName}
-                          {isSelf && (
-                            <span className="ml-1.5 text-xs font-semibold text-[#155E63]">(Anda)</span>
-                          )}
+                          {row.fullName}
                         </p>
                         <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                          <MapPin className="mr-1 inline-block h-3 w-3 -translate-y-[1px]" aria-hidden="true" />
-                          {col.baseDropPointName} · {col.completedOrders} jemputan · {formatKg(col.totalKg, 1)}
+                          {citizenTier.name} · {row.completedOrders} setoran · {row.totalCo2Kg.toFixed(1)} kg CO₂e
                         </p>
                       </div>
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2.5">
-                      <div className="text-right">
-                        <p className="inline-flex items-center gap-1 font-display text-sm font-bold text-foreground">
-                          <Star className="h-3.5 w-3.5 fill-[#8A5A12] text-[#8A5A12]" aria-hidden="true" />
-                          <span className="tabular-data">
-                            {col.averageRating !== null ? formatRating(col.averageRating) : 'Baru'}
-                          </span>
-                        </p>
-                        <p className="tabular-data text-[11px] text-muted-foreground">
-                          {col.totalReviews} ulasan
-                        </p>
-                      </div>
+                      <span className="tabular-data font-display text-sm font-bold text-[#155E63]">
+                        {formatKg(row.totalKg, 1)}
+                      </span>
                       <ChevronRight
                         className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
                         aria-hidden="true"
