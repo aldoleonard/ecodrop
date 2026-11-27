@@ -935,97 +935,99 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
             </CardContent>
           </Card>
 
-          {/* Payout History */}
-          <Card className="lg:col-span-7">
-            <CardHeader>
-              <CardTitle>Riwayat Pengajuan Payout</CardTitle>
-              <CardDescription>Status pembaruan langsung sinkron saat admin memproses.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {filteredPayouts.length === 0 ? (
-                <div className="ios-subcard border border-dashed border-border p-10 text-center">
-                  <p className="text-sm font-medium text-foreground">
-                    {payoutStatusFilter
-                      ? 'Tidak ada pengajuan untuk status ini.'
-                      : 'Belum ada pengajuan penarikan poin.'}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {payoutStatusFilter
-                      ? 'Ubah filter status di atas untuk melihat pengajuan lainnya.'
-                      : `Kumpulkan minimal ${minPoints} PTS untuk mulai mencairkan ke e-wallet atau rekening bank.`}
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {filteredPayouts.map((p) => {
-                    const st = PAYOUT_STATUS_BADGE[p.status];
-                    return (
-                      <div key={p.id} className="ios-subcard space-y-2.5 bg-muted/45 p-4 text-sm">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-baseline gap-2">
-                            <span className="tabular-data font-display text-base font-bold text-foreground">
-                              {formatRupiah(p.rupiahEquivalent)}
-                            </span>
-                            <span className="tabular-data text-xs text-muted-foreground">
-                              ({formatPoints(p.pointsAmount)})
-                            </span>
-                          </div>
-                          <Badge variant={st.variant} className="shrink-0 whitespace-nowrap">
-                            {st.label}
-                          </Badge>
-                        </div>
-                        <p className="text-xs text-foreground/85">
-                          {p.providerName} ({p.destinationType === 'EWALLET' ? 'E-Wallet' : 'Bank'}) ·{' '}
-                          <span className="tabular-data font-medium">{p.accountNumber}</span> a.n.{' '}
-                          {p.accountHolderName}
-                        </p>
-                        <p className="tabular-data text-xs text-muted-foreground">
-                          Diajukan {formatDateTime(p.createdAt)}
-                        </p>
-                        {p.adminNotes && (
-                          <div
-                            className={cn(
-                              'ios-subcard flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs',
-                              p.status === 'REJECTED'
-                                ? 'bg-destructive-soft text-destructive-ink'
-                                : 'bg-[#E9F4F4] text-[#155E63]'
-                            )}
-                          >
-                            <p className="min-w-0">
-                              <span className="font-semibold">
-                                {p.status === 'REJECTED' ? 'Alasan penolakan: ' : 'Referensi transfer: '}
+          {/* Payout History (locks to Payout Form height on lg+ and scrolls internally) */}
+          <Card className="overflow-hidden lg:relative lg:col-span-7">
+            <div className="flex flex-col lg:absolute lg:inset-0">
+              <CardHeader className="shrink-0">
+                <CardTitle>Riwayat Pengajuan Payout</CardTitle>
+                <CardDescription>Status pembaruan langsung sinkron saat admin memproses.</CardDescription>
+              </CardHeader>
+              <CardContent className="min-h-0 flex-1 lg:overflow-y-auto lg:overscroll-contain">
+                {filteredPayouts.length === 0 ? (
+                  <div className="ios-subcard border border-dashed border-border p-10 text-center">
+                    <p className="text-sm font-medium text-foreground">
+                      {payoutStatusFilter
+                        ? 'Tidak ada pengajuan untuk status ini.'
+                        : 'Belum ada pengajuan penarikan poin.'}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {payoutStatusFilter
+                        ? 'Ubah filter status di atas untuk melihat pengajuan lainnya.'
+                        : `Kumpulkan minimal ${minPoints} PTS untuk mulai mencairkan ke e-wallet atau rekening bank.`}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {filteredPayouts.map((p) => {
+                      const st = PAYOUT_STATUS_BADGE[p.status];
+                      return (
+                        <div key={p.id} className="ios-subcard space-y-2.5 bg-muted/45 p-4 text-sm">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-baseline gap-2">
+                              <span className="tabular-data font-display text-base font-bold text-foreground">
+                                {formatRupiah(p.rupiahEquivalent)}
                               </span>
-                              <span>{p.adminNotes}</span>
-                            </p>
-                            {p.status === 'PROCESSED' && (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => void copyTransferRef(p.id, p.adminNotes!)}
-                                className="shrink-0"
-                              >
-                                {copiedRefId === p.id ? (
-                                  <>
-                                    <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
-                                    <span>Tersalin</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                                    <span>Salin</span>
-                                  </>
-                                )}
-                              </Button>
-                            )}
+                              <span className="tabular-data text-xs text-muted-foreground">
+                                ({formatPoints(p.pointsAmount)})
+                              </span>
+                            </div>
+                            <Badge variant={st.variant} className="shrink-0 whitespace-nowrap">
+                              {st.label}
+                            </Badge>
                           </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </CardContent>
+                          <p className="text-xs text-foreground/85">
+                            {p.providerName} ({p.destinationType === 'EWALLET' ? 'E-Wallet' : 'Bank'}) ·{' '}
+                            <span className="tabular-data font-medium">{p.accountNumber}</span> a.n.{' '}
+                            {p.accountHolderName}
+                          </p>
+                          <p className="tabular-data text-xs text-muted-foreground">
+                            Diajukan {formatDateTime(p.createdAt)}
+                          </p>
+                          {p.adminNotes && (
+                            <div
+                              className={cn(
+                                'ios-subcard flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs',
+                                p.status === 'REJECTED'
+                                  ? 'bg-destructive-soft text-destructive-ink'
+                                  : 'bg-[#E9F4F4] text-[#155E63]'
+                              )}
+                            >
+                              <p className="min-w-0">
+                                <span className="font-semibold">
+                                  {p.status === 'REJECTED' ? 'Alasan penolakan: ' : 'Referensi transfer: '}
+                                </span>
+                                <span>{p.adminNotes}</span>
+                              </p>
+                              {p.status === 'PROCESSED' && (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => void copyTransferRef(p.id, p.adminNotes!)}
+                                  className="shrink-0"
+                                >
+                                  {copiedRefId === p.id ? (
+                                    <>
+                                      <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
+                                      <span>Tersalin</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                      <span>Salin</span>
+                                    </>
+                                  )}
+                                </Button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </div>
           </Card>
         </div>
       )}
