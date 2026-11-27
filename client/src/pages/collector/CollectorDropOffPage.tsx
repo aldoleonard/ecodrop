@@ -1,6 +1,5 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowUpRight,
   Calendar,
   Camera,
   Check,
@@ -17,7 +16,6 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PublicProfileModal } from '@/components/gamification/PublicProfileModal';
 import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
@@ -43,11 +41,10 @@ export function CollectorDropOffPage() {
   const [bookingCode, setBookingCode] = useState('');
   const [searching, setSearching] = useState(false);
 
-  // Found ticket dialog & weighing dialog states (supports returning back to Ticket Dialog)
+  // Found ticket dialog & weighing dialog states (Ticket stays mounted behind sub-modals to avoid re-animation flicker)
   const [foundOrder, setFoundOrder] = useState<OrderDto | null>(null);
   const [ticketModalOpen, setTicketModalOpen] = useState(false);
   const [weighOrder, setWeighOrder] = useState<OrderDto | null>(null);
-  const [reopenTicketAfterProfile, setReopenTicketAfterProfile] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   // Completed self-dropoff verifications by this collector (History tab)
@@ -268,46 +265,28 @@ export function CollectorDropOffPage() {
     <div className="space-y-4 sm:space-y-6">
       {/* Compact Editorial Header (keeps counter above the fold on mobile portrait) */}
       <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-end lg:gap-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-medium text-muted-foreground sm:text-sm">
-              Verifikasi lapangan · Kota Bandung
-            </p>
-            <h1 className="mt-0.5 font-display text-xl font-bold tracking-tight text-foreground sm:mt-1 sm:text-[32px]">
-              Verifikasi Setor Mandiri
-            </h1>
-          </div>
-          <Button asChild variant="outline" size="sm" className="shrink-0 sm:hidden">
-            <Link to="/collector/drop-points">
-              <MapPin className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
-              <span>Peta Hub</span>
-            </Link>
-          </Button>
+        <div>
+          <p className="text-xs font-medium text-muted-foreground sm:text-sm">
+            Verifikasi lapangan · Kota Bandung
+          </p>
+          <h1 className="mt-0.5 font-display text-xl font-bold tracking-tight text-foreground sm:mt-1 sm:text-[32px]">
+            Verifikasi Setor Mandiri
+          </h1>
         </div>
 
-        <div className="flex items-center justify-between gap-4 border-t border-border/80 pt-3 sm:gap-8 lg:border-t-0 lg:pt-0">
-          <div className="flex items-center gap-6 sm:gap-8">
-            <div>
-              <p className="text-[11px] font-medium text-muted-foreground sm:text-xs">Terverifikasi</p>
-              <p className="tabular-data font-display text-lg font-bold text-[#155E63] sm:mt-0.5 sm:text-2xl">
-                {dropOffStats.count}
-              </p>
-            </div>
-            <div>
-              <p className="text-[11px] font-medium text-muted-foreground sm:text-xs">Total Ditimbang</p>
-              <p className="tabular-data font-display text-lg font-bold text-foreground sm:mt-0.5 sm:text-2xl">
-                {formatKg(dropOffStats.totalKg, 1)}
-              </p>
-            </div>
+        <div className="flex items-center gap-6 border-t border-border/80 pt-3 sm:gap-8 lg:border-t-0 lg:pt-0">
+          <div>
+            <p className="text-[11px] font-medium text-muted-foreground sm:text-xs">Terverifikasi</p>
+            <p className="tabular-data font-display text-lg font-bold text-[#155E63] sm:mt-0.5 sm:text-2xl">
+              {dropOffStats.count}
+            </p>
           </div>
-
-          <Button asChild variant="outline" size="default" className="hidden shrink-0 sm:inline-flex">
-            <Link to="/collector/drop-points">
-              <MapPin className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
-              <span>Pantau Peta Hub</span>
-              <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-            </Link>
-          </Button>
+          <div>
+            <p className="text-[11px] font-medium text-muted-foreground sm:text-xs">Total Ditimbang</p>
+            <p className="tabular-data font-display text-lg font-bold text-foreground sm:mt-0.5 sm:text-2xl">
+              {formatKg(dropOffStats.totalKg, 1)}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -599,10 +578,11 @@ export function CollectorDropOffPage() {
         </Card>
       )}
 
-      {/* Found Ticket Verification Dialog (opens immediately after QR scan or code lookup) */}
+      {/* Found Ticket Verification Dialog (stays calmly open behind Weighing / Citizen Profile sub-modals) */}
       <Modal
         open={ticketModalOpen && Boolean(foundOrder)}
         onClose={() => setTicketModalOpen(false)}
+        canClose={!weighOrder && !citizenProfile && !citizenProfileLoading}
         ariaLabel={`Detail Tiket ${foundOrder?.bookingCode ?? ''}`}
         className="max-w-xl"
       >
@@ -640,12 +620,7 @@ export function CollectorDropOffPage() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <button
                 type="button"
-                onClick={() => {
-                  const citizenId = foundOrder.user.id;
-                  setReopenTicketAfterProfile(true);
-                  setTicketModalOpen(false);
-                  void openCitizenProfile(citizenId);
-                }}
+                onClick={() => void openCitizenProfile(foundOrder.user.id)}
                 className="ios-subcard group flex flex-col justify-start bg-background p-4 text-left transition-colors hover:bg-muted/80"
               >
                 <div className="flex w-full items-center justify-between gap-2">
@@ -726,11 +701,7 @@ export function CollectorDropOffPage() {
                 <Button
                   type="button"
                   size="default"
-                  onClick={() => {
-                    const target = foundOrder;
-                    setTicketModalOpen(false);
-                    setWeighOrder(target);
-                  }}
+                  onClick={() => setWeighOrder(foundOrder)}
                   className="w-full sm:w-auto"
                 >
                   <Scale className="h-4 w-4" aria-hidden="true" />
@@ -754,15 +725,10 @@ export function CollectorDropOffPage() {
         )}
       </Modal>
 
-      {/* Weighing Verification Modal (canceling returns cleanly to the Ticket Dialog) */}
+      {/* Weighing Verification Modal (stacks over Ticket Dialog; canceling leaves Ticket visible with zero flicker) */}
       <WeighingVerificationModal
         order={weighOrder}
-        onClose={() => {
-          setWeighOrder(null);
-          if (foundOrder) {
-            setTicketModalOpen(true);
-          }
-        }}
+        onClose={() => setWeighOrder(null)}
         onCompleted={() => {
           setWeighOrder(null);
           setFoundOrder(null);
@@ -827,17 +793,13 @@ export function CollectorDropOffPage() {
         </div>
       </Modal>
 
-      {/* Citizen Public Profile Modal (returns to Ticket Dialog when opened from Ticket) */}
+      {/* Citizen Public Profile Modal (stacks over Ticket Dialog cleanly) */}
       <PublicProfileModal
         profile={citizenProfile}
         loading={citizenProfileLoading}
         onClose={() => {
           setCitizenProfile(null);
           setCitizenProfileLoading(false);
-          if (reopenTicketAfterProfile && foundOrder) {
-            setReopenTicketAfterProfile(false);
-            setTicketModalOpen(true);
-          }
         }}
       />
     </div>
