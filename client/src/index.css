@@ -58,8 +58,14 @@
   html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
-    /* Reserve scrollbar gutter permanently so switching pages or opening modals never causes horizontal shift */
-    scrollbar-gutter: stable;
+    overflow-x: clip;
+  }
+
+  @media (pointer: fine) {
+    html {
+      /* Reserve scrollbar gutter on desktop so switching pages or opening modals never causes horizontal shift */
+      scrollbar-gutter: stable;
+    }
   }
 
   /* Seamlessly match the dimmed backdrop over the reserved scrollbar gutter while any modal is open */

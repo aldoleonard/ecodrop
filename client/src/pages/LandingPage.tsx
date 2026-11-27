@@ -245,27 +245,27 @@ export function LandingPage() {
       </header>
 
       <main>
-        {/* BAND 1: Full-Viewport Editorial Top Split + Panoramic Visual Canvas (100dvh - 4rem header) */}
+        {/* BAND 1: Full-Viewport Editorial Top Split + Panoramic Visual Canvas (100svh - 4rem header) */}
         <section
           id="beranda"
-          className="animate-page-enter flex min-h-[calc(100dvh-4rem)] scroll-mt-16 items-center bg-background py-6 lg:py-8"
+          className="animate-page-enter flex min-h-[calc(100svh-4rem)] scroll-mt-16 items-center bg-background py-5 sm:py-7 lg:py-8"
         >
-          <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-8 px-4 lg:gap-9 lg:px-8">
+          <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-6 px-4 sm:gap-8 lg:gap-9 lg:px-8">
             {/* Top Row: Asymmetric Editorial Split (Headline left, equal-height copy & CTAs right) */}
-            <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12 lg:gap-10">
+            <div className="grid grid-cols-1 items-stretch gap-5 sm:gap-6 lg:grid-cols-12 lg:gap-10">
               <div className="flex items-center lg:col-span-7">
-                <h1 className="font-display text-4xl font-extrabold leading-[1.04] tracking-tight text-foreground sm:text-5xl xl:text-[58px]">
+                <h1 className="font-display text-[32px] font-extrabold leading-[1.08] tracking-tight text-foreground sm:text-5xl xl:text-[58px] xl:leading-[1.04]">
                   Setor limbah terpilah, ubah jadi{' '}
                   <span className="text-[#155E63]">Eco-Points.</span>
                 </h1>
               </div>
 
               <div className="flex flex-col justify-between gap-5 lg:col-span-5">
-                <p className="text-[15px] leading-relaxed text-muted-foreground">
+                <p className="text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
                   Jemput ke rumah atau antar ke Drop-Point Bandung. Timbangan transparan, poin dan catatan CO₂e masuk otomatis.
                 </p>
 
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
                   <Button
                     asChild
                     size="lg"
@@ -291,13 +291,12 @@ export function LandingPage() {
               </div>
             </div>
 
-            {/* Bottom Row: Full-Width Panoramic Swiss Illustration Stage with iOS Squircle Corners */}
-            {/* shortcut: temporary mountain-backdrop illustration, swap to urban Bandung van scene when image quota resets */}
+            {/* Bottom Row: Full-Width Panoramic Urban Bandung Illustration Stage with iOS Squircle Corners */}
             <div className="ios-card overflow-hidden border border-border/75 bg-[#EFECE7] shadow-[0_1px_2px_rgba(24,24,27,0.03)]">
               <img
                 src="/hero-ecodrop-wide.jpg"
-                alt="Ilustrasi vektor panorama Drop-Point daur ulang dan armada jemput EcoDrop di Kota Bandung"
-                className="aspect-[16/10] w-full object-cover object-[center_72%] sm:aspect-[16/8] lg:aspect-auto lg:h-[min(56dvh,470px)]"
+                alt="Ilustrasi vektor Drop-Point daur ulang dan armada van operasional EcoDrop di jalanan urban Kota Bandung"
+                className="aspect-[16/10] w-full object-cover object-[center_65%] sm:aspect-[16/8] lg:aspect-auto lg:h-[min(56svh,470px)]"
               />
             </div>
           </div>
@@ -372,9 +371,9 @@ export function LandingPage() {
                     >
                       {(
                         [
-                          { id: 'pagi', label: 'Pagi', hours: '08-12' },
-                          { id: 'siang', label: 'Siang', hours: '12-15' },
-                          { id: 'sore', label: 'Sore', hours: '15-18' },
+                          { id: 'pagi', label: 'Pagi', hours: '08:00-12:00' },
+                          { id: 'siang', label: 'Siang', hours: '12:00-15:00' },
+                          { id: 'sore', label: 'Sore', hours: '15:00-18:00' },
                         ] as const
                       ).map((slot) => (
                         <div
@@ -382,7 +381,7 @@ export function LandingPage() {
                           className="flex h-[68px] flex-col justify-center rounded-[14px] bg-background px-2.5"
                         >
                           <p className="text-xs font-bold text-foreground">{slot.label}</p>
-                          <p className="tabular-data mt-0.5 text-[11px] text-muted-foreground">
+                          <p className="tabular-data mt-0.5 whitespace-nowrap text-[10.5px] text-muted-foreground">
                             {slot.hours}
                           </p>
                         </div>
@@ -543,7 +542,7 @@ export function LandingPage() {
                       Klik salah satu kategori untuk menghitung estimasi
                     </p>
                   </div>
-                  <span className="tabular-data rounded-full bg-background px-3 py-1 text-xs font-semibold text-foreground">
+                  <span className="tabular-data shrink-0 whitespace-nowrap rounded-full bg-background px-3 py-1 text-xs font-semibold text-foreground">
                     {loading ? '-' : `${categories.length} kategori`}
                   </span>
                 </div>
@@ -753,7 +752,7 @@ export function LandingPage() {
                       Pilih lokasi untuk memfokuskan peta
                     </p>
                   </div>
-                  <span className="tabular-data rounded-full bg-card px-3 py-1 text-xs font-semibold text-foreground">
+                  <span className="tabular-data shrink-0 whitespace-nowrap rounded-full bg-card px-3 py-1 text-xs font-semibold text-foreground">
                     {loading ? '-' : `${dropPoints.length} titik`}
                   </span>
                 </div>
@@ -948,10 +947,7 @@ export function LandingPage() {
             </div>
 
             <footer className="mt-10 flex flex-col justify-between gap-6 border-t border-white/10 pt-8 text-xs text-zinc-400 sm:flex-row sm:items-center">
-              <div className="flex flex-wrap items-center gap-3">
-                <EcoDropLogo variant="inverted" size="sm" />
-                <span>· Daur ulang terverifikasi Kota Bandung</span>
-              </div>
+              <EcoDropLogo variant="inverted" size="sm" />
 
               <nav aria-label="Navigasi Footer" className="flex flex-wrap items-center gap-x-6 gap-y-2">
                 <a href="#cara-kerja" className="py-1 transition-colors hover:text-white">
