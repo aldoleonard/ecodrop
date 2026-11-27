@@ -13,6 +13,7 @@ import { AdminPayoutsPage } from '@/pages/admin/AdminPayoutsPage';
 import { AdminRewardsPage } from '@/pages/admin/AdminRewardsPage';
 import { AdminWasteCategoriesPage } from '@/pages/admin/AdminWasteCategoriesPage';
 import { CollectorDropOffPage } from '@/pages/collector/CollectorDropOffPage';
+import { CollectorPerformancePage } from '@/pages/collector/CollectorPerformancePage';
 import { CollectorTasksPage } from '@/pages/collector/CollectorTasksPage';
 import { ExploreDropPointsPage } from '@/pages/ExploreDropPointsPage';
 import { LandingPage } from '@/pages/LandingPage';
@@ -102,6 +103,7 @@ export default function App() {
             <Route path="/collector/tasks" element={<Navigate to="/collector/manifest" replace />} />
             <Route path="/collector/dropoff" element={<CollectorDropOffPage />} />
             <Route path="/collector/drop-points" element={<ExploreDropPointsPage embeddedInShell />} />
+            <Route path="/collector/performance" element={<CollectorPerformancePage />} />
             <Route path="/collector/profile" element={<ProfilePage />} />
           </Route>
         </Route>
