@@ -2,17 +2,60 @@ import { PayoutStatus } from '@prisma/client';
 import { z } from 'zod';
 import { env } from '../config/env';
 
+export const VALID_PAYOUT_PROVIDERS = {
+  EWALLET: ['GoPay', 'OVO', 'DANA', 'ShopeePay', 'LinkAja'] as const,
+  BANK: ['BCA', 'BRI', 'BNI', 'Mandiri', 'BSI', 'CIMB Niaga', 'Bank Permata', 'Bank Jago', 'SeaBank'] as const,
+};
+
 export const createPayoutSchema = z.object({
-  body: z.object({
-    pointsAmount: z.coerce
-      .number()
-      .int('Jumlah poin harus bilangan bulat')
-      .min(env.MIN_PAYOUT_POINTS, `Penarikan minimal ${env.MIN_PAYOUT_POINTS} PTS`),
-    destinationType: z.enum(['BANK', 'EWALLET']),
-    providerName: z.string().trim().min(2, 'Nama bank/e-wallet wajib diisi').max(50),
-    accountNumber: z.string().trim().min(5, 'Nomor rekening/e-wallet minimal 5 digit').max(40),
-    accountHolderName: z.string().trim().min(2, 'Nama pemilik rekening wajib diisi').max(100),
-  }),
+  body: z
+    .object({
+      pointsAmount: z.coerce
+        .number()
+        .int('Jumlah poin harus bilangan bulat')
+        .min(env.MIN_PAYOUT_POINTS, `Penarikan minimal ${env.MIN_PAYOUT_POINTS} PTS`),
+      destinationType: z.enum(['BANK', 'EWALLET']),
+      providerName: z.string().trim().min(2, 'Pilih bank atau e-wallet tujuan').max(50),
+      accountNumber: z
+        .string()
+        .trim()
+        .regex(/^\d+$/, 'Nomor rekening atau e-wallet hanya boleh berisi angka'),
+      accountHolderName: z
+        .string()
+        .trim()
+        .min(3, 'Nama pemilik akun minimal 3 karakter')
+        .max(100, 'Nama pemilik akun maksimal 100 karakter')
+        .regex(/^[a-zA-Z\s.'-]+$/, 'Nama pemilik akun hanya boleh berisi huruf dan tanda baca nama'),
+    })
+    .superRefine((data, ctx) => {
+      const allowedProviders: readonly string[] = VALID_PAYOUT_PROVIDERS[data.destinationType];
+      if (!allowedProviders.includes(data.providerName)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['providerName'],
+          message:
+            data.destinationType === 'EWALLET'
+              ? 'Pilih e-wallet yang didukung (GoPay, OVO, DANA, ShopeePay, LinkAja)'
+              : 'Pilih bank tujuan yang didukung',
+        });
+      }
+
+      if (data.destinationType === 'EWALLET') {
+        if (!/^08\d{8,13}$/.test(data.accountNumber)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['accountNumber'],
+            message: 'Nomor e-wallet harus berupa nomor HP valid (diawali 08, 10-15 digit)',
+          });
+        }
+      } else if (!/^\d{8,16}$/.test(data.accountNumber)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['accountNumber'],
+          message: 'Nomor rekening bank harus terdiri dari 8-16 digit angka',
+        });
+      }
+    }),
 });
 
 export const listAdminPayoutsSchema = z.object({

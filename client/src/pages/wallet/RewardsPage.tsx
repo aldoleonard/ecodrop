@@ -51,7 +51,7 @@ const CATEGORY_META: Record<
       'Tunjukkan atau masukkan kode klaim di kasir maupun aplikasi mitra resmi.',
     ],
     claimHintPending: 'Menunggu verifikasi admin sebelum kode voucher aktif digunakan.',
-    claimHintFulfilled: 'Kode voucher aktif — tunjukkan ke mitra resmi saat bertransaksi.',
+    claimHintFulfilled: 'Kode voucher aktif. Tunjukkan ke mitra resmi saat bertransaksi.',
   },
   DONATION: {
     label: 'Donasi',
@@ -64,7 +64,7 @@ const CATEGORY_META: Record<
       'Status berubah menjadi Terpenuhi setelah penyaluran atau penanaman tercatat.',
     ],
     claimHintPending: 'Alokasi donasi Anda sedang diproses bersama komunitas mitra.',
-    claimHintFulfilled: 'Donasi telah disalurkan atas nama Anda — terima kasih atas kontribusinya.',
+    claimHintFulfilled: 'Donasi telah disalurkan atas nama Anda. Terima kasih atas kontribusinya.',
   },
   MERCHANDISE: {
     label: 'Merchandise',
@@ -77,7 +77,7 @@ const CATEGORY_META: Record<
       'Ambil merchandise di Drop-Point Bandung dengan menunjukkan kode klaim.',
     ],
     claimHintPending: 'Menunggu konfirmasi ketersediaan barang dari admin EcoDrop.',
-    claimHintFulfilled: 'Siap diambil — tunjukkan kode klaim saat pengambilan di Drop-Point.',
+    claimHintFulfilled: 'Siap diambil. Tunjukkan kode klaim saat pengambilan di Drop-Point.',
   },
 };
 
@@ -114,6 +114,7 @@ export function RewardsPage() {
   const [claims, setClaims] = useState<RewardRedemptionDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedReward, setSelectedReward] = useState<RewardDto | null>(null);
+  const [modalMode, setModalMode] = useState<'detail' | 'redeem'>('detail');
   const [redeemQty, setRedeemQty] = useState(1);
   const [redeeming, setRedeeming] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
@@ -162,8 +163,9 @@ export function RewardsPage() {
     };
   }, [selectedReward, redeeming]);
 
-  function openRewardModal(reward: RewardDto) {
+  function openRewardModal(reward: RewardDto, mode: 'detail' | 'redeem') {
     setSelectedReward(reward);
+    setModalMode(mode);
     setRedeemQty(1);
   }
 
@@ -353,7 +355,7 @@ export function RewardsPage() {
                   ariaLabel="Filter kategori hadiah"
                   shape="pill"
                   menuAlign="right"
-                  className="w-full sm:w-40"
+                  className="w-full sm:w-44"
                   options={[
                     { value: '', label: 'Semua Kategori' },
                     ...categories.map((cat) => ({
@@ -370,7 +372,7 @@ export function RewardsPage() {
                 ariaLabel="Urutkan hadiah"
                 shape="pill"
                 menuAlign="right"
-                className="w-full sm:w-40"
+                className="w-full sm:w-44"
                 options={[
                   { value: 'cheapest', label: 'Poin Termurah' },
                   { value: 'expensive', label: 'Poin Tertinggi' },
@@ -553,10 +555,10 @@ export function RewardsPage() {
                       <Button
                         type="button"
                         variant="outline"
-                        size="lg"
-                        onClick={() => openRewardModal(reward)}
+                        size="default"
+                        onClick={() => openRewardModal(reward, 'detail')}
                         aria-label={`Detail dan cara pakai ${reward.name}`}
-                        className="col-span-5 px-3 text-xs sm:text-sm"
+                        className="col-span-5 px-3"
                       >
                         <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
                         <span>Detail</span>
@@ -564,11 +566,11 @@ export function RewardsPage() {
 
                       <Button
                         type="button"
-                        className="col-span-7 px-3 text-xs sm:text-sm"
-                        size="lg"
+                        className="col-span-7 px-3"
+                        size="default"
                         variant={outOfStock || insufficient ? 'secondary' : 'default'}
                         disabled={outOfStock || insufficient}
-                        onClick={() => openRewardModal(reward)}
+                        onClick={() => openRewardModal(reward, 'redeem')}
                       >
                         <Gift className="h-4 w-4 shrink-0" aria-hidden="true" />
                         <span className="truncate">
@@ -735,111 +737,163 @@ export function RewardsPage() {
                       {selectedReward.description}
                     </p>
 
-                    {/* Cara Penggunaan (3-step tailored guide) */}
-                    <div className="ios-subcard mt-4 space-y-2.5 bg-background p-4">
-                      <p className="font-display text-xs font-bold text-foreground">
-                        Cara penggunaan hadiah
-                      </p>
-                      <ol className="space-y-2 text-xs leading-relaxed text-muted-foreground">
-                        {catMeta.steps.map((step, idx) => (
-                          <li key={step} className="flex items-start gap-2.5">
-                            <span className="tabular-data mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-card text-[11px] font-bold text-[#155E63]">
-                              {idx + 1}
-                            </span>
-                            <span>{step}</span>
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
-
-                    {/* Multi-Quantity Stepper + Balance Breakdown */}
-                    <div className="ios-subcard mt-3 space-y-3 bg-background p-4 text-xs">
-                      <div className="flex items-center justify-between gap-3">
-                        <div>
-                          <p className="font-semibold text-foreground">Jumlah penukaran</p>
-                          <p className="tabular-data text-[11px] text-muted-foreground">
-                            {formatPoints(selectedReward.pointsCost)} / item (maks. {maxRedeemQty})
+                    {modalMode === 'detail' ? (
+                      <>
+                        {/* Cara Penggunaan (3-step tailored guide) */}
+                        <div className="ios-subcard mt-4 space-y-2.5 bg-background p-4">
+                          <p className="font-display text-xs font-bold text-foreground">
+                            Cara penggunaan hadiah
                           </p>
+                          <ol className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+                            {catMeta.steps.map((step, idx) => (
+                              <li key={step} className="flex items-start gap-2.5">
+                                <span className="tabular-data mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-card text-[11px] font-bold text-[#155E63]">
+                                  {idx + 1}
+                                </span>
+                                <span>{step}</span>
+                              </li>
+                            ))}
+                          </ol>
                         </div>
-                        <div className="flex items-center gap-2 rounded-full bg-card p-1">
-                          <button
-                            type="button"
-                            onClick={() => setRedeemQty((q) => Math.max(1, q - 1))}
-                            disabled={redeemQty <= 1 || redeeming}
-                            aria-label="Kurangi jumlah"
-                            className="flex h-8 w-8 items-center justify-center rounded-full bg-background text-foreground transition-colors hover:bg-muted disabled:opacity-40"
-                          >
-                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                          <span className="tabular-data min-w-[24px] text-center font-display text-sm font-bold text-foreground">
-                            {redeemQty}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setRedeemQty((q) => Math.min(maxRedeemQty, q + 1))}
-                            disabled={redeemQty >= maxRedeemQty || modalOutOfStock || modalInsufficient || redeeming}
-                            aria-label="Tambah jumlah"
-                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#18181B] text-white transition-colors hover:bg-primary-hover disabled:opacity-40"
-                          >
-                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                        </div>
-                      </div>
 
-                      <div className="space-y-1.5 border-t border-border/70 pt-3">
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">Total tukar ({redeemQty} item)</span>
-                          <span className="tabular-data font-bold text-[#155E63]">
-                            {formatPoints(totalModalCost)}
-                          </span>
+                        <div className="ios-subcard mt-3 flex items-center justify-between gap-3 bg-background p-4 text-xs">
+                          <div>
+                            <p className="text-muted-foreground">Harga tukar</p>
+                            <p className="tabular-data mt-0.5 font-display text-base font-bold text-[#155E63]">
+                              {formatPoints(selectedReward.pointsCost)}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-muted-foreground">Saldo Anda</p>
+                            <p className="tabular-data mt-0.5 font-display text-base font-bold text-foreground">
+                              {formatPoints(currentBalance)}
+                            </p>
+                          </div>
                         </div>
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">Saldo saat ini</span>
-                          <span className="tabular-data font-medium text-foreground">
-                            {formatPoints(currentBalance)}
-                          </span>
-                        </div>
-                        <div className="flex justify-between border-t border-border/70 pt-1.5">
-                          <span className="text-muted-foreground">Sisa saldo setelah tukar</span>
-                          <span
-                            className={cn(
-                              'tabular-data font-bold',
-                              modalInsufficient ? 'text-[#9B2242]' : 'text-foreground'
-                            )}
-                          >
-                            {modalInsufficient
-                              ? `Kurang ${formatPoints(totalModalCost - currentBalance)}`
-                              : formatPoints(currentBalance - totalModalCost)}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
 
-                    <div className="mt-5 grid grid-cols-2 gap-3">
-                      <Button
-                        variant="outline"
-                        size="lg"
-                        onClick={() => setSelectedReward(null)}
-                        disabled={redeeming}
-                      >
-                        Tutup
-                      </Button>
-                      <Button
-                        variant="default"
-                        size="lg"
-                        onClick={() => void handleConfirmRedeem()}
-                        disabled={redeeming || modalOutOfStock || modalInsufficient}
-                      >
-                        {redeeming && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                        <span>
-                          {modalOutOfStock
-                            ? 'Stok Habis'
-                            : modalInsufficient
-                              ? 'Poin Belum Cukup'
-                              : `Tukar ${redeemQty > 1 ? `(${redeemQty}x)` : ''}`}
-                        </span>
-                      </Button>
-                    </div>
+                        <div className="mt-5 flex items-center justify-end gap-3">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="default"
+                            onClick={() => setSelectedReward(null)}
+                          >
+                            Tutup
+                          </Button>
+                          {!modalOutOfStock && currentBalance >= selectedReward.pointsCost && (
+                            <Button
+                              type="button"
+                              variant="default"
+                              size="default"
+                              onClick={() => setModalMode('redeem')}
+                            >
+                              <Gift className="h-4 w-4" aria-hidden="true" />
+                              <span>Lanjut Tukar Poin</span>
+                            </Button>
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        {/* Multi-Quantity Stepper + Balance Breakdown */}
+                        <div className="ios-subcard mt-4 space-y-3 bg-background p-4 text-xs">
+                          <div className="flex items-center justify-between gap-3">
+                            <div>
+                              <p className="font-semibold text-foreground">Jumlah penukaran</p>
+                              <p className="tabular-data text-[11px] text-muted-foreground">
+                                {formatPoints(selectedReward.pointsCost)} / item (maks. {maxRedeemQty})
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2 rounded-full bg-card p-1">
+                              <button
+                                type="button"
+                                onClick={() => setRedeemQty((q) => Math.max(1, q - 1))}
+                                disabled={redeemQty <= 1 || redeeming}
+                                aria-label="Kurangi jumlah"
+                                className="flex h-8 w-8 items-center justify-center rounded-full bg-background text-foreground transition-colors hover:bg-muted disabled:opacity-40"
+                              >
+                                <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                              <span className="tabular-data min-w-[24px] text-center font-display text-sm font-bold text-foreground">
+                                {redeemQty}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setRedeemQty((q) => Math.min(maxRedeemQty, q + 1))}
+                                disabled={redeemQty >= maxRedeemQty || modalOutOfStock || modalInsufficient || redeeming}
+                                aria-label="Tambah jumlah"
+                                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#18181B] text-white transition-colors hover:bg-primary-hover disabled:opacity-40"
+                              >
+                                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="space-y-1.5 border-t border-border/70 pt-3">
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Total tukar ({redeemQty} item)</span>
+                              <span className="tabular-data font-bold text-[#155E63]">
+                                {formatPoints(totalModalCost)}
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Saldo saat ini</span>
+                              <span className="tabular-data font-medium text-foreground">
+                                {formatPoints(currentBalance)}
+                              </span>
+                            </div>
+                            <div className="flex justify-between border-t border-border/70 pt-1.5">
+                              <span className="text-muted-foreground">Sisa saldo setelah tukar</span>
+                              <span
+                                className={cn(
+                                  'tabular-data font-bold',
+                                  modalInsufficient ? 'text-[#9B2242]' : 'text-foreground'
+                                )}
+                              >
+                                {modalInsufficient
+                                  ? `Kurang ${formatPoints(totalModalCost - currentBalance)}`
+                                  : formatPoints(currentBalance - totalModalCost)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                          Kode klaim (RWD-XXXX) langsung diterbitkan setelah konfirmasi dan bisa dilihat di tab{' '}
+                          <strong className="text-foreground">Riwayat Klaim</strong>.
+                        </p>
+
+                        <div className="mt-5 flex items-center justify-end gap-3">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="default"
+                            onClick={() => setSelectedReward(null)}
+                            disabled={redeeming}
+                          >
+                            Batal
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="default"
+                            size="default"
+                            onClick={() => void handleConfirmRedeem()}
+                            disabled={redeeming || modalOutOfStock || modalInsufficient}
+                          >
+                            {redeeming && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                            <span>
+                              {modalOutOfStock
+                                ? 'Stok Habis'
+                                : modalInsufficient
+                                  ? 'Poin Belum Cukup'
+                                  : redeemQty > 1
+                                    ? `Konfirmasi Tukar (${redeemQty}x)`
+                                    : 'Konfirmasi Tukar'}
+                            </span>
+                          </Button>
+                        </div>
+                      </>
+                    )}
                   </>
                 );
               })()}

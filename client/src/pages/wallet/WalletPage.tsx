@@ -59,9 +59,9 @@ const PAYOUT_STATUS_BADGE: Record<
   REJECTED: { label: 'Ditolak (Direfund)', variant: 'danger' },
 };
 
-const PROVIDER_PRESETS: Record<'EWALLET' | 'BANK', string[]> = {
-  EWALLET: ['GoPay', 'OVO', 'DANA', 'ShopeePay'],
-  BANK: ['BCA', 'BRI', 'BNI', 'Mandiri', 'BSI'],
+const PROVIDER_OPTIONS: Record<'EWALLET' | 'BANK', string[]> = {
+  EWALLET: ['GoPay', 'OVO', 'DANA', 'ShopeePay', 'LinkAja'],
+  BANK: ['BCA', 'BRI', 'BNI', 'Mandiri', 'BSI', 'CIMB Niaga', 'Bank Permata', 'Bank Jago', 'SeaBank'],
 };
 
 function escapeCsvCell(value: string | number): string {
@@ -168,11 +168,14 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
 
   function applyLatestAccount() {
     if (!latestPayout) return;
+    const allowed = PROVIDER_OPTIONS[latestPayout.destinationType];
     setPayoutForm((prev) => ({
       ...prev,
       destinationType: latestPayout.destinationType,
-      providerName: latestPayout.providerName,
-      accountNumber: latestPayout.accountNumber,
+      providerName: allowed.includes(latestPayout.providerName)
+        ? latestPayout.providerName
+        : allowed[0],
+      accountNumber: latestPayout.accountNumber.replace(/\D/g, ''),
       accountHolderName: latestPayout.accountHolderName,
     }));
     setPayoutErrors({});
@@ -180,16 +183,13 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
   }
 
   function handleDestinationTypeChange(nextType: 'BANK' | 'EWALLET') {
-    setPayoutForm((prev) => {
-      const currentPresets = PROVIDER_PRESETS[prev.destinationType];
-      const nextDefault = PROVIDER_PRESETS[nextType][0];
-      const shouldSwapProvider = !prev.providerName.trim() || currentPresets.includes(prev.providerName);
-      return {
-        ...prev,
-        destinationType: nextType,
-        providerName: shouldSwapProvider ? nextDefault : prev.providerName,
-      };
-    });
+    setPayoutForm((prev) => ({
+      ...prev,
+      destinationType: nextType,
+      providerName: PROVIDER_OPTIONS[nextType][0],
+      accountNumber: '',
+    }));
+    setPayoutErrors((prev) => ({ ...prev, providerName: '', accountNumber: '' }));
   }
 
   function handleExportLedgerCsv() {
@@ -231,17 +231,50 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
     e.preventDefault();
     setPayoutErrors({});
 
-    const schema = z.object({
-      pointsAmount: z.coerce
-        .number()
-        .int('Harus bilangan bulat')
-        .min(minPoints, `Penarikan minimal ${minPoints} PTS`)
-        .max(Math.max(minPoints, pointsBalance), `Saldo aktif Anda saat ini ${formatPoints(pointsBalance)}`),
-      destinationType: z.enum(['BANK', 'EWALLET']),
-      providerName: z.string().trim().min(2, 'Nama bank/e-wallet wajib diisi'),
-      accountNumber: z.string().trim().min(5, 'Nomor akun minimal 5 digit'),
-      accountHolderName: z.string().trim().min(2, 'Nama pemilik wajib diisi'),
-    });
+    const schema = z
+      .object({
+        pointsAmount: z.coerce
+          .number()
+          .int('Harus bilangan bulat')
+          .min(minPoints, `Penarikan minimal ${minPoints} PTS`)
+          .max(Math.max(minPoints, pointsBalance), `Saldo aktif Anda saat ini ${formatPoints(pointsBalance)}`),
+        destinationType: z.enum(['BANK', 'EWALLET']),
+        providerName: z.string().trim().min(2, 'Pilih bank atau e-wallet tujuan'),
+        accountNumber: z
+          .string()
+          .trim()
+          .regex(/^\d+$/, 'Nomor rekening atau e-wallet hanya boleh berisi angka'),
+        accountHolderName: z
+          .string()
+          .trim()
+          .min(3, 'Nama pemilik akun minimal 3 karakter')
+          .max(100, 'Nama pemilik akun maksimal 100 karakter')
+          .regex(/^[a-zA-Z\s.'-]+$/, 'Nama pemilik akun hanya boleh berisi huruf'),
+      })
+      .superRefine((data, ctx) => {
+        if (!PROVIDER_OPTIONS[data.destinationType].includes(data.providerName)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['providerName'],
+            message: 'Pilih bank atau e-wallet dari daftar yang tersedia',
+          });
+        }
+        if (data.destinationType === 'EWALLET') {
+          if (!/^08\d{8,13}$/.test(data.accountNumber)) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: ['accountNumber'],
+              message: 'Nomor e-wallet wajib berupa nomor HP valid (diawali 08, 10-15 digit)',
+            });
+          }
+        } else if (!/^\d{8,16}$/.test(data.accountNumber)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['accountNumber'],
+            message: 'Nomor rekening bank wajib terdiri dari 8-16 digit angka',
+          });
+        }
+      });
 
     const parsed = schema.safeParse(payoutForm);
     if (!parsed.success) {
@@ -516,19 +549,20 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
                 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
               />
-              <Input
+              <input
+                type="text"
                 value={ledgerSearch}
                 onChange={(e) => setLedgerSearch(e.target.value)}
                 placeholder="Cari keterangan mutasi..."
                 aria-label="Cari keterangan mutasi"
-                className="h-10 rounded-full pl-9 pr-8 text-xs sm:text-sm"
+                className="flex h-10 w-full rounded-full border border-border bg-background/70 pl-10 pr-8 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus-visible:border-[1.5px] focus-visible:border-primary focus-visible:bg-card focus-visible:outline-none"
               />
               {ledgerSearch && (
                 <button
                   type="button"
                   onClick={() => setLedgerSearch('')}
                   aria-label="Hapus pencarian"
-                  className="absolute right-2.5 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-primary hover:text-primary-foreground"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -554,12 +588,12 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
             <Button
               type="button"
               variant="outline"
-              size="sm"
+              size="default"
               onClick={handleExportLedgerCsv}
               disabled={filteredLedger.length === 0}
-              className="h-10 shrink-0 px-4"
+              className="shrink-0"
             >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <Download className="h-4 w-4" aria-hidden="true" />
               <span>Unduh CSV</span>
             </Button>
           </div>
@@ -676,10 +710,10 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
                     variant="outline"
                     size="sm"
                     onClick={applyLatestAccount}
-                    className="h-8 px-3 text-xs"
+                    className="shrink-0"
                   >
                     <History className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Akun terakhir</span>
+                    <span>Akun Terakhir</span>
                   </Button>
                 )}
               </div>
@@ -787,54 +821,58 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="pay-provider">Bank / Provider</Label>
-                    <Input
+                    <Label htmlFor="pay-provider">
+                      {payoutForm.destinationType === 'EWALLET' ? 'Provider E-Wallet' : 'Nama Bank'}
+                    </Label>
+                    <SelectDropdown
                       id="pay-provider"
-                      placeholder={payoutForm.destinationType === 'EWALLET' ? 'GoPay / OVO / DANA' : 'BCA / BRI / Mandiri'}
                       value={payoutForm.providerName}
-                      onChange={(e) => setPayoutForm({ ...payoutForm, providerName: e.target.value })}
-                      aria-invalid={Boolean(payoutErrors.providerName)}
+                      onChange={(v) => {
+                        setPayoutForm((prev) => ({ ...prev, providerName: v }));
+                        setPayoutErrors((prev) => ({ ...prev, providerName: '' }));
+                      }}
+                      shape="field"
+                      className="w-full"
+                      options={PROVIDER_OPTIONS[payoutForm.destinationType].map((p) => ({
+                        value: p,
+                        label: p,
+                      }))}
                     />
+                    {payoutErrors.providerName && (
+                      <p className="text-xs text-destructive-ink">{payoutErrors.providerName}</p>
+                    )}
                   </div>
                 </div>
 
-                {/* Quick Provider Chips */}
-                <div className="flex flex-wrap gap-1.5">
-                  {PROVIDER_PRESETS[payoutForm.destinationType].map((provider) => {
-                    const active = payoutForm.providerName.trim().toLowerCase() === provider.toLowerCase();
-                    return (
-                      <button
-                        key={provider}
-                        type="button"
-                        onClick={() => setPayoutForm((prev) => ({ ...prev, providerName: provider }))}
-                        className={cn(
-                          'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                          active
-                            ? 'border-[#155E63] bg-[#E9F4F4] text-[#155E63]'
-                            : 'border-border bg-card text-muted-foreground hover:bg-background hover:text-foreground'
-                        )}
-                      >
-                        {provider}
-                      </button>
-                    );
-                  })}
-                </div>
-                {payoutErrors.providerName && (
-                  <p className="text-xs text-destructive-ink">{payoutErrors.providerName}</p>
-                )}
-
                 <div className="space-y-1.5">
-                  <Label htmlFor="pay-number">Nomor Rekening / E-Wallet</Label>
+                  <Label htmlFor="pay-number">
+                    {payoutForm.destinationType === 'EWALLET' ? 'Nomor HP E-Wallet' : 'Nomor Rekening Bank'}
+                  </Label>
                   <Input
                     id="pay-number"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    maxLength={payoutForm.destinationType === 'EWALLET' ? 15 : 16}
                     className="tabular-data"
                     placeholder={
-                      payoutForm.destinationType === 'EWALLET' ? '0812xxxxxxxx' : 'Nomor rekening tujuan'
+                      payoutForm.destinationType === 'EWALLET' ? '0812xxxxxxxx' : 'Masukkan 8-16 digit nomor rekening'
                     }
                     value={payoutForm.accountNumber}
-                    onChange={(e) => setPayoutForm({ ...payoutForm, accountNumber: e.target.value })}
+                    onChange={(e) => {
+                      const digitsOnly = e.target.value.replace(/\D/g, '');
+                      setPayoutForm((prev) => ({ ...prev, accountNumber: digitsOnly }));
+                      if (payoutErrors.accountNumber) {
+                        setPayoutErrors((prev) => ({ ...prev, accountNumber: '' }));
+                      }
+                    }}
                     aria-invalid={Boolean(payoutErrors.accountNumber)}
                   />
+                  <p className="text-xs text-muted-foreground">
+                    {payoutForm.destinationType === 'EWALLET'
+                      ? 'Hanya angka, diawali 08 (10-15 digit nomor HP terdaftar).'
+                      : 'Hanya angka, 8-16 digit sesuai nomor rekening bank.'}
+                  </p>
                   {payoutErrors.accountNumber && (
                     <p className="text-xs text-destructive-ink">{payoutErrors.accountNumber}</p>
                   )}
@@ -844,8 +882,14 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
                   <Label htmlFor="pay-holder">Nama Pemilik Akun</Label>
                   <Input
                     id="pay-holder"
+                    placeholder="Sesuai nama akun tujuan"
                     value={payoutForm.accountHolderName}
-                    onChange={(e) => setPayoutForm({ ...payoutForm, accountHolderName: e.target.value })}
+                    onChange={(e) => {
+                      setPayoutForm((prev) => ({ ...prev, accountHolderName: e.target.value }));
+                      if (payoutErrors.accountHolderName) {
+                        setPayoutErrors((prev) => ({ ...prev, accountHolderName: '' }));
+                      }
+                    }}
                     aria-invalid={Boolean(payoutErrors.accountHolderName)}
                   />
                   {payoutErrors.accountHolderName && (
@@ -940,16 +984,16 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
                                 variant="outline"
                                 size="sm"
                                 onClick={() => void copyTransferRef(p.id, p.adminNotes!)}
-                                className="h-7 shrink-0 px-2.5 text-[11px]"
+                                className="shrink-0"
                               >
                                 {copiedRefId === p.id ? (
                                   <>
-                                    <Check className="h-3 w-3 text-[#155E63]" aria-hidden="true" />
+                                    <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
                                     <span>Tersalin</span>
                                   </>
                                 ) : (
                                   <>
-                                    <Copy className="h-3 w-3" aria-hidden="true" />
+                                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                                     <span>Salin</span>
                                   </>
                                 )}
