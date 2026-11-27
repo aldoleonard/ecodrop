@@ -86,7 +86,7 @@ export function Modal({
       <div
         data-modal-content=""
         className={cn(
-          'ios-card max-h-[90vh] w-full max-w-lg overflow-x-hidden overflow-y-auto overscroll-contain border border-border bg-card p-5 shadow-[0_20px_50px_rgba(24,24,27,0.2)] sm:p-6',
+          'ios-card max-h-[90dvh] w-full max-w-lg overflow-x-hidden overflow-y-auto overscroll-contain border border-border bg-card p-5 shadow-[0_20px_50px_rgba(24,24,27,0.2)] sm:p-6',
           closing ? 'animate-modal-exit' : 'animate-modal-enter',
           className
         )}
