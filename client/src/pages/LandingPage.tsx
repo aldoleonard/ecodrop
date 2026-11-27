@@ -85,7 +85,6 @@ export function LandingPage() {
   const [simCategoryId, setSimCategoryId] = useState('');
   const [simWeightKg, setSimWeightKg] = useState(5);
   const [selectedDropPointId, setSelectedDropPointId] = useState<string | null>(null);
-  const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
   const [stepMode, setStepMode] = useState<'pickup' | 'dropoff'>('pickup');
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSectionId | null>(null);
@@ -304,7 +303,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* BAND 2: Full-Bleed Pure White — Interactive 5+7 Light Bento Stepper (zero dark card duplication with Band 3) */}
+        {/* BAND 2: Full-Bleed Pure White — 3-Column Apple Visual-Top Bento Showcase (identical 164px visual stages, zero empty voids) */}
         <section
           id="cara-kerja"
           className="scroll-mt-16 bg-card py-16 sm:py-20 lg:py-24"
@@ -318,332 +317,198 @@ export function LandingPage() {
                 </h2>
               </div>
               <p className="text-sm leading-relaxed text-muted-foreground lg:col-span-5">
-                Klik setiap tahapan untuk melihat bagaimana proses penjemputan, timbangan, dan pencatatan poin bekerja.
+                Tiga tahap tercatat otomatis dari penjadwalan hingga saldo poin dan jejak karbon masuk ke akun Anda.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
-              {/* Left 5 cols: Interactive 3-Step Selector List */}
-              <div
-                role="tablist"
-                aria-label="Tahapan cara kerja EcoDrop"
-                className="flex flex-col gap-3 lg:col-span-5"
-              >
-                {(
-                  [
-                    {
-                      step: 1 as const,
-                      no: '01',
-                      title: 'Pilih cara setor',
-                      desc: 'Atur jadwal kurir ke rumah atau buat tiket QR untuk antar mandiri ke Drop-Point.',
-                    },
-                    {
-                      step: 2 as const,
-                      no: '02',
-                      title: 'Timbang transparan di tempat',
-                      desc: 'Kurir menimbang tiap kategori di hadapan Anda dengan tarif snapshot yang terkunci.',
-                    },
-                    {
-                      step: 3 as const,
-                      no: '03',
-                      title: 'Poin & jejak CO₂e otomatis',
-                      desc: 'Saldo masuk ke Eco-Wallet bersama catatan pengurangan karbon tiap transaksi.',
-                    },
-                  ] as const
-                ).map((item) => {
-                  const isActive = activeStep === item.step;
-                  return (
+            <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-3">
+              {/* Step 01: Interactive Mode Switcher inside locked 164px Visual Stage */}
+              <article className="ios-card flex flex-col gap-5 bg-background p-6">
+                <div className="ios-subcard flex h-[164px] flex-col justify-between bg-card p-4">
+                  <div
+                    role="tablist"
+                    aria-label="Mode penyetoran"
+                    className="grid grid-cols-2 rounded-full bg-background p-1"
+                  >
                     <button
-                      key={item.no}
                       type="button"
                       role="tab"
-                      aria-selected={isActive}
-                      onClick={() => setActiveStep(item.step)}
+                      aria-selected={stepMode === 'pickup'}
+                      onClick={() => setStepMode('pickup')}
                       className={cn(
-                        'ios-subcard flex flex-1 items-start gap-4 p-5 text-left transition-[background-color,border-color,box-shadow,transform] duration-150 active:scale-[0.99]',
-                        isActive
-                          ? 'bg-[#E9F4F4] ring-1 ring-inset ring-[#155E63]/25'
-                          : 'border border-border/80 bg-background/60 hover:bg-background'
+                        'inline-flex h-8 items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors',
+                        stepMode === 'pickup'
+                          ? 'bg-[#18181B] text-white'
+                          : 'text-muted-foreground hover:text-foreground'
                       )}
                     >
-                      <span
-                        className={cn(
-                          'tabular-data font-display text-2xl font-extrabold leading-none tracking-tight sm:text-3xl',
-                          isActive ? 'text-[#155E63]' : 'text-muted-foreground/70'
-                        )}
-                      >
-                        {item.no}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="font-display text-base font-bold tracking-tight text-foreground">
-                          {item.title}
-                        </p>
-                        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                          {item.desc}
-                        </p>
-                      </div>
+                      <Truck className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Jemput</span>
                     </button>
-                  );
-                })}
-              </div>
-
-              {/* Right 7 cols: Dedicated Light Warm Paper Bento Stage (0px height shift via CSS Grid overlay) */}
-              <div className="ios-card flex flex-col justify-between gap-5 bg-background p-6 sm:p-7 lg:col-span-7">
-                <div className="grid flex-1">
-                  {/* Stage 01: Mode Switcher + Uniform 60px Slot / QR Preview */}
-                  <div
-                    aria-hidden={activeStep !== 1}
-                    className={cn(
-                      'col-start-1 row-start-1 flex flex-col justify-between gap-5',
-                      activeStep !== 1 && 'invisible pointer-events-none select-none'
-                    )}
-                  >
-                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                      <div>
-                        <p className="text-xs font-semibold text-[#155E63]">
-                          Tahap 01 · Penjadwalan
-                        </p>
-                        <h3 className="mt-1 font-display text-xl font-bold tracking-tight text-foreground">
-                          Dua jalur setor, satu sistem poin
-                        </h3>
-                      </div>
-
-                      <div
-                        role="tablist"
-                        aria-label="Mode penyetoran"
-                        className="inline-flex w-full shrink-0 rounded-full bg-[#E8E5DF] p-1 sm:w-auto"
-                      >
-                        <button
-                          type="button"
-                          role="tab"
-                          tabIndex={activeStep === 1 ? 0 : -1}
-                          aria-selected={stepMode === 'pickup'}
-                          onClick={() => setStepMode('pickup')}
-                          className={cn(
-                            'inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors sm:flex-none',
-                            stepMode === 'pickup'
-                              ? 'bg-card text-foreground shadow-sm'
-                              : 'text-muted-foreground hover:text-foreground'
-                          )}
-                        >
-                          <Truck className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Jemput Rumah</span>
-                        </button>
-                        <button
-                          type="button"
-                          role="tab"
-                          tabIndex={activeStep === 1 ? 0 : -1}
-                          aria-selected={stepMode === 'dropoff'}
-                          onClick={() => setStepMode('dropoff')}
-                          className={cn(
-                            'inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors sm:flex-none',
-                            stepMode === 'dropoff'
-                              ? 'bg-card text-foreground shadow-sm'
-                              : 'text-muted-foreground hover:text-foreground'
-                          )}
-                        >
-                          <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Setor Mandiri</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="ios-subcard grid bg-card p-4 sm:p-5">
-                      <div
-                        aria-hidden={stepMode !== 'pickup'}
-                        className={cn(
-                          'col-start-1 row-start-1 flex flex-col justify-between',
-                          stepMode !== 'pickup' && 'invisible pointer-events-none select-none'
-                        )}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-xs font-semibold text-muted-foreground">
-                            Slot penjemputan tersedia
-                          </p>
-                          <span className="text-xs font-semibold text-[#155E63]">Kota Bandung</span>
-                        </div>
-                        <div className="mt-3 grid grid-cols-3 gap-2.5">
-                          {(
-                            [
-                              { id: 'pagi', label: 'Pagi', hours: '08:00-12:00' },
-                              { id: 'siang', label: 'Siang', hours: '12:00-15:00' },
-                              { id: 'sore', label: 'Sore', hours: '15:00-18:00' },
-                            ] as const
-                          ).map((slot) => (
-                            <div
-                              key={slot.id}
-                              className="flex h-[60px] flex-col justify-center rounded-[14px] bg-background px-3.5"
-                            >
-                              <p className="text-xs font-bold text-foreground">{slot.label}</p>
-                              <p className="tabular-data mt-0.5 text-[11px] text-muted-foreground">
-                                {slot.hours}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div
-                        aria-hidden={stepMode !== 'dropoff'}
-                        className={cn(
-                          'col-start-1 row-start-1 flex flex-col justify-between',
-                          stepMode !== 'dropoff' && 'invisible pointer-events-none select-none'
-                        )}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-xs font-semibold text-muted-foreground">
-                            Tiket QR Setor Mandiri
-                          </p>
-                          <span className="text-xs font-semibold text-[#155E63]">Siap pindai</span>
-                        </div>
-                        <div className="mt-3 flex h-[60px] items-center justify-between gap-4 rounded-[14px] bg-background px-3.5">
-                          <div className="min-w-0">
-                            <p className="code-mono text-sm font-bold text-foreground">
-                              ECO-DROP-BDG
-                            </p>
-                            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                              Berlaku di seluruh Drop-Point aktif Kota Bandung
-                            </p>
-                          </div>
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#E9F4F4] text-[#155E63]">
-                            <QrCode className="h-5 w-5" aria-hidden="true" />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="ios-subcard flex items-center justify-between gap-3 bg-card px-4 py-3 text-xs text-muted-foreground">
-                      <span>Jadwal bisa diubah kapan saja sebelum kurir menuju lokasi.</span>
-                      <span className="shrink-0 font-semibold text-[#155E63]">Gratis jemput</span>
-                    </div>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={stepMode === 'dropoff'}
+                      onClick={() => setStepMode('dropoff')}
+                      className={cn(
+                        'inline-flex h-8 items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors',
+                        stepMode === 'dropoff'
+                          ? 'bg-[#18181B] text-white'
+                          : 'text-muted-foreground hover:text-foreground'
+                      )}
+                    >
+                      <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Mandiri QR</span>
+                    </button>
                   </div>
 
-                  {/* Stage 02: On-Site Weighing & 20% Guard Ledger */}
-                  <div
-                    aria-hidden={activeStep !== 2}
-                    className={cn(
-                      'col-start-1 row-start-1 flex flex-col justify-between gap-5',
-                      activeStep !== 2 && 'invisible pointer-events-none select-none'
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <p className="text-xs font-semibold text-[#155E63]">
-                          Tahap 02 · Verifikasi Lapangan
+                  <div className="grid">
+                    <div
+                      aria-hidden={stepMode !== 'pickup'}
+                      className={cn(
+                        'col-start-1 row-start-1 grid grid-cols-3 gap-1.5',
+                        stepMode !== 'pickup' && 'invisible pointer-events-none select-none'
+                      )}
+                    >
+                      {(
+                        [
+                          { id: 'pagi', label: 'Pagi', hours: '08-12' },
+                          { id: 'siang', label: 'Siang', hours: '12-15' },
+                          { id: 'sore', label: 'Sore', hours: '15-18' },
+                        ] as const
+                      ).map((slot) => (
+                        <div
+                          key={slot.id}
+                          className="flex h-[68px] flex-col justify-center rounded-[14px] bg-background px-2.5"
+                        >
+                          <p className="text-xs font-bold text-foreground">{slot.label}</p>
+                          <p className="tabular-data mt-0.5 text-[11px] text-muted-foreground">
+                            {slot.hours}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div
+                      aria-hidden={stepMode !== 'dropoff'}
+                      className={cn(
+                        'col-start-1 row-start-1 flex h-[68px] items-center justify-between gap-3 rounded-[14px] bg-background px-3.5',
+                        stepMode !== 'dropoff' && 'invisible pointer-events-none select-none'
+                      )}
+                    >
+                      <div className="min-w-0">
+                        <p className="code-mono text-sm font-bold text-foreground">ECO-DROP-BDG</p>
+                        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                          Pindai di Drop-Point aktif
                         </p>
-                        <h3 className="mt-1 font-display text-xl font-bold tracking-tight text-foreground">
-                          Timbangan aktual dengan tarif terkunci
-                        </h3>
                       </div>
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-card text-[#155E63]">
-                        <Scale className="h-5 w-5" aria-hidden="true" />
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#E9F4F4] text-[#155E63]">
+                        <QrCode className="h-5 w-5" aria-hidden="true" />
                       </div>
-                    </div>
-
-                    <div className="ios-subcard bg-card p-4 sm:p-5">
-                      <div className="grid grid-cols-3 gap-3 border-b border-border/70 pb-4">
-                        <div>
-                          <p className="text-xs text-muted-foreground">Estimasi awal</p>
-                          <p className="tabular-data mt-1 font-display text-xl font-bold text-foreground">
-                            5,0 kg
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-xs text-muted-foreground">Aktual kurir</p>
-                          <p className="tabular-data mt-1 font-display text-xl font-bold text-[#155E63]">
-                            5,2 kg
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-xs text-muted-foreground">Selisih berat</p>
-                          <p className="tabular-data mt-1 font-display text-xl font-bold text-foreground">
-                            +4% · Aman
-                          </p>
-                        </div>
-                      </div>
-                      <p className="mt-3.5 text-xs leading-relaxed text-muted-foreground">
-                        Tarif per kilogram dikunci sejak pesanan dibuat. Jika berat aktual berbeda lebih dari 20% dari estimasi, kurir wajib mengisi catatan alasan.
-                      </p>
-                    </div>
-
-                    <div className="ios-subcard flex items-center gap-2.5 bg-card px-4 py-3 text-xs text-muted-foreground">
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
-                        <Check className="h-3 w-3" aria-hidden="true" />
-                      </span>
-                      <span>Bukti timbangan tercatat langsung pada riwayat pesanan Anda.</span>
-                    </div>
-                  </div>
-
-                  {/* Stage 03: Automated Eco-Wallet & CO2e Output */}
-                  <div
-                    aria-hidden={activeStep !== 3}
-                    className={cn(
-                      'col-start-1 row-start-1 flex flex-col justify-between gap-5',
-                      activeStep !== 3 && 'invisible pointer-events-none select-none'
-                    )}
-                  >
-                    <div>
-                      <p className="text-xs font-semibold text-[#155E63]">
-                        Tahap 03 · Saldo &amp; Dampak
-                      </p>
-                      <h3 className="mt-1 font-display text-xl font-bold tracking-tight text-foreground">
-                        Poin dan jejak karbon masuk otomatis
-                      </h3>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <div className="ios-subcard flex items-center justify-between gap-4 bg-card p-4 sm:p-5">
-                        <div className="min-w-0">
-                          <p className="text-xs font-medium text-muted-foreground">Eco-Wallet</p>
-                          <p className="tabular-data mt-1 font-display text-2xl font-extrabold tracking-tight text-foreground">
-                            +1.300 PTS
-                          </p>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            Tukar reward atau cairkan
-                          </p>
-                        </div>
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-background text-foreground">
-                          <Wallet className="h-5 w-5" aria-hidden="true" />
-                        </div>
-                      </div>
-
-                      <div className="ios-subcard flex items-center justify-between gap-4 bg-card p-4 sm:p-5">
-                        <div className="min-w-0">
-                          <p className="text-xs font-medium text-muted-foreground">Jejak CO₂e</p>
-                          <p className="tabular-data mt-1 font-display text-2xl font-extrabold tracking-tight text-[#155E63]">
-                            12,4 kg
-                          </p>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            Tercatat tiap transaksi
-                          </p>
-                        </div>
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-[#E9F4F4] text-[#155E63]">
-                          <Leaf className="h-5 w-5" aria-hidden="true" />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="ios-subcard flex items-center gap-2.5 bg-card px-4 py-3 text-xs text-muted-foreground">
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
-                        <Check className="h-3 w-3" aria-hidden="true" />
-                      </span>
-                      <span>Terverifikasi otomatis tanpa klaim manual begitu transaksi selesai.</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/80 pt-4">
-                  <p className="tabular-data text-xs font-medium text-muted-foreground">
-                    Langkah {activeStep} dari 3
+                <div>
+                  <span className="tabular-data font-display text-3xl font-extrabold leading-none tracking-tight text-[#155E63]">
+                    01
+                  </span>
+                  <h3 className="mt-2.5 font-display text-lg font-bold tracking-tight text-foreground">
+                    Pilih cara setor
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                    Jadwalkan jemput ke rumah sesuai slot waktu atau antar mandiri memakai tiket QR.
                   </p>
-                  <Button asChild size="default" className="px-5">
-                    <Link to={dashboardHref}>
-                      <span>{user ? 'Lanjut ke Dashboard' : 'Mulai Setor Sekarang'}</span>
-                      <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    </Link>
-                  </Button>
                 </div>
-              </div>
+              </article>
+
+              {/* Step 02: On-Site Weighing Verification inside locked 164px Visual Stage */}
+              <article className="ios-card flex flex-col gap-5 bg-background p-6">
+                <div className="ios-subcard flex h-[164px] flex-col justify-between bg-card p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      Timbangan lapangan
+                    </span>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#E9F4F4] text-[#155E63]">
+                      <Scale className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="rounded-[14px] bg-background px-3 py-2">
+                      <p className="text-[11px] text-muted-foreground">Estimasi</p>
+                      <p className="tabular-data font-display text-base font-bold text-foreground">
+                        5,0 kg
+                      </p>
+                    </div>
+                    <div className="rounded-[14px] bg-[#E9F4F4] px-3 py-2">
+                      <p className="text-[11px] text-[#155E63]">Aktual</p>
+                      <p className="tabular-data font-display text-base font-bold text-[#155E63]">
+                        5,2 kg
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="text-[11px] font-medium text-muted-foreground">
+                    Tarif terkunci · Selisih &gt;20% wajib catatan kurir
+                  </p>
+                </div>
+
+                <div>
+                  <span className="tabular-data font-display text-3xl font-extrabold leading-none tracking-tight text-[#155E63]">
+                    02
+                  </span>
+                  <h3 className="mt-2.5 font-display text-lg font-bold tracking-tight text-foreground">
+                    Timbang transparan di tempat
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                    Kurir menimbang tiap kategori di hadapan Anda dengan tarif snapshot yang terkunci.
+                  </p>
+                </div>
+              </article>
+
+              {/* Step 03: Automated Wallet & CO2e Output inside locked 164px Visual Stage */}
+              <article className="ios-card flex flex-col gap-5 bg-background p-6">
+                <div className="ios-subcard flex h-[164px] flex-col justify-between bg-card p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[11px] text-muted-foreground">Eco-Wallet</p>
+                      <p className="tabular-data font-display text-lg font-extrabold text-foreground">
+                        +1.300 PTS
+                      </p>
+                    </div>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-background text-foreground">
+                      <Wallet className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                  </div>
+
+                  <div className="h-px bg-border/70" />
+
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[11px] text-muted-foreground">Jejak CO₂e</p>
+                      <p className="tabular-data font-display text-lg font-extrabold text-[#155E63]">
+                        12,4 kg CO₂e
+                      </p>
+                    </div>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#E9F4F4] text-[#155E63]">
+                      <Leaf className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <span className="tabular-data font-display text-3xl font-extrabold leading-none tracking-tight text-[#155E63]">
+                    03
+                  </span>
+                  <h3 className="mt-2.5 font-display text-lg font-bold tracking-tight text-foreground">
+                    Poin &amp; jejak CO₂e otomatis
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                    Saldo langsung masuk untuk ditukar reward atau dicairkan ke e-wallet dan rekening bank.
+                  </p>
+                </div>
+              </article>
             </div>
           </div>
         </section>
@@ -1042,10 +907,10 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* BAND 5: Warm Paper — Contained Deep Petrol Brand Finale Card + Editorial Footer */}
-        <section className="bg-background pt-16 pb-10 sm:pt-20 sm:pb-12">
+        {/* BAND 5: Full-Bleed Deep Charcoal Finale — Contained Deep Petrol Brand CTA Card + Dark Editorial Footer */}
+        <section className="dark-surface bg-[#18181B] pt-16 pb-10 text-white sm:pt-20 sm:pb-12">
           <div className="mx-auto max-w-[1360px] px-4 lg:px-8">
-            <div className="ios-card dark-surface grid grid-cols-1 items-center gap-8 bg-[#155E63] p-8 text-white sm:p-10 lg:grid-cols-12 lg:gap-10 lg:p-12">
+            <div className="ios-card grid grid-cols-1 items-center gap-8 bg-[#155E63] p-8 text-white sm:p-10 lg:grid-cols-12 lg:gap-10 lg:p-12">
               <div className="lg:col-span-7">
                 <p className="text-sm font-semibold text-white/80">Mulai dari rumah</p>
                 <h2 className="mt-2.5 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
@@ -1082,28 +947,28 @@ export function LandingPage() {
               </div>
             </div>
 
-            <footer className="mt-10 flex flex-col justify-between gap-6 border-t border-border/80 pt-8 text-xs text-muted-foreground sm:flex-row sm:items-center">
+            <footer className="mt-10 flex flex-col justify-between gap-6 border-t border-white/10 pt-8 text-xs text-zinc-400 sm:flex-row sm:items-center">
               <div className="flex flex-wrap items-center gap-3">
-                <EcoDropLogo size="sm" />
+                <EcoDropLogo variant="inverted" size="sm" />
                 <span>· Daur ulang terverifikasi Kota Bandung</span>
               </div>
 
               <nav aria-label="Navigasi Footer" className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                <a href="#cara-kerja" className="py-1 transition-colors hover:text-foreground">
+                <a href="#cara-kerja" className="py-1 transition-colors hover:text-white">
                   Cara Kerja
                 </a>
-                <a href="#tarif-simulasi" className="py-1 transition-colors hover:text-foreground">
+                <a href="#tarif-simulasi" className="py-1 transition-colors hover:text-white">
                   Tarif &amp; Simulasi
                 </a>
-                <Link to={mapHref} className="py-1 transition-colors hover:text-foreground">
+                <Link to={mapHref} className="py-1 transition-colors hover:text-white">
                   Peta Publik
                 </Link>
                 {!user && (
                   <>
-                    <Link to="/login" className="py-1 transition-colors hover:text-foreground">
+                    <Link to="/login" className="py-1 transition-colors hover:text-white">
                       Masuk
                     </Link>
-                    <Link to="/register" className="py-1 font-semibold text-foreground transition-colors hover:text-[#155E63]">
+                    <Link to="/register" className="py-1 font-semibold text-white transition-colors hover:text-[#94D2D6]">
                       Daftar
                     </Link>
                   </>
