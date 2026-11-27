@@ -76,9 +76,6 @@ export async function listWalletLedger(
   };
 }
 
-const MONTHLY_CHALLENGE_TARGET_CATEGORIES = 3;
-const MONTHLY_CHALLENGE_REWARD_POINTS = 150;
-
 function getCurrentMonthInfo() {
   const now = new Date();
   const year = now.getFullYear();
@@ -87,23 +84,54 @@ function getCurrentMonthInfo() {
   const monthLabel = now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
   const startOfMonth = new Date(year, monthIdx, 1, 0, 0, 0, 0);
   const endOfMonth = new Date(year, monthIdx + 1, 0, 23, 59, 59, 999);
+
+  // Rotate monthly challenge theme automatically by calendar month so missions stay fresh
+  const cycle = monthIdx % 3;
+  const challengeTemplate =
+    cycle === 0
+      ? {
+          kind: 'CATEGORIES' as const,
+          target: 3,
+          rewardPoints: 150,
+          unit: 'kategori',
+          description: 'Setor minimal 3 kategori limbah berbeda yang terverifikasi bulan ini untuk klaim bonus poin.',
+        }
+      : cycle === 1
+        ? {
+            kind: 'WEIGHT' as const,
+            target: 10,
+            rewardPoints: 200,
+            unit: 'kg',
+            description: 'Kumpulkan minimal 10 kg limbah daur ulang terverifikasi selama bulan ini untuk klaim bonus poin.',
+          }
+        : {
+            kind: 'ORDERS' as const,
+            target: 3,
+            rewardPoints: 175,
+            unit: 'setoran',
+            description: 'Selesaikan minimal 3 kali setoran (jemput rumah atau setor mandiri) bulan ini untuk klaim bonus poin.',
+          };
+
   return {
     monthKey,
     monthLabel,
     referenceId: `ECO_CHALLENGE_${monthKey}`,
     startOfMonth,
     endOfMonth,
+    challengeTemplate,
   };
 }
 
 export async function getWalletAchievements(userId: string) {
-  const { monthKey, monthLabel, referenceId, startOfMonth, endOfMonth } = getCurrentMonthInfo();
+  const { monthKey, monthLabel, referenceId, startOfMonth, endOfMonth, challengeTemplate } =
+    getCurrentMonthInfo();
 
   const [completedOrders, claimedEntry] = await Promise.all([
     prisma.order.findMany({
       where: { userId, status: OrderStatus.COMPLETED },
       select: {
         id: true,
+        mode: true,
         completedAt: true,
         updatedAt: true,
         totalActualWeightKg: true,
@@ -124,17 +152,26 @@ export async function getWalletAchievements(userId: string) {
 
   let totalWeightKg = 0;
   let totalCo2Kg = 0;
+  let monthlyWeightKg = 0;
+  let monthlyOrdersCount = 0;
+  let selfDropOffCount = 0;
   const allTimeCategories = new Set<string>();
   const monthlyCategories = new Set<string>();
   let hasEWaste = false;
   let hasCookingOil = false;
 
   for (const order of completedOrders) {
-    totalWeightKg += Number(order.totalActualWeightKg ?? order.totalEstimatedWeightKg);
+    const orderKg = Number(order.totalActualWeightKg ?? order.totalEstimatedWeightKg);
+    totalWeightKg += orderKg;
     totalCo2Kg += Number(order.totalCo2SavedKg ?? 0);
+    if (order.mode === 'SELF_DROPOFF') selfDropOffCount += 1;
 
     const finishedDate = order.completedAt ?? order.updatedAt;
     const isThisMonth = finishedDate >= startOfMonth && finishedDate <= endOfMonth;
+    if (isThisMonth) {
+      monthlyWeightKg += orderKg;
+      monthlyOrdersCount += 1;
+    }
 
     for (const item of order.items) {
       const catName = item.wasteCategory.name;
@@ -164,6 +201,13 @@ export async function getWalletAchievements(userId: string) {
       progressText: completedCount >= 3 ? 'Tercapai' : `${completedCount}/3 setoran`,
     },
     {
+      id: 'loyal-8',
+      title: 'Warga Aktif 8x',
+      description: 'Menjaga kebiasaan daur ulang hingga 8 kali setoran selesai.',
+      unlocked: completedCount >= 8,
+      progressText: completedCount >= 8 ? 'Tercapai' : `${completedCount}/8 setoran`,
+    },
+    {
       id: 'variety-sorter',
       title: 'Pilah 3 Kategori',
       description: 'Menyetor minimal 3 kategori limbah berbeda yang sudah terpilah.',
@@ -171,11 +215,25 @@ export async function getWalletAchievements(userId: string) {
       progressText: allTimeCategories.size >= 3 ? 'Tercapai' : `${allTimeCategories.size}/3 kategori`,
     },
     {
+      id: 'master-sorter',
+      title: 'Pilah 5 Kategori',
+      description: 'Menguasai pemilahan rumah tangga untuk 5 kategori limbah berbeda.',
+      unlocked: allTimeCategories.size >= 5,
+      progressText: allTimeCategories.size >= 5 ? 'Tercapai' : `${allTimeCategories.size}/5 kategori`,
+    },
+    {
       id: 'special-waste',
-      title: 'Penyelamat Limbah Khusus',
+      title: 'Limbah Khusus',
       description: 'Menyetor limbah elektronik (E-Waste) atau minyak jelantah.',
       unlocked: hasSpecialWaste,
-      progressText: hasSpecialWaste ? 'Tercapai' : 'Belum setor E-Waste / Jelantah',
+      progressText: hasSpecialWaste ? 'Tercapai' : 'Belum setor khusus',
+    },
+    {
+      id: 'self-dropoff-hero',
+      title: 'Mandiri ke Drop-Point',
+      description: 'Mengantar langsung minimal 1 setoran mandiri ke Drop-Point Bandung.',
+      unlocked: selfDropOffCount >= 1,
+      progressText: selfDropOffCount >= 1 ? 'Tercapai' : '0/1 mandiri',
     },
     {
       id: 'weight-20',
@@ -194,9 +252,15 @@ export async function getWalletAchievements(userId: string) {
   ];
 
   const monthlyCategoryList = Array.from(monthlyCategories);
-  const progressCount = monthlyCategoryList.length;
+  const progressCount =
+    challengeTemplate.kind === 'CATEGORIES'
+      ? monthlyCategoryList.length
+      : challengeTemplate.kind === 'WEIGHT'
+        ? Math.round(monthlyWeightKg * 10) / 10
+        : monthlyOrdersCount;
+
   const claimed = Boolean(claimedEntry);
-  const canClaim = progressCount >= MONTHLY_CHALLENGE_TARGET_CATEGORIES && !claimed;
+  const canClaim = progressCount >= challengeTemplate.target && !claimed;
 
   return {
     unlockedCount: badges.filter((b) => b.unlocked).length,
@@ -206,11 +270,12 @@ export async function getWalletAchievements(userId: string) {
       monthKey,
       monthLabel,
       title: `Tantangan ${monthLabel}`,
-      description: 'Setor minimal 3 kategori limbah berbeda yang terverifikasi bulan ini untuk klaim bonus poin.',
-      targetCategories: MONTHLY_CHALLENGE_TARGET_CATEGORIES,
+      description: challengeTemplate.description,
+      targetCategories: challengeTemplate.target,
+      unitLabel: challengeTemplate.unit,
       completedCategories: monthlyCategoryList,
       progressCount,
-      rewardPoints: MONTHLY_CHALLENGE_REWARD_POINTS,
+      rewardPoints: challengeTemplate.rewardPoints,
       canClaim,
       claimed,
       claimedAt: claimedEntry?.createdAt ?? null,
@@ -219,7 +284,7 @@ export async function getWalletAchievements(userId: string) {
 }
 
 export async function claimMonthlyChallenge(userId: string) {
-  const { monthLabel, referenceId } = getCurrentMonthInfo();
+  const { monthLabel, referenceId, challengeTemplate } = getCurrentMonthInfo();
   const achievements = await getWalletAchievements(userId);
   const challenge = achievements.monthlyChallenge;
 
@@ -230,7 +295,7 @@ export async function claimMonthlyChallenge(userId: string) {
     throw new AppError(
       400,
       'CHALLENGE_INCOMPLETE',
-      `Setor ${challenge.targetCategories - challenge.progressCount} kategori limbah lagi bulan ini untuk klaim bonus`
+      `Target tantangan bulan ini belum tercapai (${challenge.progressCount}/${challenge.targetCategories} ${challengeTemplate.unit})`
     );
   }
 
@@ -248,13 +313,13 @@ export async function claimMonthlyChallenge(userId: string) {
       _sum: { amount: true },
     });
     const currentBalance = balanceAgg._sum.amount ?? 0;
-    const balanceAfter = currentBalance + MONTHLY_CHALLENGE_REWARD_POINTS;
+    const balanceAfter = currentBalance + challengeTemplate.rewardPoints;
 
     const entry = await tx.pointLedger.create({
       data: {
         userId,
         type: LedgerType.CREDIT,
-        amount: MONTHLY_CHALLENGE_REWARD_POINTS,
+        amount: challengeTemplate.rewardPoints,
         balanceAfter,
         referenceType: LedgerReferenceType.ORDER,
         referenceId,
