@@ -64,10 +64,23 @@ export interface LeaderboardCitizenDto {
   rank: number;
   userId: string;
   fullName: string;
+  showPublicBadges?: boolean;
   totalKg: number;
   totalCo2Kg: number;
   completedOrders: number;
   isCurrentUser: boolean;
+}
+
+export interface LeaderboardCollectorDto {
+  rank: number;
+  collectorId: string;
+  fullName: string;
+  baseDropPointName: string;
+  completedOrders: number;
+  totalKg: number;
+  averageRating: number | null;
+  totalReviews: number;
+  topTags: string[];
 }
 
 export interface CommunityLeaderboardDto {
@@ -75,9 +88,54 @@ export interface CommunityLeaderboardDto {
   communityGoalKg: number;
   communityTotalCo2Kg: number;
   goalProgressPercent: number;
+  period?: 'all' | 'month';
+  categoryId?: string | null;
+  categories?: Array<{ id: string; name: string }>;
   topCitizens: LeaderboardCitizenDto[];
+  topCollectors?: LeaderboardCollectorDto[];
   myRank: LeaderboardCitizenDto | null;
 }
+
+export interface PublicCitizenProfileDto {
+  id: string;
+  fullName: string;
+  role: 'USER';
+  memberSince: string;
+  isSelf: boolean;
+  totalWeightKg: number;
+  totalCo2Kg: number;
+  completedOrders: number;
+  showPublicBadges: boolean;
+  featuredBadgeIds: string[];
+  unlockedBadgesCount: number;
+  totalBadges: number;
+  badges: Array<{
+    id: string;
+    title: string;
+    description: string;
+    unlocked: boolean;
+    progressText: string;
+  }>;
+}
+
+export interface PublicCollectorProfileDto {
+  id: string;
+  fullName: string;
+  role: 'COLLECTOR';
+  memberSince: string;
+  isSelf: boolean;
+  baseDropPointName: string;
+  completedOrders: number;
+  totalWeightKg: number;
+  averageRating: number | null;
+  totalReviews: number;
+  onTimeRate: number;
+  completionRate: number;
+  topTags: Array<{ tag: string; count: number }>;
+  radarMetrics: Array<{ key: string; label: string; value: number }>;
+}
+
+export type PublicUserProfileDto = PublicCitizenProfileDto | PublicCollectorProfileDto;
 
 export interface OrderDto {
   id: string;

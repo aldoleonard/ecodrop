@@ -10,6 +10,8 @@ export interface AuthUser {
   defaultLat: number | null;
   defaultLng: number | null;
   baseDropPointId: string | null;
+  showPublicBadges?: boolean;
+  featuredBadgeIds?: string[];
   pointsBalance: number;
   createdAt: string;
 }

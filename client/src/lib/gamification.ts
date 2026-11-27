@@ -3,6 +3,8 @@ export interface CitizenEcoTier {
   level: number;
   totalLevels: number;
   minKg: number;
+  bonusPercent: number;
+  perkLabel: string;
   description: string;
   nextTierName: string | null;
   nextThresholdKg: number | null;
@@ -14,21 +16,29 @@ export const CITIZEN_TIERS = [
   {
     name: 'Perintis',
     minKg: 0,
+    bonusPercent: 0,
+    perkLabel: 'Akses penuh setor & reward',
     description: 'Langkah awal mulai memilah dan menyetor limbah rumah tangga secara rutin.',
   },
   {
     name: 'Kontributor',
     minKg: 10,
+    bonusPercent: 5,
+    perkLabel: 'Bonus +5% Eco-Points tiap setoran',
     description: 'Konsisten mendaur ulang minimal 10 kg limbah terverifikasi di Bandung.',
   },
   {
     name: 'Penggerak',
     minKg: 30,
+    bonusPercent: 10,
+    perkLabel: 'Bonus +10% Eco-Points tiap setoran',
     description: 'Kontributor aktif yang membantu menekan puluhan kilogram emisi CO₂e.',
   },
   {
     name: 'Pelopor Bandung',
     minKg: 75,
+    bonusPercent: 15,
+    perkLabel: 'Bonus +15% Eco-Points · Tanda Pelopor',
     description: 'Tingkat tertinggi warga EcoDrop dengan dampak sirkular nyata bagi kota.',
   },
 ] as const;
@@ -53,6 +63,8 @@ export function getCitizenEcoTier(totalWeightKg: number): CitizenEcoTier {
       level: idx + 1,
       totalLevels: CITIZEN_TIERS.length,
       minKg: current.minKg,
+      bonusPercent: current.bonusPercent,
+      perkLabel: current.perkLabel,
       description: current.description,
       nextTierName: null,
       nextThresholdKg: null,
@@ -71,6 +83,8 @@ export function getCitizenEcoTier(totalWeightKg: number): CitizenEcoTier {
     level: idx + 1,
     totalLevels: CITIZEN_TIERS.length,
     minKg: current.minKg,
+    bonusPercent: current.bonusPercent,
+    perkLabel: current.perkLabel,
     description: current.description,
     nextTierName: next.name,
     nextThresholdKg: next.minKg,
