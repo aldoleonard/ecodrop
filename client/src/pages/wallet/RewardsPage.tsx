@@ -10,6 +10,7 @@ import {
   Package,
   PackageCheck,
   Plus,
+  RotateCcw,
   Search,
   Sprout,
   Ticket,
@@ -379,6 +380,23 @@ export function RewardsPage() {
                   { value: 'affordable', label: 'Siap Ditukar' },
                 ]}
               />
+
+              {(search.trim() || categoryFilter || sortBy !== 'cheapest') && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="default"
+                  onClick={() => {
+                    setSearch('');
+                    setCategoryFilter('');
+                    setSortBy('cheapest');
+                  }}
+                  className="col-span-2 shrink-0 text-muted-foreground hover:border-destructive/35 hover:bg-destructive-soft hover:text-destructive-ink sm:col-span-1"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Reset</span>
+                </Button>
+              )}
             </div>
           </div>
         ) : (

@@ -585,6 +585,22 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
               ]}
             />
 
+            {(ledgerSearch.trim() || ledgerFilter) && (
+              <Button
+                type="button"
+                variant="outline"
+                size="default"
+                onClick={() => {
+                  setLedgerSearch('');
+                  setLedgerFilter('');
+                }}
+                className="shrink-0 text-muted-foreground hover:border-destructive/35 hover:bg-destructive-soft hover:text-destructive-ink"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Reset</span>
+              </Button>
+            )}
+
             <Button
               type="button"
               variant="outline"

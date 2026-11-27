@@ -310,14 +310,16 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
               </Button>
 
               {hasActiveFilters && (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="default"
                   onClick={handleResetFilters}
-                  className="col-span-2 inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-4 text-xs font-semibold text-muted-foreground transition-colors hover:border-destructive/35 hover:bg-destructive-soft hover:text-destructive-ink active:scale-[0.97] sm:col-span-4 lg:col-span-1"
+                  className="col-span-2 shrink-0 text-muted-foreground hover:border-destructive/35 hover:bg-destructive-soft hover:text-destructive-ink sm:col-span-4 lg:col-span-1"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Reset</span>
-                </button>
+                </Button>
               )}
             </div>
           </div>
