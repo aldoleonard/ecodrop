@@ -30,7 +30,7 @@ export function SelectDropdown({
   disabled = false,
   ariaLabel,
   id,
-  shape = 'pill',
+  shape: _shape = 'pill',
   className,
   menuAlign = 'left',
 }: SelectDropdownProps) {
@@ -135,8 +135,7 @@ export function SelectDropdown({
         onClick={toggleOpen}
         onKeyDown={handleKeyDown}
         className={cn(
-          'flex w-full items-center justify-between gap-2.5 border bg-card text-left text-sm text-foreground transition-colors duration-150 focus-visible:border-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50',
-          shape === 'pill' ? 'h-10 rounded-full px-4' : 'h-11 rounded-full px-4',
+          'flex h-10 w-full items-center justify-between gap-2.5 rounded-full border bg-card px-4 text-left text-sm text-foreground transition-colors duration-150 focus-visible:border-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50',
           open ? 'border-[1.5px] border-primary' : 'border-border hover:border-foreground/30'
         )}
       >
