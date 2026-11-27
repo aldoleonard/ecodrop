@@ -1,5 +1,4 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import {
   AlertOctagon,
   ArrowLeft,
@@ -30,6 +29,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
+import { Modal } from '@/components/ui/modal';
 import { SelectDropdown } from '@/components/ui/select-dropdown';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
@@ -90,35 +90,6 @@ export function OrderDetailPage() {
   useEffect(() => {
     void loadOrder();
   }, [loadOrder, lastOrderEventAt]);
-
-  // 0px-shift scroll lock for Cancel, Reschedule, & Review modals
-  useEffect(() => {
-    if (!confirmCancel && !rescheduleOpen && !reviewOpen) return;
-    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-    const prevHtmlOverflow = document.documentElement.style.overflow;
-    const prevBodyPaddingRight = document.body.style.paddingRight;
-
-    document.documentElement.style.overflow = 'hidden';
-    if (scrollbarWidth > 0) {
-      document.body.style.paddingRight = `${scrollbarWidth}px`;
-      document.documentElement.style.setProperty('--modal-scrollbar-comp', `${scrollbarWidth}px`);
-    }
-
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        if (confirmCancel && !cancelling) setConfirmCancel(false);
-        if (rescheduleOpen && !rescheduling) setRescheduleOpen(false);
-        if (reviewOpen && !submittingReview) setReviewOpen(false);
-      }
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.documentElement.style.overflow = prevHtmlOverflow;
-      document.body.style.paddingRight = prevBodyPaddingRight;
-      document.documentElement.style.removeProperty('--modal-scrollbar-comp');
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [confirmCancel, cancelling, rescheduleOpen, rescheduling, reviewOpen, submittingReview]);
 
   async function openCollectorProfile(collectorId: string) {
     setCollectorProfileLoading(true);
@@ -351,9 +322,9 @@ export function OrderDetailPage() {
         </CardContent>
       </Card>
 
-      {/* Balanced 2-Column Row: Logistics Details (7) + Matte Dark QR Pass / Incentive Card (5) */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <Card className="flex flex-col lg:col-span-7">
+      {/* Balanced 2-Column Row (items-start prevents stretching voids in both Pickup & Self-Dropoff) */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+        <Card className="lg:col-span-7">
           <CardHeader className="pb-4">
             <CardTitle>
               {isPickup ? 'Detail Penjemputan & Petugas' : 'Detail Setor Mandiri & Petugas'}
@@ -497,9 +468,9 @@ export function OrderDetailPage() {
           </CardContent>
         </Card>
 
-        {/* Right (5 cols): Matte Deep Charcoal QR Pass / Incentive Card (zero decorative SVG circles) */}
+        {/* Right (5 cols): Matte Deep Charcoal QR Pass / Incentive Card (compact natural height, zero voids) */}
         <div className="lg:col-span-5">
-          <div className="ios-card flex h-full flex-col justify-between gap-5 border border-[#27272A] bg-primary p-6 text-white">
+          <div className="ios-card flex flex-col gap-5 border border-[#27272A] bg-primary p-6 text-white">
             {!isPickup ? (
               <>
                 <div>
@@ -719,234 +690,223 @@ export function OrderDetailPage() {
         }}
       />
 
-      {/* Portaled 0px-Shift Courier Rating Dialog */}
-      {reviewOpen && order.collector &&
-        createPortal(
-          <div
-            className="animate-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Penilaian Layanan Kurir"
-          >
-            <div className="ios-card animate-modal-enter max-h-[90vh] w-full max-w-md overflow-x-hidden overflow-y-auto border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h2 className="font-display text-lg font-bold text-foreground">Penilaian Layanan Kurir</h2>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Nilai kinerja <strong className="text-foreground">{order.collector.fullName}</strong> untuk pesanan{' '}
-                    <span className="code-mono">{order.bookingCode}</span>.
-                  </p>
+      {/* Animated Courier Rating Dialog */}
+      <Modal
+        open={Boolean(reviewOpen && order.collector)}
+        onClose={() => !submittingReview && setReviewOpen(false)}
+        canClose={!submittingReview}
+        ariaLabel="Penilaian Layanan Kurir"
+        className="max-w-md"
+      >
+        {order.collector && (
+          <>
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="font-display text-lg font-bold text-foreground">Penilaian Layanan Kurir</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Nilai kinerja <strong className="text-foreground">{order.collector.fullName}</strong> untuk pesanan{' '}
+                  <span className="code-mono">{order.bookingCode}</span>.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => !submittingReview && setReviewOpen(false)}
+                aria-label="Tutup"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitReview} className="mt-4 space-y-4">
+              {/* Star Rating */}
+              <div className="ios-subcard flex items-center justify-between bg-background px-4 py-3">
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setReviewRating(star)}
+                      aria-label={`Beri ${star} bintang`}
+                      className="flex h-9 w-9 items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-95"
+                    >
+                      <Star
+                        className={cn(
+                          'h-6 w-6 transition-colors',
+                          star <= reviewRating
+                            ? 'fill-[#8A5A12] text-[#8A5A12]'
+                            : 'text-muted-foreground/35 hover:text-[#8A5A12]/60'
+                        )}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  ))}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => !submittingReview && setReviewOpen(false)}
-                  aria-label="Tutup"
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
+                <span className="tabular-data font-display text-base font-bold text-foreground">
+                  {reviewRating} / 5
+                </span>
               </div>
 
-              <form onSubmit={handleSubmitReview} className="mt-4 space-y-4">
-                {/* Star Rating */}
-                <div className="ios-subcard flex items-center justify-between bg-background px-4 py-3">
-                  <div className="flex items-center gap-1">
-                    {[1, 2, 3, 4, 5].map((star) => (
+              {/* 6 Radar-Aligned Praise Tags (consistent Label size) */}
+              <div className="space-y-2">
+                <Label>Apresiasi kategori layanan (opsional)</Label>
+                <div className="flex flex-wrap gap-1.5">
+                  {REVIEW_QUICK_TAGS.map((tag) => {
+                    const active = reviewTags.includes(tag);
+                    return (
                       <button
-                        key={star}
+                        key={tag}
                         type="button"
-                        onClick={() => setReviewRating(star)}
-                        aria-label={`Beri ${star} bintang`}
-                        className="flex h-9 w-9 items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-95"
+                        onClick={() => toggleReviewTag(tag)}
+                        className={cn(
+                          'rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors',
+                          active
+                            ? 'border-[#155E63] bg-[#E9F4F4] text-[#155E63]'
+                            : 'border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground'
+                        )}
                       >
-                        <Star
-                          className={cn(
-                            'h-6 w-6 transition-colors',
-                            star <= reviewRating
-                              ? 'fill-[#8A5A12] text-[#8A5A12]'
-                              : 'text-muted-foreground/35 hover:text-[#8A5A12]/60'
-                          )}
-                          aria-hidden="true"
-                        />
+                        {tag}
                       </button>
-                    ))}
-                  </div>
-                  <span className="tabular-data font-display text-base font-bold text-foreground">
-                    {reviewRating} / 5
-                  </span>
+                    );
+                  })}
                 </div>
-
-                {/* 6 Radar-Aligned Praise Tags */}
-                <div className="space-y-2">
-                  <Label className="text-xs">Apresiasi kategori layanan (opsional)</Label>
-                  <div className="flex flex-wrap gap-1.5">
-                    {REVIEW_QUICK_TAGS.map((tag) => {
-                      const active = reviewTags.includes(tag);
-                      return (
-                        <button
-                          key={tag}
-                          type="button"
-                          onClick={() => toggleReviewTag(tag)}
-                          className={cn(
-                            'rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors',
-                            active
-                              ? 'border-[#155E63] bg-[#E9F4F4] text-[#155E63]'
-                              : 'border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground'
-                          )}
-                        >
-                          {tag}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="review-comment">Ulasan singkat (opsional)</Label>
-                  <textarea
-                    id="review-comment"
-                    rows={3}
-                    maxLength={300}
-                    value={reviewComment}
-                    onChange={(e) => setReviewComment(e.target.value)}
-                    placeholder="Bagikan pengalaman Anda soal ketepatan waktu, keramahan, atau proses timbangan..."
-                    disabled={submittingReview}
-                    className="w-full resize-none rounded-[18px] border border-input bg-white px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-[1.5px] focus:border-primary focus:outline-none"
-                  />
-                </div>
-
-                <div className="flex items-center justify-end gap-3 pt-1">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="default"
-                    onClick={() => setReviewOpen(false)}
-                    disabled={submittingReview}
-                  >
-                    Batal
-                  </Button>
-                  <Button type="submit" size="default" disabled={submittingReview}>
-                    {submittingReview && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                    <span>Kirim Penilaian</span>
-                  </Button>
-                </div>
-              </form>
-            </div>
-          </div>,
-          document.body
-        )}
-
-      {/* Portaled 0px-Shift Cancel Confirmation Modal */}
-      {confirmCancel &&
-        createPortal(
-          <div
-            className="animate-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Konfirmasi Pembatalan Pesanan"
-          >
-            <div className="ios-card animate-modal-enter w-full max-w-md border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-lg font-bold text-foreground">Batalkan Pesanan?</h2>
-                <button
-                  type="button"
-                  onClick={() => !cancelling && setConfirmCancel(false)}
-                  aria-label="Tutup"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
               </div>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Pesanan <strong className="code-mono text-foreground">{order.bookingCode}</strong> akan
-                dibatalkan secara permanen dan tidak dapat diaktifkan kembali.
-              </p>
-              <div className="mt-5 flex items-center justify-end gap-3">
-                <Button variant="outline" size="default" onClick={() => setConfirmCancel(false)} disabled={cancelling}>
-                  Kembali
+
+              <div className="space-y-1.5">
+                <Label htmlFor="review-comment">Ulasan singkat (opsional)</Label>
+                <textarea
+                  id="review-comment"
+                  rows={3}
+                  maxLength={300}
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  placeholder="Bagikan pengalaman Anda soal ketepatan waktu, keramahan, atau proses timbangan..."
+                  disabled={submittingReview}
+                  className="w-full resize-none rounded-[18px] border border-input bg-white px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-[1.5px] focus:border-primary focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="default"
+                  onClick={() => setReviewOpen(false)}
+                  disabled={submittingReview}
+                >
+                  Batal
                 </Button>
-                <Button variant="destructive" size="default" onClick={() => void handleConfirmCancel()} disabled={cancelling}>
-                  {cancelling && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                  <span>Ya, Batalkan</span>
+                <Button type="submit" size="default" disabled={submittingReview}>
+                  {submittingReview && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                  <span>Kirim Penilaian</span>
                 </Button>
               </div>
-            </div>
-          </div>,
-          document.body
+            </form>
+          </>
         )}
+      </Modal>
 
-      {/* Portaled 0px-Shift Reschedule Order Modal */}
-      {rescheduleOpen &&
-        createPortal(
-          <div
-            className="animate-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Ubah Jadwal Pesanan"
+      {/* Animated Cancel Confirmation Modal */}
+      <Modal
+        open={confirmCancel}
+        onClose={() => !cancelling && setConfirmCancel(false)}
+        canClose={!cancelling}
+        ariaLabel="Konfirmasi Pembatalan Pesanan"
+        className="max-w-md"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-display text-lg font-bold text-foreground">Batalkan Pesanan?</h2>
+          <button
+            type="button"
+            onClick={() => !cancelling && setConfirmCancel(false)}
+            aria-label="Tutup"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
-            <div className="ios-card animate-modal-enter w-full max-w-md border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-lg font-bold text-foreground">Ubah Jadwal Pesanan</h2>
-                <button
-                  type="button"
-                  onClick={() => !rescheduling && setRescheduleOpen(false)}
-                  aria-label="Tutup"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-              <p className="mt-1.5 text-sm text-muted-foreground">
-                Pilih tanggal dan slot waktu baru untuk pesanan{' '}
-                <strong className="code-mono text-foreground">{order.bookingCode}</strong>.
-              </p>
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Pesanan <strong className="code-mono text-foreground">{order.bookingCode}</strong> akan
+          dibatalkan secara permanen dan tidak dapat diaktifkan kembali.
+        </p>
+        <div className="mt-5 flex items-center justify-end gap-3">
+          <Button variant="outline" size="default" onClick={() => setConfirmCancel(false)} disabled={cancelling}>
+            Kembali
+          </Button>
+          <Button variant="destructive" size="default" onClick={() => void handleConfirmCancel()} disabled={cancelling}>
+            {cancelling && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            <span>Ya, Batalkan</span>
+          </Button>
+        </div>
+      </Modal>
 
-              <form onSubmit={handleRescheduleSubmit} className="mt-4 space-y-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="reschedule-date">Tanggal Baru</Label>
-                  <DatePicker
-                    id="reschedule-date"
-                    value={rescheduleDate}
-                    onChange={setRescheduleDate}
-                    minDate={new Date().toISOString().slice(0, 10)}
-                  />
-                </div>
+      {/* Animated Reschedule Order Modal */}
+      <Modal
+        open={rescheduleOpen}
+        onClose={() => !rescheduling && setRescheduleOpen(false)}
+        canClose={!rescheduling}
+        ariaLabel="Ubah Jadwal Pesanan"
+        className="max-w-md"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-display text-lg font-bold text-foreground">Ubah Jadwal Pesanan</h2>
+          <button
+            type="button"
+            onClick={() => !rescheduling && setRescheduleOpen(false)}
+            aria-label="Tutup"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          Pilih tanggal dan slot waktu baru untuk pesanan{' '}
+          <strong className="code-mono text-foreground">{order.bookingCode}</strong>.
+        </p>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="reschedule-slot">Slot Waktu Baru</Label>
-                  <SelectDropdown
-                    id="reschedule-slot"
-                    value={rescheduleSlot}
-                    onChange={(v) => setRescheduleSlot(v as TimeSlot)}
-                    shape="field"
-                    className="w-full"
-                    options={(['MORNING', 'AFTERNOON', 'EVENING'] as TimeSlot[]).map((slot) => ({
-                      value: slot,
-                      label: TIME_SLOT_LABELS[slot],
-                    }))}
-                  />
-                </div>
+        <form onSubmit={handleRescheduleSubmit} className="mt-4 space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="reschedule-date">Tanggal Baru</Label>
+            <DatePicker
+              id="reschedule-date"
+              value={rescheduleDate}
+              onChange={setRescheduleDate}
+              minDate={new Date().toISOString().slice(0, 10)}
+            />
+          </div>
 
-                <div className="flex items-center justify-end gap-3 pt-1">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="default"
-                    onClick={() => setRescheduleOpen(false)}
-                    disabled={rescheduling}
-                  >
-                    Batal
-                  </Button>
-                  <Button type="submit" size="default" disabled={rescheduling}>
-                    {rescheduling && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                    <span>Simpan Jadwal</span>
-                  </Button>
-                </div>
-              </form>
-            </div>
-          </div>,
-          document.body
-        )}
+          <div className="space-y-1.5">
+            <Label htmlFor="reschedule-slot">Slot Waktu Baru</Label>
+            <SelectDropdown
+              id="reschedule-slot"
+              value={rescheduleSlot}
+              onChange={(v) => setRescheduleSlot(v as TimeSlot)}
+              shape="field"
+              className="w-full"
+              options={(['MORNING', 'AFTERNOON', 'EVENING'] as TimeSlot[]).map((slot) => ({
+                value: slot,
+                label: TIME_SLOT_LABELS[slot],
+              }))}
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="default"
+              onClick={() => setRescheduleOpen(false)}
+              disabled={rescheduling}
+            >
+              Batal
+            </Button>
+            <Button type="submit" size="default" disabled={rescheduling}>
+              {rescheduling && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              <span>Simpan Jadwal</span>
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

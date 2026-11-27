@@ -204,19 +204,21 @@ export function UserOrdersPage() {
             </div>
           </div>
 
-          {/* Waste Category Items */}
-          <div className="flex flex-wrap gap-1.5">
-            {order.items.map((item) => (
-              <span
-                key={item.id}
-                className="rounded-full bg-background px-3 py-1 text-xs font-medium text-foreground/85"
-              >
-                {item.wasteCategory.name}{' '}
+          {/* Waste Category Items (strictly 1 row: first item + "+N lainnya" for uniform card height) */}
+          <div className="flex items-center gap-1.5 overflow-hidden">
+            {order.items[0] && (
+              <span className="min-w-0 truncate rounded-full bg-background px-3 py-1 text-xs font-medium text-foreground/85">
+                {order.items[0].wasteCategory.name}{' '}
                 <span className="tabular-data text-muted-foreground">
-                  {formatKg(item.actualWeightKg ?? item.estimatedWeightKg, 1)}
+                  {formatKg(order.items[0].actualWeightKg ?? order.items[0].estimatedWeightKg, 1)}
                 </span>
               </span>
-            ))}
+            )}
+            {order.items.length > 1 && (
+              <span className="tabular-data shrink-0 whitespace-nowrap rounded-full bg-[#E9F4F4] px-2.5 py-1 text-xs font-semibold text-[#155E63]">
+                +{order.items.length - 1} lainnya
+              </span>
+            )}
           </div>
         </div>
 

@@ -1,5 +1,4 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -25,6 +24,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Modal } from '@/components/ui/modal';
 import { SelectDropdown } from '@/components/ui/select-dropdown';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { getCitizenEcoTier } from '@/lib/gamification';
@@ -235,26 +235,6 @@ export function CreateOrderPage() {
       setSubmitting(false);
     }
   }
-
-  // 0px-shift scroll lock for Order Created Success Dialog
-  useEffect(() => {
-    if (!createdOrder) return;
-    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-    const prevHtmlOverflow = document.documentElement.style.overflow;
-    const prevBodyPaddingRight = document.body.style.paddingRight;
-
-    document.documentElement.style.overflow = 'hidden';
-    if (scrollbarWidth > 0) {
-      document.body.style.paddingRight = `${scrollbarWidth}px`;
-      document.documentElement.style.setProperty('--modal-scrollbar-comp', `${scrollbarWidth}px`);
-    }
-
-    return () => {
-      document.documentElement.style.overflow = prevHtmlOverflow;
-      document.body.style.paddingRight = prevBodyPaddingRight;
-      document.documentElement.style.removeProperty('--modal-scrollbar-comp');
-    };
-  }, [createdOrder]);
 
   return (
     <div className="space-y-6">
@@ -738,102 +718,93 @@ export function CreateOrderPage() {
         </div>
       </form>
 
-      {/* Portaled 0px-Shift Order Created Success Dialog (for both PICKUP & SELF_DROPOFF) */}
-      {createdOrder &&
-        createPortal(
-          <div
-            className="animate-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Pesanan berhasil dibuat"
-          >
-            <div className="ios-card animate-modal-enter max-h-[90vh] w-full max-w-md overflow-x-hidden overflow-y-auto border border-border bg-card p-6 text-center shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
-              {/* Animated SVG Checkmark */}
-              <div className="animate-success-pop mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
-                <svg
-                  width="28"
-                  height="28"
-                  viewBox="0 0 28 28"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M6.5 14.5L11.5 19.5L21.5 9.5"
-                    stroke="#155E63"
-                    strokeWidth="2.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="animate-check-draw"
-                  />
-                </svg>
-              </div>
+      {/* Animated Order Created Success Dialog (for both PICKUP & SELF_DROPOFF) */}
+      <Modal
+        open={Boolean(createdOrder)}
+        onClose={() => setCreatedOrder(null)}
+        canClose={false}
+        ariaLabel="Pesanan berhasil dibuat"
+        className="max-w-md text-center"
+      >
+        {createdOrder && (
+          <>
+            {/* Animated SVG Checkmark */}
+            <div className="animate-success-pop mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
+              <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                <path
+                  d="M6.5 14.5L11.5 19.5L21.5 9.5"
+                  stroke="#155E63"
+                  strokeWidth="2.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="animate-check-draw"
+                />
+              </svg>
+            </div>
 
-              <h2 className="mt-4 font-display text-xl font-bold text-foreground">
-                {createdOrder.mode === 'SELF_DROPOFF'
-                  ? 'Booking Setor Mandiri Siap'
-                  : 'Pesanan Penjemputan Dibuat'}
-              </h2>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                {createdOrder.mode === 'SELF_DROPOFF' ? (
+            <h2 className="mt-4 font-display text-xl font-bold text-foreground">
+              {createdOrder.mode === 'SELF_DROPOFF'
+                ? 'Booking Setor Mandiri Siap'
+                : 'Pesanan Penjemputan Dibuat'}
+            </h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+              {createdOrder.mode === 'SELF_DROPOFF' ? (
+                <>
+                  Tunjukkan kode atau QR ini ke petugas di{' '}
+                  <strong className="text-foreground">{createdOrder.dropPoint?.name}</strong>.
+                </>
+              ) : (
+                <>Pesanan Anda telah masuk antrean penjemputan sesuai jadwal yang dipilih.</>
+              )}
+            </p>
+
+            {createdOrder.mode === 'SELF_DROPOFF' && (
+              <div className="ios-subcard mx-auto mt-4 w-fit border border-border bg-white p-4">
+                <QRCodeSVG value={createdOrder.bookingCode} size={168} fgColor="#18181B" />
+              </div>
+            )}
+
+            <div className="ios-subcard mt-4 flex items-center justify-between gap-3 bg-background px-4 py-3 text-left">
+              <div>
+                <p className="text-[11px] text-muted-foreground">Kode booking</p>
+                <p className="code-mono text-sm font-bold tracking-wider text-foreground">
+                  {createdOrder.bookingCode}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleCopyCreatedCode(createdOrder.bookingCode)}
+              >
+                {copiedCode ? (
                   <>
-                    Tunjukkan kode atau QR ini ke petugas di{' '}
-                    <strong className="text-foreground">{createdOrder.dropPoint?.name}</strong>.
+                    <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
+                    <span>Tersalin</span>
                   </>
                 ) : (
                   <>
-                    Pesanan Anda telah masuk antrean penjemputan sesuai jadwal yang dipilih.
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Salin</span>
                   </>
                 )}
-              </p>
-
-              {createdOrder.mode === 'SELF_DROPOFF' && (
-                <div className="ios-subcard mx-auto mt-4 w-fit border border-border bg-white p-4">
-                  <QRCodeSVG value={createdOrder.bookingCode} size={168} fgColor="#18181B" />
-                </div>
-              )}
-
-              <div className="ios-subcard mt-4 flex items-center justify-between gap-3 bg-background px-4 py-3 text-left">
-                <div>
-                  <p className="text-[11px] text-muted-foreground">Kode booking</p>
-                  <p className="code-mono text-sm font-bold tracking-wider text-foreground">
-                    {createdOrder.bookingCode}
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleCopyCreatedCode(createdOrder.bookingCode)}
-                >
-                  {copiedCode ? (
-                    <>
-                      <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
-                      <span>Tersalin</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Salin</span>
-                    </>
-                  )}
-                </Button>
-              </div>
-
-              <div className="mt-5 grid grid-cols-2 gap-3">
-                <Button asChild variant="outline" size="default" className="w-full">
-                  <Link to="/orders">Daftar Pesanan</Link>
-                </Button>
-                <Button asChild size="default" className="w-full">
-                  <Link to={`/orders/${createdOrder.id}`}>
-                    <span>Lihat Detail</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </Button>
-              </div>
+              </Button>
             </div>
-          </div>,
-          document.body
+
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <Button asChild variant="outline" size="default" className="w-full">
+                <Link to="/orders">Daftar Pesanan</Link>
+              </Button>
+              <Button asChild size="default" className="w-full">
+                <Link to={`/orders/${createdOrder.id}`}>
+                  <span>Lihat Detail</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
+          </>
         )}
+      </Modal>
     </div>
   );
 }
