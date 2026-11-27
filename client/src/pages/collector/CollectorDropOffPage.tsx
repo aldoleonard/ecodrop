@@ -395,7 +395,7 @@ export function CollectorDropOffPage() {
                     onChange={(e) => setBookingCode(e.target.value.toUpperCase())}
                     placeholder="Ketik kode ECO-XXXX..."
                     aria-label="Kode Booking"
-                    className="code-mono flex h-11 w-full rounded-full border border-input bg-background/70 pl-11 pr-11 text-sm font-semibold uppercase tracking-wider text-foreground placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-muted-foreground transition-colors focus-visible:border-[1.5px] focus-visible:border-primary focus-visible:bg-card focus-visible:outline-none"
+                    className="code-mono flex h-10 w-full rounded-full border border-input bg-background/70 pl-10 pr-10 text-sm font-semibold uppercase tracking-wider text-foreground placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-muted-foreground transition-colors focus-visible:border-[1.5px] focus-visible:border-primary focus-visible:bg-card focus-visible:outline-none"
                   />
                   {bookingCode && (
                     <button

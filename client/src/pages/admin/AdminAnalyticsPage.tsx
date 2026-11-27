@@ -308,7 +308,7 @@ export function AdminAnalyticsPage() {
 
             <Button
               asChild
-              size="lg"
+              size="default"
               className="mt-1 min-h-[48px] w-full justify-between rounded-full bg-white px-5 text-foreground hover:bg-white/90"
             >
               <Link to="/admin/dispatch">
@@ -477,7 +477,7 @@ export function AdminAnalyticsPage() {
 
             <Button
               variant="default"
-              size="lg"
+              size="default"
               className="min-h-[48px] w-full rounded-full"
               disabled={exporting}
               onClick={() => void handleExportCsv()}

@@ -783,7 +783,7 @@ export function CollectorTasksPage() {
                       <div className="mt-5 flex flex-col gap-2 border-t border-border/80 pt-4">
                         <div className="flex flex-col gap-2 sm:flex-row">
                           {mapsUrl && (
-                            <Button asChild variant="outline" size="lg" className="flex-1">
+                            <Button asChild variant="outline" size="default" className="flex-1">
                               <a href={mapsUrl} target="_blank" rel="noopener noreferrer">
                                 <Navigation className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
                                 <span>Google Maps</span>
@@ -794,7 +794,7 @@ export function CollectorTasksPage() {
 
                           {order.status === 'ASSIGNED' && (
                             <Button
-                              size="lg"
+                              size="default"
                               className="flex-1"
                               disabled={startingId === order.id}
                               onClick={() => void handleStartTrip(order)}
@@ -809,7 +809,7 @@ export function CollectorTasksPage() {
                           )}
 
                           {order.status === 'ON_THE_WAY' && (
-                            <Button size="lg" className="flex-1" onClick={() => setWeighTarget(order)}>
+                            <Button size="default" className="flex-1" onClick={() => setWeighTarget(order)}>
                               <Scale className="h-4 w-4" aria-hidden="true" />
                               <span>Timbang &amp; Selesaikan</span>
                             </Button>
@@ -945,7 +945,7 @@ export function CollectorTasksPage() {
                       <Button
                         type="button"
                         variant="outline"
-                        size="lg"
+                        size="default"
                         className="sm:w-auto"
                         onClick={() => setDetailTarget(order)}
                       >
@@ -953,7 +953,7 @@ export function CollectorTasksPage() {
                         <span>Detail</span>
                       </Button>
                       <Button
-                        size="lg"
+                        size="default"
                         className="flex-1"
                         disabled={claimingId === order.id}
                         onClick={() => void handleClaimOrder(order)}

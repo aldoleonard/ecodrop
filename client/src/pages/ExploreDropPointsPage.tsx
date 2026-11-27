@@ -615,7 +615,7 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
 
                 <div className="mt-4 shrink-0 pt-1">
                   <Button
-                    size="lg"
+                    size="default"
                     className="w-full"
                     disabled={selected.capacityStatus === 'FULL' || !selected.isActive}
                     onClick={() => handleDropOffCta(selected)}

@@ -969,7 +969,7 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
 
                 <Button
                   type="submit"
-                  size="lg"
+                  size="default"
                   className="w-full"
                   disabled={submittingPayout || !canAffordMin || exceedsBalance}
                 >

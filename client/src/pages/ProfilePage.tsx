@@ -346,7 +346,7 @@ export function ProfilePage() {
               </div>
 
               <div className="flex justify-end pt-1">
-                <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={savingProfile}>
+                <Button type="submit" size="default" className="w-full sm:w-auto" disabled={savingProfile}>
                   {savingProfile ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -506,7 +506,7 @@ export function ProfilePage() {
                     </p>
                   </div>
 
-                  <Button type="submit" variant="outline" size="lg" disabled={savingPassword} className="w-full">
+                  <Button type="submit" variant="outline" size="default" disabled={savingPassword} className="w-full">
                     {savingPassword ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

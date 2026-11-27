@@ -703,7 +703,7 @@ export function CreateOrderPage() {
                 Tarif poin dikunci saat pesanan dibuat. Poin final dihitung dari hasil timbangan aktual petugas.
               </p>
 
-              <Button type="submit" size="lg" className="w-full" disabled={submitting || loadingMaster}>
+              <Button type="submit" size="default" className="w-full" disabled={submitting || loadingMaster}>
                 {submitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
