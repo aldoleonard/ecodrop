@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowUpRight,
-  Award,
   Banknote,
   Check,
   Compass,
@@ -17,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
+import { TierEmblem } from '@/components/gamification/GamificationArtwork';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -554,18 +554,16 @@ export function UserDashboardPage() {
                 <Card>
                   <CardHeader className="flex flex-row items-start justify-between gap-3 pb-3">
                     <div className="flex min-w-0 items-start gap-3">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-[#E9F4F4] text-[#155E63]">
-                        <Award className="h-5 w-5" aria-hidden="true" />
-                      </span>
+                      <TierEmblem level={ecoTier.level} size={44} />
                       <div className="min-w-0">
                         <CardTitle className="truncate text-base">
                           Eco-Tier: {ecoTier.name}
                         </CardTitle>
                         <CardDescription className="mt-0.5 text-xs">
                           Level {ecoTier.level}/{ecoTier.totalLevels} ·{' '}
-                          {ecoTier.nextTierName
-                            ? `${formatKg(ecoTier.remainingKg, 1)} lagi menuju ${ecoTier.nextTierName}`
-                            : 'Tier tertinggi tercapai'}
+                          {ecoTier.bonusPercent > 0
+                            ? `Bonus +${ecoTier.bonusPercent}% poin`
+                            : 'Akses standar warga'}
                         </CardDescription>
                       </div>
                     </div>
@@ -585,7 +583,9 @@ export function UserDashboardPage() {
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-muted-foreground">
-                          {ecoTier.nextTierName ? `Progres ke ${ecoTier.nextTierName}` : 'Progres tier'}
+                          {ecoTier.nextTierName
+                            ? `${formatKg(ecoTier.remainingKg, 1)} lagi menuju ${ecoTier.nextTierName}`
+                            : 'Tier tertinggi tercapai'}
                         </span>
                         <span className="tabular-data font-bold text-[#155E63]">
                           {ecoTier.progressPercent}%
@@ -667,8 +667,8 @@ export function UserDashboardPage() {
                       </CardDescription>
                     </div>
                     <Link
-                      to="/achievements"
-                      aria-label="Buka halaman Pencapaian dan Tier"
+                      to="/achievements?tab=leaderboard"
+                      aria-label="Buka papan peringkat Top 10"
                       className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
                     >
                       <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -772,15 +772,13 @@ export function UserDashboardPage() {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
-                    <Award className="h-5 w-5" aria-hidden="true" />
-                  </span>
+                  <TierEmblem level={ecoTier.level} size={44} />
                   <div>
                     <h2 className="font-display text-lg font-bold text-foreground">
                       Sistem Eco-Tier Warga
                     </h2>
                     <p className="text-xs text-muted-foreground">
-                      Tingkatan kontribusi berdasarkan total limbah terverifikasi Anda.
+                      Tingkatkan kontribusi untuk bonus Eco-Points otomatis di setiap setoran.
                     </p>
                   </div>
                 </div>
@@ -812,35 +810,43 @@ export function UserDashboardPage() {
                             : 'border border-dashed border-border bg-background/60 opacity-75'
                       )}
                     >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p
-                            className={cn(
-                              'font-display text-sm font-bold',
-                              isUnlocked ? 'text-foreground' : 'text-muted-foreground'
+                      <div className="flex min-w-0 items-start gap-3">
+                        <TierEmblem level={idx + 1} size={40} />
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p
+                              className={cn(
+                                'font-display text-sm font-bold',
+                                isUnlocked ? 'text-foreground' : 'text-muted-foreground'
+                              )}
+                            >
+                              Level {idx + 1} · {tier.name}
+                            </p>
+                            {isCurrent && (
+                              <span className="whitespace-nowrap rounded-full bg-[#155E63] px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                                Tier Anda
+                              </span>
                             )}
-                          >
-                            Level {idx + 1} · {tier.name}
+                            {isCompleted && (
+                              <span className="whitespace-nowrap rounded-full bg-background px-2.5 py-0.5 text-[10px] font-semibold text-[#155E63]">
+                                Terlewati
+                              </span>
+                            )}
+                            {!isUnlocked && (
+                              <span className="whitespace-nowrap rounded-full bg-card px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                                Terkunci
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 text-xs font-semibold text-[#155E63]">
+                            {tier.bonusPercent > 0
+                              ? `Bonus +${tier.bonusPercent}% Eco-Points tiap setoran`
+                              : 'Akses standar warga'}
                           </p>
-                          {isCurrent && (
-                            <span className="whitespace-nowrap rounded-full bg-[#155E63] px-2.5 py-0.5 text-[10px] font-semibold text-white">
-                              Tier Anda
-                            </span>
-                          )}
-                          {isCompleted && (
-                            <span className="whitespace-nowrap rounded-full bg-background px-2.5 py-0.5 text-[10px] font-semibold text-[#155E63]">
-                              Terlewati
-                            </span>
-                          )}
-                          {!isUnlocked && (
-                            <span className="whitespace-nowrap rounded-full bg-card px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                              Terkunci
-                            </span>
-                          )}
+                          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                            {tier.description}
+                          </p>
                         </div>
-                        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                          {tier.description}
-                        </p>
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1.5">
                         <span
