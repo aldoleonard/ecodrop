@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import {
   ArrowRight,
@@ -26,14 +26,29 @@ import { DropPoint, WasteCategory } from '@/types/spatial';
 
 const BANDUNG_CENTER: [number, number] = [-6.9147, 107.6098];
 
-function createLandingPinIcon(status: DropPoint['capacityStatus']) {
+function createLandingPinIcon(status: DropPoint['capacityStatus'], isActive = false) {
   const fill =
     status === 'FULL' ? '#9B2242' : status === 'NEAR_FULL' ? '#8A5A12' : '#155E63';
+  const halo =
+    status === 'FULL'
+      ? 'rgba(155,34,66,0.26)'
+      : status === 'NEAR_FULL'
+        ? 'rgba(138,90,18,0.26)'
+        : 'rgba(21,94,99,0.26)';
+  const size = isActive ? 30 : 22;
+  const shadow = isActive
+    ? `0 0 0 7px ${halo}, 0 6px 16px rgba(24,24,27,0.35)`
+    : '0 4px 12px rgba(24,24,27,0.3)';
+  const innerDot = isActive
+    ? '<span style="width:8px;height:8px;border-radius:9999px;background:#FFFFFF;display:block;"></span>'
+    : '';
+
   return L.divIcon({
     className: 'custom-dp-marker',
-    html: `<div style="width:24px;height:24px;border-radius:9999px;background:${fill};border:3px solid #FFFFFF;box-shadow:0 4px 12px rgba(24,24,27,0.35);"></div>`,
-    iconSize: [24, 24],
-    iconAnchor: [12, 12],
+    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${fill};border:3px solid #FFFFFF;box-shadow:${shadow};display:flex;align-items:center;justify-content:center;transition:transform 150ms ease-out;">${innerDot}</div>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    popupAnchor: [0, -(size / 2 + 4)],
   });
 }
 
@@ -88,6 +103,15 @@ export function LandingPage() {
   const [stepMode, setStepMode] = useState<'pickup' | 'dropoff'>('pickup');
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSectionId | null>(null);
+  const markerRefs = useRef<Record<string, L.Marker | null>>({});
+
+  useEffect(() => {
+    if (!selectedDropPointId) return;
+    const marker = markerRefs.current[selectedDropPointId];
+    if (marker) {
+      marker.openPopup();
+    }
+  }, [selectedDropPointId]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -853,11 +877,16 @@ export function LandingPage() {
                   <MapFocusController target={selectedDropPoint} />
                   {dropPoints.map((dp) => {
                     const status = getCapacityBadge(dp.capacityStatus);
+                    const isSelected = selectedDropPointId === dp.id;
                     return (
                       <Marker
                         key={dp.id}
+                        ref={(instance) => {
+                          markerRefs.current[dp.id] = instance;
+                        }}
                         position={[dp.lat, dp.lng]}
-                        icon={createLandingPinIcon(dp.capacityStatus)}
+                        zIndexOffset={isSelected ? 1000 : 0}
+                        icon={createLandingPinIcon(dp.capacityStatus, isSelected)}
                         eventHandlers={{
                           click: () => setSelectedDropPointId(dp.id),
                         }}
