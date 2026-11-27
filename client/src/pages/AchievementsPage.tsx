@@ -166,14 +166,14 @@ export function AchievementsPage() {
   const challengeUnit = achievements?.monthlyChallenge.unitLabel ?? 'kategori';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Editorial Header + Inline Gamification Summary */}
-      <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
           <p className="text-sm font-medium text-muted-foreground">
             Komunitas &amp; Pencapaian · Kota Bandung
           </p>
-          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[32px]">
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[30px]">
             Profil, Misi &amp; Peringkat
           </h1>
         </div>
@@ -258,8 +258,8 @@ export function AchievementsPage() {
         /* TAB 1: Self Public Profile Showcase + 4 Illustrated Eco-Tier Levels */
         <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
           {/* Left (5 cols): Your Public Profile Preview Card (Dark Anchor) */}
-          <div className="ios-card flex flex-col justify-between gap-5 border border-[#27272A] bg-[#18181B] p-6 text-white lg:col-span-5">
-            <div className="space-y-4">
+          <div className="ios-card flex flex-col justify-between gap-4 border border-[#27272A] bg-[#18181B] p-5 text-white lg:col-span-5">
+            <div className="space-y-3.5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-[#94D2D6]">
@@ -353,13 +353,13 @@ export function AchievementsPage() {
 
           {/* Right (7 cols): All 4 Eco-Tier Levels & Real Point Bonus */}
           <Card className="flex flex-col lg:col-span-7">
-            <CardHeader className="pb-4">
+            <CardHeader className="p-5 pb-3">
               <CardTitle>Tingkatan Eco-Tier &amp; Bonus Poin</CardTitle>
               <CardDescription>
                 Semakin tinggi tier Anda, semakin besar bonus Eco-Points otomatis di setiap setoran selesai.
               </CardDescription>
             </CardHeader>
-            <CardContent className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
+            <CardContent className="grid flex-1 grid-cols-1 gap-3 p-5 pt-0 sm:grid-cols-2">
               {CITIZEN_TIERS.map((tier, idx) => {
                 const isCurrent = ecoTier.level === idx + 1;
                 const isUnlocked = (summary?.totalWeightKg ?? 0) >= tier.minKg;
@@ -569,7 +569,7 @@ export function AchievementsPage() {
             <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
               <div>
                 <CardTitle>Papan Peringkat Komunitas Bandung (Top 10)</CardTitle>
-                <CardDescription>
+                <CardDescription className="mt-1">
                   Klik warga atau kurir untuk melihat profil publik, lencana, dan grafik performa kurir.
                 </CardDescription>
               </div>
@@ -603,9 +603,11 @@ export function AchievementsPage() {
                 </button>
               </div>
             </div>
+          </CardHeader>
 
+          <CardContent className="space-y-4">
             {lbTab === 'citizens' && (
-              <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="inline-flex self-start rounded-full border border-border bg-background p-1">
                   <button
                     type="button"
@@ -652,9 +654,6 @@ export function AchievementsPage() {
                 )}
               </div>
             )}
-          </CardHeader>
-
-          <CardContent>
             {lbLoading ? (
               <div className="space-y-2.5">
                 {[1, 2, 3, 4].map((n) => (
