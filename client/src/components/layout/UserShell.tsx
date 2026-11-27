@@ -1,9 +1,13 @@
+import { useEffect, useRef, useState } from 'react';
 import {
+  Award,
+  ChevronDown,
   ClipboardList,
   Compass,
   Gift,
   LayoutDashboard,
   LogOut,
+  User,
   Wallet,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -27,6 +31,31 @@ export function UserShell() {
   const location = useLocation();
   const isMapRoute = location.pathname === '/explore';
 
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
+
   const initials = (user?.fullName ?? 'U')
     .split(' ')
     .slice(0, 2)
@@ -34,6 +63,7 @@ export function UserShell() {
     .join('');
 
   async function handleLogout() {
+    setMenuOpen(false);
     await logout();
     toast.success('Anda telah keluar dari akun');
     navigate('/login', { replace: true });
@@ -55,7 +85,7 @@ export function UserShell() {
             <EcoDropLogo size="md" />
           </Link>
 
-          {/* Clean Underline Navigation (replaces overused floating pill bar) */}
+          {/* Clean Underline Navigation */}
           <nav aria-label="Navigasi Warga" className="hidden h-full items-center gap-1 lg:flex">
             {USER_NAV.map((item) => (
               <NavLink
@@ -75,7 +105,7 @@ export function UserShell() {
             ))}
           </nav>
 
-          {/* Calm Right Utility Cluster (no competing pills or live dots) */}
+          {/* Right Utility Cluster with Avatar Dropdown */}
           <div className="flex items-center gap-1.5 sm:gap-2">
             {user && (
               <Link
@@ -91,29 +121,79 @@ export function UserShell() {
 
             <NotificationBell />
 
-            <NavLink
-              to="/profile"
-              className={({ isActive }) =>
-                cn(
-                  'inline-flex h-9 items-center gap-2 rounded-full px-2 pr-3 text-sm font-medium transition-colors',
-                  isActive ? 'bg-muted text-foreground' : 'text-foreground hover:bg-muted/70'
-                )
-              }
-            >
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
-                {initials}
-              </span>
-              <span className="hidden max-w-[120px] truncate sm:inline">{user?.fullName}</span>
-            </NavLink>
+            <div className="relative" ref={menuRef}>
+              <button
+                type="button"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                aria-expanded={menuOpen}
+                aria-haspopup="menu"
+                aria-label="Menu akun warga"
+                className={cn(
+                  'inline-flex h-9 items-center gap-2 rounded-full px-2 pr-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  menuOpen ? 'bg-muted text-foreground' : 'text-foreground hover:bg-muted/70'
+                )}
+              >
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
+                  {initials}
+                </span>
+                <span className="hidden max-w-[120px] truncate sm:inline">{user?.fullName}</span>
+                <ChevronDown
+                  className={cn(
+                    'hidden h-3.5 w-3.5 text-muted-foreground transition-transform duration-150 sm:block',
+                    menuOpen && 'rotate-180'
+                  )}
+                  aria-hidden="true"
+                />
+              </button>
 
-            <button
-              type="button"
-              onClick={handleLogout}
-              aria-label="Keluar dari akun"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-            </button>
+              {menuOpen && (
+                <div
+                  role="menu"
+                  className="ios-subcard animate-popover-in absolute right-0 mt-2 w-60 border border-border bg-card p-2 shadow-[0_14px_36px_rgba(24,24,27,0.12)]"
+                >
+                  <div className="border-b border-border/80 px-3 py-2.5">
+                    <p className="truncate font-display text-sm font-bold text-foreground">
+                      {user?.fullName}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
+                  </div>
+
+                  <div className="mt-1.5 space-y-0.5">
+                    <Link
+                      to="/profile"
+                      role="menuitem"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-background"
+                    >
+                      <User className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                      <span>Pengaturan Akun</span>
+                    </Link>
+
+                    <Link
+                      to="/wallet"
+                      role="menuitem"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-background"
+                    >
+                      <Award className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
+                      <span>Lencana &amp; Tantangan</span>
+                    </Link>
+                  </div>
+
+                  <div className="mt-1.5 border-t border-border/80 pt-1.5">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleLogout}
+                      className="flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-sm font-medium text-[#9B2242] transition-colors hover:bg-destructive-soft"
+                    >
+                      <LogOut className="h-4 w-4" aria-hidden="true" />
+                      <span>Keluar</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </header>

@@ -243,7 +243,7 @@ export function UserDashboardPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between rounded-full bg-white/[0.07] px-4 py-3 text-xs">
+              <div className="ios-subcard flex items-center justify-between bg-white/[0.07] px-4 py-3 text-xs">
                 <span className="inline-flex items-center gap-2 text-zinc-300">
                   <Lock className="h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden="true" />
                   <span>Poin tertahan (Payout hold)</span>
@@ -415,7 +415,7 @@ export function UserDashboardPage() {
                           navigate(`/orders/${ord.id}`);
                         }
                       }}
-                      className="ios-subcard group grid flex-1 grid-cols-1 items-center gap-2 bg-background/70 px-3.5 py-3 transition-colors duration-150 hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-12 sm:gap-3"
+                      className="ios-subcard group grid grid-cols-1 items-center gap-2 bg-background/70 px-3.5 py-3 transition-colors duration-150 hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-12 sm:gap-3"
                     >
                       <div className="flex items-center justify-between sm:col-span-2 sm:block">
                         <p className="code-mono text-xs font-semibold text-foreground">{ord.bookingCode}</p>
@@ -637,7 +637,7 @@ export function UserDashboardPage() {
                     </div>
 
                     {leaderboard.myRank && (
-                      <div className="flex items-center justify-between rounded-full bg-background px-4 py-3 text-xs">
+                      <div className="ios-subcard flex items-center justify-between bg-background px-4 py-3 text-xs">
                         <span className="font-medium text-muted-foreground">Posisi Anda saat ini</span>
                         <span className="tabular-data font-display text-sm font-bold text-[#155E63]">
                           Peringkat #{leaderboard.myRank.rank} · {formatKg(leaderboard.myRank.totalKg, 1)}
@@ -662,57 +662,112 @@ export function UserDashboardPage() {
                     </span>
                   </div>
                 </CardHeader>
-                <CardContent className="flex flex-1 flex-col">
-                  {leaderboard.topCitizens.length === 0 ? (
-                    <div className="ios-subcard flex flex-1 items-center justify-center bg-background p-6 text-center text-xs text-muted-foreground">
-                      Belum ada data setoran selesai di Bandung.
-                    </div>
-                  ) : (
-                    <div className="flex flex-1 flex-col gap-2.5">
-                      {leaderboard.topCitizens.slice(0, 5).map((entry) => (
+                <CardContent className="flex flex-1 flex-col justify-between gap-2.5">
+                  {[1, 2, 3].map((slotRank) => {
+                    const entry = leaderboard.topCitizens[slotRank - 1];
+                    if (!entry) {
+                      return (
                         <div
-                          key={entry.userId}
-                          className={cn(
-                            'ios-subcard flex flex-1 items-center justify-between gap-3 px-4 py-3 text-sm',
-                            entry.isCurrentUser
-                              ? 'bg-[#E9F4F4] ring-1 ring-inset ring-[#155E63]/25'
-                              : 'bg-background'
-                          )}
+                          key={`empty-rank-${slotRank}`}
+                          className="ios-subcard flex min-h-[76px] items-center justify-between gap-3 border border-dashed border-border bg-background/50 px-4 py-3.5 text-sm"
                         >
                           <div className="flex min-w-0 items-center gap-3">
-                            <span
-                              className={cn(
-                                'tabular-data flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold',
-                                entry.rank === 1
-                                  ? 'bg-[#18181B] text-white'
-                                  : entry.rank <= 3
-                                    ? 'bg-[#155E63] text-white'
-                                    : 'bg-card text-muted-foreground'
-                              )}
-                            >
-                              {entry.rank}
+                            <span className="tabular-data flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-card text-xs font-bold text-muted-foreground">
+                              {slotRank}
                             </span>
                             <div className="min-w-0">
-                              <p className="truncate font-semibold text-foreground">
-                                {entry.fullName}
-                                {entry.isCurrentUser && (
-                                  <span className="ml-1.5 text-xs font-medium text-[#155E63]">
-                                    (Anda)
-                                  </span>
-                                )}
+                              <p className="font-medium text-muted-foreground">
+                                Posisi #{slotRank} masih terbuka
                               </p>
-                              <p className="text-xs text-muted-foreground">
-                                {entry.completedOrders} setoran selesai · {entry.totalCo2Kg.toFixed(1)} kg CO₂e
+                              <p className="text-xs text-muted-foreground/80">
+                                Setor limbah terpilah untuk mengisi papan peringkat Bandung
                               </p>
                             </div>
                           </div>
-                          <span className="tabular-data shrink-0 font-display text-sm font-bold text-foreground">
-                            {formatKg(entry.totalKg, 1)}
+                          <span className="tabular-data shrink-0 text-xs font-medium text-muted-foreground">
+                            0,0 kg
                           </span>
                         </div>
-                      ))}
+                      );
+                    }
+
+                    return (
+                      <div
+                        key={entry.userId}
+                        className={cn(
+                          'ios-subcard flex min-h-[76px] items-center justify-between gap-3 px-4 py-3.5 text-sm',
+                          entry.isCurrentUser
+                            ? 'bg-[#E9F4F4] ring-1 ring-inset ring-[#155E63]/25'
+                            : 'bg-background'
+                        )}
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span
+                            className={cn(
+                              'tabular-data flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+                              entry.rank === 1
+                                ? 'bg-[#18181B] text-white'
+                                : entry.rank <= 3
+                                  ? 'bg-[#155E63] text-white'
+                                  : 'bg-card text-muted-foreground'
+                            )}
+                          >
+                            {entry.rank}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-foreground">
+                              {entry.fullName}
+                              {entry.isCurrentUser && (
+                                <span className="ml-1.5 text-xs font-medium text-[#155E63]">
+                                  (Anda)
+                                </span>
+                              )}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {entry.completedOrders} setoran selesai · {entry.totalCo2Kg.toFixed(1)} kg CO₂e
+                            </p>
+                          </div>
+                        </div>
+                        <span className="tabular-data shrink-0 font-display text-sm font-bold text-foreground">
+                          {formatKg(entry.totalKg, 1)}
+                        </span>
+                      </div>
+                    );
+                  })}
+
+                  {leaderboard.topCitizens.slice(3, 5).map((entry) => (
+                    <div
+                      key={entry.userId}
+                      className={cn(
+                        'ios-subcard flex min-h-[72px] items-center justify-between gap-3 px-4 py-3 text-sm',
+                        entry.isCurrentUser
+                          ? 'bg-[#E9F4F4] ring-1 ring-inset ring-[#155E63]/25'
+                          : 'bg-background'
+                      )}
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="tabular-data flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-card text-xs font-bold text-muted-foreground">
+                          {entry.rank}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-foreground">
+                            {entry.fullName}
+                            {entry.isCurrentUser && (
+                              <span className="ml-1.5 text-xs font-medium text-[#155E63]">
+                                (Anda)
+                              </span>
+                            )}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {entry.completedOrders} setoran selesai · {entry.totalCo2Kg.toFixed(1)} kg CO₂e
+                          </p>
+                        </div>
+                      </div>
+                      <span className="tabular-data shrink-0 font-display text-sm font-bold text-foreground">
+                        {formatKg(entry.totalKg, 1)}
+                      </span>
                     </div>
-                  )}
+                  ))}
                 </CardContent>
               </Card>
             </>

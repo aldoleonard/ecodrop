@@ -61,7 +61,12 @@
     overflow-x: clip;
   }
 
-  /* Seamlessly match the dimmed backdrop over the reserved scrollbar gutter while any modal is open */
+  /* Lock root scroll and seamlessly match dimmed backdrop while any modal is open */
+  html:has([role='dialog'][aria-modal='true']),
+  html:has([role='dialog'][aria-modal='true']) body {
+    overflow: hidden;
+  }
+
   html:has([role='dialog'][aria-modal='true']) {
     background-color: #7b7a79;
   }
