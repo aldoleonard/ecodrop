@@ -692,15 +692,15 @@ export function LandingPage() {
 
                 {/* Live Calculation Output — flex-1 so height aligns cleanly with left tariff card */}
                 <div className="grid flex-1 grid-cols-2 gap-3">
-                  <div className="ios-subcard flex flex-col justify-center bg-white/[0.07] p-4">
+                  <div className="ios-subcard flex min-w-0 flex-col justify-center bg-white/[0.07] p-4">
                     <p className="text-xs text-zinc-400">Estimasi poin</p>
-                    <p className="tabular-data mt-1 font-display text-2xl font-extrabold tracking-tight text-white">
+                    <p className="tabular-data mt-1 whitespace-nowrap font-display text-lg font-extrabold tracking-tight text-white sm:text-2xl">
                       +{formatPoints(simPoints)}
                     </p>
                   </div>
-                  <div className="ios-subcard flex flex-col justify-center bg-white/[0.07] p-4">
+                  <div className="ios-subcard flex min-w-0 flex-col justify-center bg-white/[0.07] p-4">
                     <p className="text-xs text-zinc-400">CO₂e dicegah</p>
-                    <p className="tabular-data mt-1 font-display text-2xl font-extrabold tracking-tight text-[#94D2D6]">
+                    <p className="tabular-data mt-1 whitespace-nowrap font-display text-lg font-extrabold tracking-tight text-[#94D2D6] sm:text-2xl">
                       {simCo2.toFixed(1)} kg
                     </p>
                   </div>
