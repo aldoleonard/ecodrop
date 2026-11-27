@@ -263,9 +263,40 @@ export function AchievementsPage() {
       </div>
 
       {loading && !summary ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12" aria-busy="true">
-          <Skeleton className="ios-card h-80 lg:col-span-5" />
-          <Skeleton className="ios-card h-80 lg:col-span-7" />
+        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12" aria-busy="true">
+          <span className="sr-only">Memuat profil dan pencapaian...</span>
+          <div className="ios-card flex flex-col justify-between gap-4 border border-border bg-card p-5 lg:col-span-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-2">
+                <Skeleton className="h-3.5 w-40 rounded-full" />
+                <Skeleton className="h-7 w-44 rounded-full" />
+                <Skeleton className="h-3.5 w-36 rounded-full" />
+              </div>
+              <Skeleton className="h-12 w-12 shrink-0 rounded-2xl" />
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <Skeleton className="ios-subcard h-14" />
+              <Skeleton className="ios-subcard h-14" />
+              <Skeleton className="ios-subcard h-14" />
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <Skeleton className="ios-subcard h-20" />
+              <Skeleton className="ios-subcard h-20" />
+              <Skeleton className="ios-subcard h-20" />
+            </div>
+            <Skeleton className="ios-subcard h-16 w-full" />
+          </div>
+          <div className="ios-card flex flex-col justify-between gap-4 border border-border bg-card p-5 lg:col-span-7">
+            <div className="space-y-1.5">
+              <Skeleton className="h-5 w-52 rounded-full" />
+              <Skeleton className="h-3.5 w-72 max-w-full rounded-full" />
+            </div>
+            <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
+              {[1, 2, 3, 4].map((n) => (
+                <Skeleton key={n} className="ios-subcard h-36 w-full" />
+              ))}
+            </div>
+          </div>
         </div>
       ) : activeTab === 'profile' ? (
         /* TAB 1: Self Public Profile Showcase + 4 Illustrated Eco-Tier Levels (compact single-screen desktop fit) */
