@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
@@ -295,8 +296,67 @@ export interface RadarMetric {
   value: number;
 }
 
+const RADAR_DESCRIPTIONS: Record<string, string> = {
+  speed: 'Ketepatan datang sesuai slot waktu dan kecepatan penanganan jemputan.',
+  accuracy: 'Kesesuaian timbangan aktual serta konsistensi penyelesaian tugas.',
+  friendliness: 'Sikap ramah, sopan, dan komunikatif berdasarkan ulasan warga.',
+  neatness: 'Kerapian penanganan limbah terpilah saat penjemputan di lokasi.',
+  consistency: 'Tingkat penyelesaian tugas tanpa penolakan dan keaktifan rutin.',
+  impact: 'Total akumulasi berat limbah daur ulang yang berhasil diangkut.',
+};
+
 /**
- * Editorial Hexagonal Radar Chart (matches dark matte analytical aesthetic with dashed rings & % axes).
+ * Custom Swiss editorial SVG emblems for Courier Ranks (Kurir Lapangan, Kurir Andalan, Kapten Rute).
+ */
+export function CollectorRankEmblem({
+  totalKg,
+  size = 48,
+  className,
+}: {
+  totalKg: number;
+  size?: number;
+  className?: string;
+}) {
+  const level = totalKg >= 100 ? 3 : totalKg >= 25 ? 2 : 1;
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      fill="none"
+      aria-hidden="true"
+      className={cn('shrink-0', className)}
+    >
+      {level === 1 && (
+        <>
+          <rect x="4" y="4" width="56" height="56" rx="18" fill="#F6F5F2" stroke="#E8E6E1" strokeWidth="1.5" />
+          <circle cx="32" cy="32" r="16" fill="#E9F4F4" />
+          <path d="M22 36H42M24 36L27 25H37L40 36" stroke="#155E63" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="27" cy="40" r="3" fill="#18181B" />
+          <circle cx="37" cy="40" r="3" fill="#18181B" />
+        </>
+      )}
+      {level === 2 && (
+        <>
+          <rect x="4" y="4" width="56" height="56" rx="18" fill="#E9F4F4" stroke="#155E63" strokeOpacity="0.25" strokeWidth="1.5" />
+          <path d="M32 15L36.5 25.5L48 27L39.5 34.8L41.8 46L32 40.5L22.2 46L24.5 34.8L16 27L27.5 25.5L32 15Z" fill="#155E63" />
+          <circle cx="32" cy="32" r="4.5" fill="#FFFFFF" />
+        </>
+      )}
+      {level >= 3 && (
+        <>
+          <rect x="4" y="4" width="56" height="56" rx="18" fill="#18181B" stroke="#27272A" strokeWidth="1.5" />
+          <path d="M32 13L46 19.5V31.5C46 40.8 39.8 47.4 32 51C24.2 47.4 18 40.8 18 31.5V19.5L32 13Z" fill="#155E63" />
+          <path d="M25 32L30 37L40 26" stroke="#94D2D6" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/**
+ * Interactive Light-Theme Hexagonal Radar Chart (zero label clipping + hover tooltip callout).
  */
 export function CourierRadarChart({
   metrics,
@@ -305,6 +365,8 @@ export function CourierRadarChart({
   metrics: RadarMetric[];
   className?: string;
 }) {
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+
   const safeMetrics =
     metrics.length === 6
       ? metrics
@@ -317,11 +379,12 @@ export function CourierRadarChart({
           { key: 'impact', label: 'Dampak Berat', value: 70 },
         ];
 
-  const cx = 190;
-  const cy = 122;
-  const maxR = 74;
+  const activeMetric = safeMetrics.find((m) => m.key === hoveredKey) ?? null;
 
-  // Angles starting at top-left (-150°), top-right (-30°)... or top (-90°) clockwise every 60°
+  const cx = 230;
+  const cy = 132;
+  const maxR = 72;
+
   const angleFor = (idx: number) => ((-90 + idx * 60) * Math.PI) / 180;
 
   const pointAt = (idx: number, ratio: number) => {
@@ -340,39 +403,37 @@ export function CourierRadarChart({
       })
       .join(' ');
 
-  const dataPolygon = safeMetrics
-    .map((m, i) => {
-      const p = pointAt(i, Math.max(0.08, Math.min(1, m.value / 100)));
-      return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-    })
-    .join(' ');
+  const dataCoords = safeMetrics.map((m, i) =>
+    pointAt(i, Math.max(0.1, Math.min(1, m.value / 100)))
+  );
+  const dataPolygon = dataCoords.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
 
-  // Label placement tuned cleanly around the 6 vertices
   const labelPositions: Array<{ x: number; y: number; anchor: 'start' | 'middle' | 'end' }> = [
-    { x: cx, y: cy - maxR - 14, anchor: 'middle' }, // Top
-    { x: cx + maxR + 12, y: cy - maxR * 0.45, anchor: 'start' }, // Top-right
-    { x: cx + maxR + 12, y: cy + maxR * 0.58, anchor: 'start' }, // Bottom-right
-    { x: cx, y: cy + maxR + 24, anchor: 'middle' }, // Bottom
-    { x: cx - maxR - 12, y: cy + maxR * 0.58, anchor: 'end' }, // Bottom-left
-    { x: cx - maxR - 12, y: cy - maxR * 0.45, anchor: 'end' }, // Top-left
+    { x: cx, y: cy - maxR - 16, anchor: 'middle' },
+    { x: cx + maxR + 14, y: cy - maxR * 0.42, anchor: 'start' },
+    { x: cx + maxR + 14, y: cy + maxR * 0.56, anchor: 'start' },
+    { x: cx, y: cy + maxR + 26, anchor: 'middle' },
+    { x: cx - maxR - 14, y: cy + maxR * 0.56, anchor: 'end' },
+    { x: cx - maxR - 14, y: cy - maxR * 0.42, anchor: 'end' },
   ];
 
   return (
-    <div className={cn('ios-subcard bg-[#18181B] px-3 py-4 text-white', className)}>
+    <div className={cn('ios-subcard border border-border/80 bg-background p-4', className)}>
       <svg
-        viewBox="0 0 380 248"
-        className="mx-auto h-auto w-full max-w-[380px]"
+        viewBox="0 0 460 264"
+        className="mx-auto h-auto w-full max-w-[460px] select-none"
         role="img"
         aria-label="Grafik radar performa kurir"
       >
         {/* Outer solid hexagon + 2 inner dashed hexagons */}
-        <polygon points={hexPoints(1)} fill="#202024" stroke="#3F3F46" strokeWidth="1.2" />
-        <polygon points={hexPoints(0.66)} fill="none" stroke="#52525B" strokeWidth="1" strokeDasharray="3 3" />
-        <polygon points={hexPoints(0.33)} fill="none" stroke="#52525B" strokeWidth="1" strokeDasharray="3 3" />
+        <polygon points={hexPoints(1)} fill="#FFFFFF" stroke="#E8E6E1" strokeWidth="1.5" />
+        <polygon points={hexPoints(0.66)} fill="none" stroke="#D4D2CC" strokeWidth="1" strokeDasharray="3 3" />
+        <polygon points={hexPoints(0.33)} fill="none" stroke="#D4D2CC" strokeWidth="1" strokeDasharray="3 3" />
 
         {/* Axis spokes */}
         {safeMetrics.map((m, i) => {
           const outer = pointAt(i, 1);
+          const isHovered = hoveredKey === m.key;
           return (
             <line
               key={m.key}
@@ -380,8 +441,8 @@ export function CourierRadarChart({
               y1={cy}
               x2={outer.x}
               y2={outer.y}
-              stroke="#3F3F46"
-              strokeWidth="1"
+              stroke={isHovered ? '#155E63' : '#E8E6E1'}
+              strokeWidth={isHovered ? '1.6' : '1'}
             />
           );
         })}
@@ -389,45 +450,73 @@ export function CourierRadarChart({
         {/* Filled performance polygon */}
         <polygon
           points={dataPolygon}
-          fill="#94D2D6"
-          fillOpacity="0.82"
-          stroke="#FFFFFF"
-          strokeWidth="1.6"
+          fill="#155E63"
+          fillOpacity="0.18"
+          stroke="#155E63"
+          strokeWidth="2"
           strokeLinejoin="round"
         />
 
-        {/* Center dot */}
-        <circle cx={cx} cy={cy} r="3.5" fill="#18181B" stroke="#71717A" strokeWidth="1.2" />
+        {/* Interactive Vertex Dots */}
+        {safeMetrics.map((m, i) => {
+          const pt = dataCoords[i];
+          const isHovered = hoveredKey === m.key;
+          return (
+            <g
+              key={`dot-${m.key}`}
+              className="cursor-pointer"
+              onMouseEnter={() => setHoveredKey(m.key)}
+              onMouseLeave={() => setHoveredKey(null)}
+            >
+              <circle cx={pt.x} cy={pt.y} r="12" fill="transparent" />
+              <circle
+                cx={pt.x}
+                cy={pt.y}
+                r={isHovered ? '5.5' : '3.8'}
+                fill={isHovered ? '#155E63' : '#FFFFFF'}
+                stroke="#155E63"
+                strokeWidth="2"
+              />
+            </g>
+          );
+        })}
 
-        {/* Crisp Axis Labels + Percentage */}
+        {/* Center anchor */}
+        <circle cx={cx} cy={cy} r="3" fill="#E8E6E1" />
+
+        {/* Interactive Crisp Axis Labels + Percentage */}
         {safeMetrics.map((m, i) => {
           const pos = labelPositions[i];
           const isRight = pos.anchor === 'start';
+          const isHovered = hoveredKey === m.key;
           return (
             <text
-              key={m.key}
+              key={`label-${m.key}`}
               x={pos.x}
               y={pos.y}
               textAnchor={pos.anchor}
-              fontSize="11.5"
+              fontSize="12"
               fontFamily="system-ui, -apple-system, sans-serif"
+              className="cursor-pointer transition-opacity"
+              onMouseEnter={() => setHoveredKey(m.key)}
+              onMouseLeave={() => setHoveredKey(null)}
             >
               {isRight ? (
                 <>
-                  <tspan fill="#FFFFFF" fontWeight="700">
+                  <tspan fill={isHovered ? '#155E63' : '#18181B'} fontWeight="700">
                     {m.value}%
                   </tspan>
-                  <tspan fill="#A1A1AA" fontWeight="500">
+                  <tspan fill={isHovered ? '#155E63' : '#67676F'} fontWeight="500">
                     {' '}
                     {m.label}
                   </tspan>
                 </>
               ) : (
                 <>
-                  <tspan fill="#A1A1AA" fontWeight="500">
+                  <tspan fill={isHovered ? '#155E63' : '#67676F'} fontWeight="500">
                     {m.label}{' '}
                   </tspan>
-                  <tspan fill="#FFFFFF" fontWeight="700">
+                  <tspan fill={isHovered ? '#155E63' : '#18181B'} fontWeight="700">
                     {m.value}%
                   </tspan>
                 </>
@@ -436,6 +525,24 @@ export function CourierRadarChart({
           );
         })}
       </svg>
+
+      {/* Interactive Hover Detail Strip */}
+      <div className="mt-2 rounded-[14px] bg-card px-3.5 py-2.5 text-xs">
+        {activeMetric ? (
+          <div className="flex flex-col gap-0.5">
+            <p className="font-semibold text-[#155E63]">
+              {activeMetric.label} · {activeMetric.value}%
+            </p>
+            <p className="text-muted-foreground">
+              {RADAR_DESCRIPTIONS[activeMetric.key] ?? 'Skor performa berdasarkan riwayat penjemputan.'}
+            </p>
+          </div>
+        ) : (
+          <p className="text-center text-muted-foreground">
+            Arahkan kursor ke titik atau label grafik untuk melihat penjelasan tiap metrik.
+          </p>
+        )}
+      </div>
     </div>
   );
 }
