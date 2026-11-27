@@ -60,7 +60,6 @@ function computeCollectorRadar(params: {
   topTags: Array<{ tag: string; count: number }>;
 }) {
   const hasReviews = params.totalReviews > 0 && params.averageRating !== null;
-  const ratingPct = hasReviews ? Math.round((params.averageRating! / 5) * 100) : 0;
   const tagMap = new Map(params.topTags.map((t) => [t.tag.toLowerCase(), t.count]));
 
   const countTagHits = (keywords: string[]) => {
@@ -79,50 +78,44 @@ function computeCollectorRadar(params: {
   const accuracyHits = countTagHits(['akurat', 'timbang', 'transparan', 'jujur']);
   const friendlyHits = countTagHits(['ramah', 'sopan', 'komunikatif']);
   const neatHits = countTagHits(['rapi', 'bersih']);
-  const ratingText = hasReviews ? `Rating ${params.averageRating}/5` : 'Belum ada ulasan';
 
   return [
     {
       key: 'speed',
       label: 'Kecepatan',
-      value:
-        params.completedCount === 0
-          ? 0
-          : hasReviews
-            ? clamp(params.onTimeRate * 0.65 + tagRatioPct(speedHits) * 0.35)
-            : clamp(params.onTimeRate * 0.7),
-      detail: `${params.onTimeRate}% tepat waktu · ${speedHits} apresiasi cepat/tepat waktu`,
+      value: tagRatioPct(speedHits),
+      detail: hasReviews
+        ? `${speedHits} dari ${params.totalReviews} ulasan menyebut cepat/tepat waktu`
+        : 'Belum ada ulasan · 0 apresiasi cepat/tepat waktu',
     },
     {
       key: 'accuracy',
       label: 'Ketepatan',
-      value:
-        params.completedCount === 0
-          ? 0
-          : hasReviews
-            ? clamp(params.completionRate * 0.6 + tagRatioPct(accuracyHits) * 0.4)
-            : clamp(params.completionRate * 0.7),
-      detail: `${params.completionRate}% selesai · ${accuracyHits} apresiasi timbangan akurat`,
+      value: tagRatioPct(accuracyHits),
+      detail: hasReviews
+        ? `${accuracyHits} dari ${params.totalReviews} ulasan menyebut timbangan akurat`
+        : 'Belum ada ulasan · 0 apresiasi timbangan akurat',
     },
     {
       key: 'friendliness',
       label: 'Keramahan',
-      value: hasReviews ? clamp(ratingPct * 0.65 + tagRatioPct(friendlyHits) * 0.35) : 0,
-      detail: `${ratingText} · ${friendlyHits} apresiasi ramah/komunikatif`,
+      value: tagRatioPct(friendlyHits),
+      detail: hasReviews
+        ? `${friendlyHits} dari ${params.totalReviews} ulasan menyebut ramah/komunikatif`
+        : 'Belum ada ulasan · 0 apresiasi ramah/komunikatif',
     },
     {
       key: 'neatness',
       label: 'Kerapian',
-      value: hasReviews ? clamp(ratingPct * 0.65 + tagRatioPct(neatHits) * 0.35) : 0,
-      detail: `${ratingText} · ${neatHits} apresiasi rapi & bersih`,
+      value: tagRatioPct(neatHits),
+      detail: hasReviews
+        ? `${neatHits} dari ${params.totalReviews} ulasan menyebut rapi & bersih`
+        : 'Belum ada ulasan · 0 apresiasi rapi & bersih',
     },
     {
       key: 'consistency',
       label: 'Konsistensi',
-      value:
-        params.completedCount === 0
-          ? 0
-          : clamp(params.completionRate * 0.65 + Math.min(35, params.completedCount * 5)),
+      value: params.completedCount === 0 ? 0 : clamp(params.completionRate),
       detail: `${params.completedCount} jemputan selesai · ${params.declinedCount} dikembalikan`,
     },
     {
