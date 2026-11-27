@@ -152,14 +152,15 @@ export async function getPublicUserProfile(targetUserId: string, viewerId: strin
 
   const totalWeightKg = Math.round(Number(impactAgg._sum.totalActualWeightKg ?? 0) * 10) / 10;
   const totalCo2Kg = Math.round(Number(impactAgg._sum.totalCo2SavedKg ?? 0) * 10) / 10;
-  const canViewBadges = target.showPublicBadges || isSelf;
 
   const unlockedBadges = achievements.badges.filter((b) => b.unlocked);
   const featuredSet = new Set(target.featuredBadgeIds);
-  const orderedBadges = [
-    ...unlockedBadges.filter((b) => featuredSet.has(b.id)),
-    ...unlockedBadges.filter((b) => !featuredSet.has(b.id)),
-  ];
+  const selectedFeatured = unlockedBadges.filter((b) => featuredSet.has(b.id));
+  // Strictly show up to 3 featured badges on public profile (or top 3 unlocked if user hasn't picked)
+  const publicBadges =
+    target.showPublicBadges
+      ? (selectedFeatured.length > 0 ? selectedFeatured : unlockedBadges).slice(0, 3)
+      : [];
 
   return {
     id: target.id,
@@ -174,6 +175,6 @@ export async function getPublicUserProfile(targetUserId: string, viewerId: strin
     featuredBadgeIds: target.featuredBadgeIds,
     unlockedBadgesCount: achievements.unlockedCount,
     totalBadges: achievements.totalBadges,
-    badges: canViewBadges ? orderedBadges : [],
+    badges: publicBadges,
   };
 }
