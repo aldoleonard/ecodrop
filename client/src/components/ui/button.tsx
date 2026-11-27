@@ -17,7 +17,7 @@ const buttonVariants = cva(
         accent: 'bg-accent text-accent-foreground hover:bg-[#104B4F]',
         // Soft surface CTA
         secondary: 'bg-muted text-foreground hover:bg-[#E5E1D9]',
-        outline: 'border border-border bg-card text-foreground hover:border-foreground/25 hover:bg-muted/60',
+        outline: 'border border-border bg-card text-foreground hover:border-foreground/20 hover:bg-background',
         ghost: 'text-foreground hover:bg-muted',
         destructive: 'bg-destructive text-destructive-foreground hover:bg-[#7E1B35]',
       },
