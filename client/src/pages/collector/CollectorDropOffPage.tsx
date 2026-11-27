@@ -1,9 +1,9 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import {
   ArrowUpRight,
   Camera,
   CheckCircle2,
+  ChevronRight,
   ClipboardCheck,
   Loader2,
   MapPin,
@@ -14,13 +14,15 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
+import { PublicProfileModal } from '@/components/gamification/PublicProfileModal';
 import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
 import { WeighingVerificationModal } from '@/components/shared/WeighingVerificationModal';
 import { Button } from '@/components/ui/button';
+import { Modal } from '@/components/ui/modal';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { formatKg } from '@/lib/utils';
 import { ApiSuccessResponse } from '@/types/auth';
-import { OrderDto } from '@/types/order';
+import { OrderDto, PublicUserProfileDto } from '@/types/order';
 
 const VERIFICATION_STEPS = [
   {
@@ -42,7 +44,7 @@ const VERIFICATION_STEPS = [
     icon: CheckCircle2,
     title: 'Poin cair otomatis',
     description:
-      'Eco-Points warga, catatan reduksi CO₂e, dan kapasitas Drop-Point diperbarui secara atomik.',
+      'Eco-Points warga, bonus Eco-Tier, reduksi CO₂e, dan kapasitas Drop-Point diperbarui secara atomik.',
   },
 ] as const;
 
@@ -55,6 +57,10 @@ export function CollectorDropOffPage() {
   const [searching, setSearching] = useState(false);
   const [foundOrder, setFoundOrder] = useState<OrderDto | null>(null);
   const [weighOpen, setWeighOpen] = useState(false);
+
+  // Citizen public profile preview
+  const [citizenProfile, setCitizenProfile] = useState<PublicUserProfileDto | null>(null);
+  const [citizenProfileLoading, setCitizenProfileLoading] = useState(false);
 
   // Live QR Camera Scanner state
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -83,6 +89,21 @@ export function CollectorDropOffPage() {
     }
   }, []);
 
+  async function openCitizenProfile(userId: string) {
+    setCitizenProfileLoading(true);
+    setCitizenProfile(null);
+    try {
+      const res = await api.get<ApiSuccessResponse<PublicUserProfileDto>>(
+        `/users/${userId}/public-profile`
+      );
+      setCitizenProfile(res.data.data);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Gagal memuat profil warga'));
+    } finally {
+      setCitizenProfileLoading(false);
+    }
+  }
+
   function handleLookup(e: FormEvent) {
     e.preventDefault();
     void lookupCode(bookingCode);
@@ -93,17 +114,9 @@ export function CollectorDropOffPage() {
     setFoundOrder(null);
   }
 
-  // Camera lifecycle for QR Scanner modal
+  // Camera lifecycle for QR Scanner modal (scroll lock & Escape handled by shared <Modal>)
   useEffect(() => {
     if (!scannerOpen) return;
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setScannerOpen(false);
-    };
-    window.addEventListener('keydown', handleEsc);
 
     let stream: MediaStream | null = null;
     let rafId = 0;
@@ -140,7 +153,9 @@ export function CollectorDropOffPage() {
         ).BarcodeDetector;
 
         if (!DetectorCtor) {
-          setScannerStatus('Kamera aktif. Browser ini belum mendukung deteksi QR otomatis — ketik kode ECO-XXXX secara manual.');
+          setScannerStatus(
+            'Kamera aktif. Browser ini belum mendukung deteksi QR otomatis, silakan ketik kode ECO-XXXX secara manual.'
+          );
           return;
         }
 
@@ -187,8 +202,6 @@ export function CollectorDropOffPage() {
       if (stream) {
         stream.getTracks().forEach((t) => t.stop());
       }
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', handleEsc);
     };
   }, [scannerOpen, lookupCode]);
 
@@ -208,7 +221,7 @@ export function CollectorDropOffPage() {
           </p>
         </div>
 
-        <Button asChild variant="outline" className="w-full shrink-0 rounded-full sm:w-auto">
+        <Button asChild variant="outline" size="default" className="w-full shrink-0 sm:w-auto">
           <Link to="/collector/drop-points">
             <MapPin className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
             <span>Pantau Peta Hub</span>
@@ -217,7 +230,7 @@ export function CollectorDropOffPage() {
         </Button>
       </div>
 
-      {/* Unified Verification Command Pill Bar (matches Pesanan & Manifest toolbars 100%) */}
+      {/* Unified Verification Command Pill Bar */}
       <form
         onSubmit={handleLookup}
         className="rounded-[26px] border border-border bg-card p-2.5 lg:rounded-full"
@@ -235,7 +248,7 @@ export function CollectorDropOffPage() {
               onChange={(e) => setBookingCode(e.target.value.toUpperCase())}
               placeholder="Masukkan kode booking ECO-XXXX..."
               aria-label="Kode Booking"
-              className="code-mono flex h-11 w-full rounded-full border border-border bg-background/70 pl-10 pr-10 text-sm font-semibold uppercase tracking-wider text-foreground placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-muted-foreground transition-colors focus-visible:border-[1.5px] focus-visible:border-primary focus-visible:bg-card focus-visible:outline-none"
+              className="code-mono flex h-10 w-full rounded-full border border-border bg-background/70 pl-10 pr-10 text-sm font-semibold uppercase tracking-wider text-foreground placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-muted-foreground transition-colors focus-visible:border-[1.5px] focus-visible:border-primary focus-visible:bg-card focus-visible:outline-none"
             />
             {bookingCode && (
               <button
@@ -250,21 +263,12 @@ export function CollectorDropOffPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setScannerOpen(true)}
-              className="h-11 rounded-full px-5"
-            >
+            <Button type="button" variant="outline" size="default" onClick={() => setScannerOpen(true)}>
               <Camera className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
               <span>Scan QR</span>
             </Button>
 
-            <Button
-              type="submit"
-              disabled={searching}
-              className="h-11 rounded-full bg-[#18181B] px-6 text-white hover:bg-[#27272A]"
-            >
+            <Button type="submit" size="default" disabled={searching}>
               {searching ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
@@ -276,9 +280,9 @@ export function CollectorDropOffPage() {
         </div>
       </form>
 
-      {/* Main Verification Workspace: Found Order Sheet OR Clean Light 3-Step Guide */}
+      {/* Main Verification Workspace */}
       {foundOrder ? (
-        <section className="ios-card border border-border bg-card p-6">
+        <section className="ios-card border border-border bg-card p-5 sm:p-6">
           <div className="flex flex-col gap-4 border-b border-border/80 pb-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
@@ -287,9 +291,18 @@ export function CollectorDropOffPage() {
                 </span>
                 <OrderStatusBadge status={foundOrder.status} />
               </div>
-              <h2 className="font-display text-xl font-bold text-foreground">
-                {foundOrder.user.fullName}
-              </h2>
+              <button
+                type="button"
+                onClick={() => void openCitizenProfile(foundOrder.user.id)}
+                className="group inline-flex items-center gap-1 text-left font-display text-xl font-bold text-foreground transition-colors hover:text-[#155E63]"
+                title="Lihat profil & Eco-Tier warga"
+              >
+                <span>{foundOrder.user.fullName}</span>
+                <ChevronRight
+                  className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-[#155E63]"
+                  aria-hidden="true"
+                />
+              </button>
               {foundOrder.dropPoint && (
                 <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                   <MapPin className="h-4 w-4 shrink-0 text-[#155E63]" aria-hidden="true" />
@@ -299,11 +312,7 @@ export function CollectorDropOffPage() {
             </div>
 
             {foundOrder.status === 'PENDING' && (
-              <Button
-                size="lg"
-                className="min-h-[48px] shrink-0 rounded-full bg-[#18181B] px-6 text-white hover:bg-[#27272A]"
-                onClick={() => setWeighOpen(true)}
-              >
+              <Button size="lg" className="w-full shrink-0 sm:w-auto" onClick={() => setWeighOpen(true)}>
                 <Scale className="h-4 w-4" aria-hidden="true" />
                 <span>Input Timbangan &amp; Selesaikan</span>
               </Button>
@@ -314,12 +323,9 @@ export function CollectorDropOffPage() {
             <p className="text-xs font-semibold text-muted-foreground">
               Rincian limbah ({foundOrder.items.length} kategori)
             </p>
-            <div className="ios-subcard divide-y divide-border border border-border bg-muted/45">
+            <div className="ios-subcard divide-y divide-border border border-border bg-background">
               {foundOrder.items.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between px-4 py-3 text-sm"
-                >
+                <div key={item.id} className="flex items-center justify-between px-4 py-3 text-sm">
                   <span className="font-semibold text-foreground">{item.wasteCategory.name}</span>
                   <span className="tabular-data text-muted-foreground">
                     Estimasi {formatKg(item.estimatedWeightKg, 2)}
@@ -330,13 +336,14 @@ export function CollectorDropOffPage() {
           </div>
 
           {foundOrder.status !== 'PENDING' && (
-            <p className="ios-subcard mt-4 bg-muted/60 p-3.5 text-center text-xs text-muted-foreground">
-              Order ini berstatus <strong className="text-foreground">{foundOrder.status}</strong> dan tidak dapat diverifikasi ulang.
+            <p className="ios-subcard mt-4 bg-background p-3.5 text-center text-xs text-muted-foreground">
+              Order ini berstatus <strong className="text-foreground">{foundOrder.status}</strong> dan tidak dapat
+              diverifikasi ulang.
             </p>
           )}
         </section>
       ) : (
-        <section className="ios-card border border-border bg-card p-6">
+        <section className="ios-card border border-border bg-card p-5 sm:p-6">
           <div className="flex items-center gap-3 pb-5">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
               <ClipboardCheck className="h-5 w-5" aria-hidden="true" />
@@ -357,7 +364,7 @@ export function CollectorDropOffPage() {
               return (
                 <li
                   key={step.number}
-                  className="ios-subcard flex flex-col justify-between bg-muted/55 p-4"
+                  className="ios-subcard flex flex-col justify-between bg-background p-4"
                 >
                   <div className="flex items-center justify-between">
                     <span className="flex h-9 w-9 items-center justify-center rounded-full bg-card text-[#155E63]">
@@ -380,82 +387,81 @@ export function CollectorDropOffPage() {
         </section>
       )}
 
-      {foundOrder && weighOpen && (
-        <WeighingVerificationModal
-          order={foundOrder}
-          onClose={() => setWeighOpen(false)}
-          onCompleted={() => {
-            setWeighOpen(false);
-            setFoundOrder(null);
-            setBookingCode('');
-          }}
-        />
-      )}
+      {/* Weighing Verification Modal */}
+      <WeighingVerificationModal
+        order={weighOpen ? foundOrder : null}
+        onClose={() => setWeighOpen(false)}
+        onCompleted={() => {
+          setWeighOpen(false);
+          setFoundOrder(null);
+          setBookingCode('');
+        }}
+      />
 
-      {/* Portaled Scroll-Locked Live QR Scanner Modal (no backdrop-click dismissal) */}
-      {scannerOpen &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Pindai QR Code Setor Mandiri"
+      {/* Shared Animated Live QR Scanner Modal */}
+      <Modal
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        ariaLabel="Pindai QR Code Setor Mandiri"
+        className="max-w-md"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
+              <QrCode className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <h2 className="font-display text-lg font-bold text-foreground">Pindai QR Code</h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => setScannerOpen(false)}
+            aria-label="Tutup kamera"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
-            <div className="ios-card animate-popover-in w-full max-w-md border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
-                    <QrCode className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <h2 className="font-display text-lg font-bold text-foreground">Pindai QR Code</h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setScannerOpen(false)}
-                  aria-label="Tutup kamera"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
 
-              <div className="mt-4 space-y-3">
-                {scannerError ? (
-                  <div className="ios-subcard border border-[#9B2242]/20 bg-[#FFF5F7] p-4 text-xs leading-relaxed text-[#9B2242]">
-                    {scannerError}
-                  </div>
-                ) : (
-                  <div className="ios-subcard relative aspect-square w-full overflow-hidden bg-[#18181B]">
-                    <video
-                      ref={videoRef}
-                      playsInline
-                      muted
-                      className="h-full w-full object-cover"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-10 rounded-[24px] border-2 border-white/80"
-                    />
-                  </div>
-                )}
-
-                <p className="text-center text-xs text-muted-foreground">
-                  {scannerError ? 'Gunakan input kode manual di halaman utama.' : scannerStatus}
-                </p>
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setScannerOpen(false)}
-                  className="min-h-[44px] w-full rounded-full"
-                >
-                  Tutup Pemindai
-                </Button>
-              </div>
+        <div className="mt-4 space-y-3">
+          {scannerError ? (
+            <div className="ios-subcard border border-[#9B2242]/20 bg-[#FFF5F7] p-4 text-xs leading-relaxed text-[#9B2242]">
+              {scannerError}
             </div>
-          </div>,
-          document.body
-        )}
+          ) : (
+            <div className="ios-subcard relative aspect-square w-full overflow-hidden bg-[#18181B]">
+              <video ref={videoRef} playsInline muted className="h-full w-full object-cover" />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-10 rounded-[24px] border-2 border-white/80"
+              />
+            </div>
+          )}
+
+          <p className="text-center text-xs text-muted-foreground">
+            {scannerError ? 'Gunakan input kode manual di halaman utama.' : scannerStatus}
+          </p>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="default"
+            onClick={() => setScannerOpen(false)}
+            className="w-full"
+          >
+            Tutup Pemindai
+          </Button>
+        </div>
+      </Modal>
+
+      {/* Citizen Public Profile Modal */}
+      <PublicProfileModal
+        profile={citizenProfile}
+        loading={citizenProfileLoading}
+        onClose={() => {
+          setCitizenProfile(null);
+          setCitizenProfileLoading(false);
+        }}
+      />
     </div>
   );
 }
