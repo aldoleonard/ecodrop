@@ -340,25 +340,21 @@ export function LandingPage() {
               </div>
             </div>
 
-            {/* Bottom Row: Full-Width Panoramic Urban Bandung Illustration Stage (object-contain prevents cropping truck tires on any screen) */}
+            {/* Bottom Row: Full-Width Ultra-Wide 21:9 Urban Bandung Illustration Stage */}
             <div className="ios-card overflow-hidden border border-border/75 bg-[#F7F6F2] shadow-[0_1px_2px_rgba(24,24,27,0.03)]">
               <img
                 src="/hero-ecodrop-wide.jpg"
                 alt="Ilustrasi vektor Drop-Point daur ulang dan armada van operasional EcoDrop di jalanan urban Kota Bandung"
-                className="mx-auto block h-auto max-h-[min(58svh,520px)] w-full object-contain object-bottom"
+                className="aspect-[16/9] w-full object-cover object-bottom sm:aspect-[21/9] lg:h-[min(56svh,490px)] lg:aspect-auto"
               />
             </div>
           </div>
         </section>
 
-        {/* BAND 2: Full-Bleed Pure White with Subtle Architectural Dot-Grid Texture */}
+        {/* BAND 2: Full-Bleed Pure White — 3-Column Visual-Top Bento Showcase */}
         <section
           id="cara-kerja"
-          className="relative scroll-mt-16 overflow-hidden border-y border-border/70 bg-card py-16 sm:py-20 lg:py-24"
-          style={{
-            backgroundImage: 'radial-gradient(rgba(24, 24, 27, 0.065) 1px, transparent 1px)',
-            backgroundSize: '24px 24px',
-          }}
+          className="scroll-mt-16 bg-card py-16 sm:py-20 lg:py-24"
         >
           <div className="mx-auto max-w-[1360px] space-y-10 px-4 lg:space-y-12 lg:px-8">
             <div data-reveal="" className="grid grid-cols-1 items-end gap-4 lg:grid-cols-12 lg:gap-10">
@@ -378,9 +374,9 @@ export function LandingPage() {
               <article
                 data-reveal=""
                 style={{ '--reveal-delay': '40ms' } as React.CSSProperties}
-                className="ios-card flex flex-col gap-5 border border-border/80 bg-background p-6"
+                className="ios-card flex flex-col gap-5 bg-background p-6"
               >
-                <div className="ios-subcard flex h-[164px] flex-col justify-between bg-card p-4">
+                <div className="ios-subcard flex h-[168px] flex-col justify-between bg-card p-4">
                   <div
                     role="tablist"
                     aria-label="Mode penyetoran"
@@ -392,7 +388,7 @@ export function LandingPage() {
                       aria-selected={stepMode === 'pickup'}
                       onClick={() => setStepMode('pickup')}
                       className={cn(
-                        'inline-flex h-8 items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors',
+                        'inline-flex h-9 items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors',
                         stepMode === 'pickup'
                           ? 'bg-[#18181B] text-white'
                           : 'text-muted-foreground hover:text-foreground'
@@ -407,7 +403,7 @@ export function LandingPage() {
                       aria-selected={stepMode === 'dropoff'}
                       onClick={() => setStepMode('dropoff')}
                       className={cn(
-                        'inline-flex h-8 items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors',
+                        'inline-flex h-9 items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors',
                         stepMode === 'dropoff'
                           ? 'bg-[#18181B] text-white'
                           : 'text-muted-foreground hover:text-foreground'
@@ -482,9 +478,9 @@ export function LandingPage() {
               <article
                 data-reveal=""
                 style={{ '--reveal-delay': '110ms' } as React.CSSProperties}
-                className="ios-card flex flex-col gap-5 border border-border/80 bg-background p-6"
+                className="ios-card flex flex-col gap-5 bg-background p-6"
               >
-                <div className="ios-subcard flex h-[164px] flex-col justify-between bg-card p-4">
+                <div className="ios-subcard flex h-[168px] flex-col justify-between bg-card p-4">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-muted-foreground">
                       Timbangan lapangan
@@ -531,9 +527,9 @@ export function LandingPage() {
               <article
                 data-reveal=""
                 style={{ '--reveal-delay': '180ms' } as React.CSSProperties}
-                className="ios-card flex flex-col gap-5 border border-border/80 bg-background p-6"
+                className="ios-card flex flex-col gap-5 bg-background p-6"
               >
-                <div className="ios-subcard flex h-[164px] flex-col justify-between bg-card p-4">
+                <div className="ios-subcard flex h-[168px] flex-col justify-between bg-card p-4">
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-[11px] text-muted-foreground">Eco-Wallet</p>
