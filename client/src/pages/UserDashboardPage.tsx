@@ -72,38 +72,24 @@ export function UserDashboardPage() {
 
   useEffect(() => {
     if (!tierModalOpen) return;
-    const isInsideModal = (target: EventTarget | null) =>
-      target instanceof Element && Boolean(target.closest('[data-modal-content]'));
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyPaddingRight = document.body.style.paddingRight;
 
-    const onWheel = (e: WheelEvent) => {
-      if (!isInsideModal(e.target)) {
-        e.preventDefault();
-      }
-    };
-    const onTouchMove = (e: TouchEvent) => {
-      if (!isInsideModal(e.target)) {
-        e.preventDefault();
-      }
-    };
+    document.documentElement.style.overflow = 'hidden';
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
+      document.documentElement.style.setProperty('--modal-scrollbar-comp', `${scrollbarWidth}px`);
+    }
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setTierModalOpen(false);
-        return;
-      }
-      if (
-        ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key) &&
-        !isInsideModal(e.target)
-      ) {
-        e.preventDefault();
-      }
+      if (e.key === 'Escape') setTierModalOpen(false);
     };
-
-    window.addEventListener('wheel', onWheel, { passive: false });
-    window.addEventListener('touchmove', onTouchMove, { passive: false });
     window.addEventListener('keydown', onKey);
     return () => {
-      window.removeEventListener('wheel', onWheel);
-      window.removeEventListener('touchmove', onTouchMove);
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.paddingRight = prevBodyPaddingRight;
+      document.documentElement.style.removeProperty('--modal-scrollbar-comp');
       window.removeEventListener('keydown', onKey);
     };
   }, [tierModalOpen]);
@@ -337,7 +323,7 @@ export function UserDashboardPage() {
                       asChild
                       size="sm"
                       variant="outline"
-                      className="shrink-0 self-start sm:self-center"
+                      className="w-full shrink-0 sm:w-auto sm:self-center"
                     >
                       <Link to={`/orders/${activeOrder.id}`}>
                         <span>Lihat detail</span>
@@ -567,21 +553,19 @@ export function UserDashboardPage() {
                 {/* Eco-Tier Progress Card */}
                 <Card>
                   <CardHeader className="flex flex-row items-start justify-between gap-3 pb-3">
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 items-start gap-3">
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-[#E9F4F4] text-[#155E63]">
                         <Award className="h-5 w-5" aria-hidden="true" />
                       </span>
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <CardTitle className="text-base">Eco-Tier: {ecoTier.name}</CardTitle>
-                          <span className="whitespace-nowrap rounded-full bg-background px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground">
-                            Level {ecoTier.level}/{ecoTier.totalLevels}
-                          </span>
-                        </div>
-                        <CardDescription className="mt-0.5">
+                      <div className="min-w-0">
+                        <CardTitle className="truncate text-base">
+                          Eco-Tier: {ecoTier.name}
+                        </CardTitle>
+                        <CardDescription className="mt-0.5 text-xs">
+                          Level {ecoTier.level}/{ecoTier.totalLevels} ·{' '}
                           {ecoTier.nextTierName
                             ? `${formatKg(ecoTier.remainingKg, 1)} lagi menuju ${ecoTier.nextTierName}`
-                            : 'Tier tertinggi kontributor Bandung tercapai'}
+                            : 'Tier tertinggi tercapai'}
                         </CardDescription>
                       </div>
                     </div>
@@ -720,6 +704,7 @@ export function UserDashboardPage() {
                       );
                     }
 
+                    const entryTier = getCitizenEcoTier(entry.totalKg);
                     return (
                       <div
                         key={entry.userId}
@@ -744,15 +729,20 @@ export function UserDashboardPage() {
                             {entry.rank}
                           </span>
                           <div className="min-w-0">
-                            <p className="truncate font-semibold text-foreground">
-                              {entry.fullName}
-                              {entry.isCurrentUser && (
-                                <span className="ml-1.5 text-xs font-medium text-[#155E63]">
-                                  (Anda)
-                                </span>
-                              )}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="truncate font-semibold text-foreground">
+                                {entry.fullName}
+                                {entry.isCurrentUser && (
+                                  <span className="ml-1 text-xs font-medium text-[#155E63]">
+                                    (Anda)
+                                  </span>
+                                )}
+                              </p>
+                              <span className="whitespace-nowrap rounded-full bg-card px-2 py-0.5 text-[10px] font-semibold text-[#155E63]">
+                                {entryTier.name}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
                               {entry.completedOrders} setoran selesai · {entry.totalCo2Kg.toFixed(1)} kg CO₂e
                             </p>
                           </div>
@@ -781,7 +771,7 @@ export function UserDashboardPage() {
           >
             <div
               data-modal-content=""
-              className="ios-card animate-popover-in max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]"
+              className="ios-card animate-popover-in max-h-[90vh] w-full max-w-lg overflow-x-hidden overflow-y-auto overscroll-contain border border-border bg-card p-5 shadow-[0_20px_50px_rgba(24,24,27,0.2)] sm:p-6"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -890,8 +880,8 @@ export function UserDashboardPage() {
                 })}
               </div>
 
-              <div className="mt-5 flex items-center justify-between gap-3">
-                <Button asChild variant="outline" className="min-h-[44px]">
+              <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                <Button asChild variant="outline" className="min-h-[44px] w-full sm:w-auto">
                   <Link to="/achievements" onClick={() => setTierModalOpen(false)}>
                     <span>Lihat Semua Pencapaian</span>
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -900,7 +890,7 @@ export function UserDashboardPage() {
                 <Button
                   type="button"
                   onClick={() => setTierModalOpen(false)}
-                  className="min-h-[44px] px-6"
+                  className="min-h-[44px] w-full px-6 sm:w-auto"
                 >
                   Mengerti
                 </Button>

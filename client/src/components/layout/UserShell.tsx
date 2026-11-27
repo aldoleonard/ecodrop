@@ -93,13 +93,16 @@ export function UserShell() {
   return (
     <div
       className={cn(
-        'bg-background',
+        'bg-background pt-16',
         isMapRoute
           ? 'flex h-[100dvh] flex-col overflow-hidden'
           : 'min-h-[100dvh] pb-24 lg:pb-12'
       )}
     >
-      <header className="sticky top-0 z-30 shrink-0 border-b border-border/80 bg-background/90 backdrop-blur-md">
+      <header
+        style={{ paddingRight: 'var(--modal-scrollbar-comp, 0px)' }}
+        className="fixed inset-x-0 top-0 z-30 border-b border-border/80 bg-background/90 backdrop-blur-md"
+      >
         <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between gap-4 px-4 lg:px-8">
           {/* Brand */}
           <Link to="/dashboard" className="inline-flex items-center">
