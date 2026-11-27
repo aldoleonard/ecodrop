@@ -13,7 +13,7 @@ import {
   Truck,
   Wallet,
 } from 'lucide-react';
-import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
+import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import { Link } from 'react-router-dom';
 import { EcoDropLogo } from '@/components/shared/EcoDropLogo';
 import { Button } from '@/components/ui/button';
@@ -37,6 +37,37 @@ function createLandingPinIcon(status: DropPoint['capacityStatus']) {
   });
 }
 
+function MapFocusController({ target }: { target: DropPoint | null }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!target) return;
+    map.flyTo([target.lat, target.lng], 14, { duration: 0.65 });
+  }, [map, target]);
+  return null;
+}
+
+function getCapacityBadge(status: DropPoint['capacityStatus']) {
+  if (status === 'FULL') {
+    return {
+      label: 'Penuh',
+      badgeClass: 'bg-[#FBF0F3] text-[#9B2242]',
+      barClass: 'bg-[#9B2242]',
+    };
+  }
+  if (status === 'NEAR_FULL') {
+    return {
+      label: 'Hampir penuh',
+      badgeClass: 'bg-[#FDF6E9] text-[#8A5A12]',
+      barClass: 'bg-[#8A5A12]',
+    };
+  }
+  return {
+    label: 'Tersedia',
+    badgeClass: 'bg-[#E9F4F4] text-[#155E63]',
+    barClass: 'bg-[#155E63]',
+  };
+}
+
 const NAV_SECTIONS = [
   { id: 'cara-kerja', label: 'Cara Kerja' },
   { id: 'tarif-simulasi', label: 'Tarif & Simulasi' },
@@ -53,6 +84,7 @@ export function LandingPage() {
 
   const [simCategoryId, setSimCategoryId] = useState('');
   const [simWeightKg, setSimWeightKg] = useState(5);
+  const [selectedDropPointId, setSelectedDropPointId] = useState<string | null>(null);
   const [stepMode, setStepMode] = useState<'pickup' | 'dropoff'>('pickup');
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSectionId | null>(null);
@@ -126,6 +158,11 @@ export function LandingPage() {
   const selectedSimCategory = useMemo(
     () => categories.find((c) => c.id === simCategoryId) ?? categories[0] ?? null,
     [categories, simCategoryId]
+  );
+
+  const selectedDropPoint = useMemo(
+    () => dropPoints.find((dp) => dp.id === selectedDropPointId) ?? null,
+    [dropPoints, selectedDropPointId]
   );
 
   const simPoints = selectedSimCategory
@@ -579,7 +616,7 @@ export function LandingPage() {
                           aria-pressed={isSelected}
                           onClick={() => setSimCategoryId(cat.id)}
                           className={cn(
-                            'ios-subcard flex min-h-[70px] w-full items-center justify-between gap-4 px-4 py-3.5 text-left transition-[background-color,box-shadow,transform] duration-150 active:scale-[0.99]',
+                            'ios-subcard flex min-h-[70px] w-full flex-1 items-center justify-between gap-4 px-4 py-3.5 text-left transition-[background-color,box-shadow,transform] duration-150 active:scale-[0.99]',
                             isSelected
                               ? 'bg-[#E9F4F4] ring-1 ring-inset ring-[#155E63]/25'
                               : 'bg-background hover:bg-muted'
@@ -733,105 +770,185 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* BAND 4: Full-Bleed Deep Charcoal — Live Bandung Drop-Point Network & Interactive Map */}
+        {/* BAND 4: Full-Bleed Pure White — Interactive Bento Drop-Point Directory (5) + Direct Squircle Map (7) */}
         <section
           id="jaringan-bandung"
-          className="dark-surface scroll-mt-16 bg-[#18181B] py-20 text-white sm:py-28"
+          className="scroll-mt-16 bg-card py-16 sm:py-20 lg:py-24"
         >
-          <div className="mx-auto max-w-[1360px] space-y-10 px-4 lg:px-8">
-            <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-              <div className="max-w-xl">
-                <p className="text-sm font-semibold text-[#5EEAD4]">Jaringan titik setor · Bandung</p>
-                <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                  Cek kapasitas Drop-Point secara langsung sebelum setor mandiri.
+          <div className="mx-auto max-w-[1360px] space-y-10 px-4 lg:space-y-12 lg:px-8">
+            <div className="grid grid-cols-1 items-end gap-4 lg:grid-cols-12 lg:gap-10">
+              <div className="lg:col-span-7">
+                <p className="text-sm font-semibold text-[#155E63]">Peta publik</p>
+                <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+                  Cek kapasitas Drop-Point Bandung secara langsung.
                 </h2>
               </div>
-              <Button
-                asChild
-                size="lg"
-                className="min-h-[48px] w-full shrink-0 rounded-full bg-white px-6 text-[#18181B] hover:bg-white/90 sm:w-auto"
-              >
-                <Link to={mapHref}>
-                  <Compass className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
-                  <span>Buka Peta Layar Penuh</span>
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
+              <p className="text-sm leading-relaxed text-muted-foreground lg:col-span-5">
+                Klik salah satu Drop-Point untuk melihat posisinya di peta, jam operasional, dan sisa kapasitas sebelum berangkat.
+              </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-              {/* Left 5 cols: Clean Hairline Hub List (no heavy boxed clutter) */}
-              <div className="divide-y divide-[#27272A] border-y border-[#27272A] lg:col-span-5">
+            <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+              {/* Left 5 cols: Warm Paper Bento Directory Card (uniform p-6 / gap-5) */}
+              <div className="ios-card flex flex-col gap-5 bg-background p-6 lg:col-span-5">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="font-display text-lg font-bold tracking-tight text-foreground">
+                      Drop-Point Aktif
+                    </h3>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      Pilih lokasi untuk memfokuskan peta
+                    </p>
+                  </div>
+                  <span className="tabular-data rounded-full bg-card px-3 py-1 text-xs font-semibold text-foreground">
+                    {loading ? '-' : `${dropPoints.length} titik`}
+                  </span>
+                </div>
+
                 {loading ? (
-                  <div className="space-y-4 py-4">
-                    {[1, 2, 3].map((n) => (
-                      <Skeleton key={n} className="h-20 w-full rounded-2xl bg-[#27272A]" />
+                  <div className="flex flex-1 flex-col gap-2.5">
+                    {[1, 2, 3, 4].map((n) => (
+                      <Skeleton key={n} className="ios-subcard h-[94px] w-full" />
                     ))}
                   </div>
+                ) : dropPoints.length === 0 ? (
+                  <div className="ios-subcard flex flex-1 items-center justify-center bg-card p-8 text-center text-sm text-muted-foreground">
+                    Belum ada Drop-Point yang beroperasi saat ini.
+                  </div>
                 ) : (
-                  dropPoints.slice(0, 4).map((dp) => {
-                    const barColor =
-                      dp.capacityStatus === 'FULL'
-                        ? 'bg-[#9B2242]'
-                        : dp.capacityStatus === 'NEAR_FULL'
-                          ? 'bg-[#D97706]'
-                          : 'bg-[#155E63]';
-
-                    return (
-                      <div key={dp.id} className="py-5">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="truncate font-display text-base font-bold text-white">
-                              {dp.name}
-                            </p>
-                            <p className="mt-0.5 truncate text-xs text-[#A1A1AA]">{dp.address}</p>
-                            <p className="mt-1 text-[11px] text-[#71717A]">
-                              Operasional {dp.operatingHours}
-                            </p>
+                  <div className="flex flex-1 flex-col gap-2.5">
+                    {dropPoints.slice(0, 4).map((dp) => {
+                      const status = getCapacityBadge(dp.capacityStatus);
+                      const isSelected = selectedDropPointId === dp.id;
+                      return (
+                        <button
+                          key={dp.id}
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => setSelectedDropPointId(dp.id)}
+                          className={cn(
+                            'ios-subcard flex flex-1 flex-col justify-between gap-2.5 p-4 text-left transition-[background-color,box-shadow,transform] duration-150 active:scale-[0.99]',
+                            isSelected
+                              ? 'bg-[#E9F4F4] ring-1 ring-inset ring-[#155E63]/25'
+                              : 'bg-card hover:bg-muted/60'
+                          )}
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="truncate font-display text-sm font-bold text-foreground">
+                                {dp.name}
+                              </p>
+                              <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                                {dp.address}
+                              </p>
+                            </div>
+                            <span
+                              className={cn(
+                                'shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
+                                status.badgeClass
+                              )}
+                            >
+                              {status.label}
+                            </span>
                           </div>
-                          <span className="tabular-data shrink-0 text-sm font-bold text-white">
-                            {Math.round(dp.occupancyPercent)}%
-                          </span>
-                        </div>
-                        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#27272A]">
-                          <div
-                            className={cn('h-full rounded-full transition-[width] duration-300', barColor)}
-                            style={{ width: `${Math.min(dp.occupancyPercent, 100)}%` }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })
+
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                              <span>Operasional {dp.operatingHours}</span>
+                              <span className="tabular-data font-semibold text-foreground">
+                                Terisi {Math.round(dp.occupancyPercent)}%
+                              </span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                              <div
+                                className={cn(
+                                  'h-full rounded-full transition-[width] duration-300',
+                                  status.barClass
+                                )}
+                                style={{ width: `${Math.min(dp.occupancyPercent, 100)}%` }}
+                              />
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 )}
+
+                <Button
+                  asChild
+                  variant="default"
+                  size="lg"
+                  className="w-full justify-between px-6"
+                >
+                  <Link to={mapHref}>
+                    <span className="inline-flex items-center gap-2">
+                      <Compass className="h-4 w-4 text-[#94D2D6]" aria-hidden="true" />
+                      <span>Buka Peta Layar Penuh</span>
+                    </span>
+                    <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </Link>
+                </Button>
               </div>
 
-              {/* Right 7 cols: Live Interactive Leaflet Map */}
-              <div className="ios-card overflow-hidden border border-[#27272A] bg-[#212125] p-2 lg:col-span-7">
-                <div className="h-[360px] w-full overflow-hidden rounded-[22px] lg:h-full lg:min-h-[420px]">
-                  <MapContainer center={BANDUNG_CENTER} zoom={12} className="h-full w-full">
-                    <TileLayer
-                      attribution="&copy; OpenStreetMap contributors"
-                      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                    />
-                    {dropPoints.map((dp) => (
+              {/* Right 7 cols: Direct Single Squircle Map Container (zero extra outer wrapper) */}
+              <div className="ios-card relative h-[380px] overflow-hidden border border-border/80 bg-[#EFECE7] lg:col-span-7 lg:h-auto lg:min-h-[520px]">
+                <MapContainer center={BANDUNG_CENTER} zoom={12} className="h-full w-full">
+                  <TileLayer
+                    attribution="&copy; OpenStreetMap contributors"
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                  />
+                  <MapFocusController target={selectedDropPoint} />
+                  {dropPoints.map((dp) => {
+                    const status = getCapacityBadge(dp.capacityStatus);
+                    return (
                       <Marker
                         key={dp.id}
                         position={[dp.lat, dp.lng]}
                         icon={createLandingPinIcon(dp.capacityStatus)}
+                        eventHandlers={{
+                          click: () => setSelectedDropPointId(dp.id),
+                        }}
                       >
                         <Popup>
-                          <div className="space-y-1 text-xs">
-                            <p className="font-bold text-foreground">{dp.name}</p>
-                            <p className="text-muted-foreground">{dp.operatingHours}</p>
-                            <p className="tabular-data font-semibold text-[#155E63]">
-                              Terisi {Math.round(dp.occupancyPercent)}%
-                            </p>
+                          <div className="space-y-2.5 pr-4">
+                            <div className="space-y-1">
+                              <span
+                                className={cn(
+                                  'inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                                  status.badgeClass
+                                )}
+                              >
+                                {status.label}
+                              </span>
+                              <p className="font-display text-sm font-bold leading-snug text-foreground">
+                                {dp.name}
+                              </p>
+                              <p className="text-[11px] leading-relaxed text-muted-foreground">
+                                {dp.address}
+                              </p>
+                            </div>
+
+                            <div className="space-y-1.5 border-t border-border/70 pt-2">
+                              <div className="flex items-center justify-between text-[11px]">
+                                <span className="text-muted-foreground">{dp.operatingHours}</span>
+                                <span className="tabular-data font-bold text-[#155E63]">
+                                  {Math.round(dp.occupancyPercent)}%
+                                </span>
+                              </div>
+                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                                <div
+                                  className={cn('h-full rounded-full', status.barClass)}
+                                  style={{ width: `${Math.min(dp.occupancyPercent, 100)}%` }}
+                                />
+                              </div>
+                            </div>
                           </div>
                         </Popup>
                       </Marker>
-                    ))}
-                  </MapContainer>
-                </div>
+                    );
+                  })}
+                </MapContainer>
               </div>
             </div>
           </div>
