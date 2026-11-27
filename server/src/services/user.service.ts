@@ -127,6 +127,97 @@ function computeCollectorRadar(params: {
   ];
 }
 
+function computeCollectorBadges(params: {
+  completedOrders: number;
+  totalWeightKg: number;
+  averageRating: number | null;
+  totalReviews: number;
+  onTimeRate: number;
+  completionRate: number;
+}) {
+  const { completedOrders, totalWeightKg, averageRating, totalReviews, onTimeRate, completionRate } = params;
+  const pct = (cur: number, target: number) => Math.max(0, Math.min(100, Math.round((cur / target) * 100)));
+
+  const fastUnlocked = onTimeRate >= 85 && completedOrders >= 3;
+  const starUnlocked = averageRating !== null && averageRating >= 4.5 && totalReviews >= 1;
+  const reliableUnlocked = completionRate >= 95 && completedOrders >= 3;
+
+  return [
+    {
+      id: 'courier-first',
+      title: 'Jemputan Pertama',
+      description: 'Menyelesaikan minimal 1 penjemputan atau verifikasi setor mandiri.',
+      unlocked: completedOrders >= 1,
+      progressText: `${Math.min(completedOrders, 1)}/1 tugas`,
+      progressPct: pct(completedOrders, 1),
+    },
+    {
+      id: 'courier-routine',
+      title: 'Rutin 5x Tugas',
+      description: 'Menuntaskan minimal 5 tugas penjemputan atau verifikasi secara konsisten.',
+      unlocked: completedOrders >= 5,
+      progressText: `${Math.min(completedOrders, 5)}/5 tugas`,
+      progressPct: pct(completedOrders, 5),
+    },
+    {
+      id: 'courier-veteran',
+      title: 'Veteran 15x Tugas',
+      description: 'Menjaga konsistensi operasional lapangan hingga 15 tugas selesai.',
+      unlocked: completedOrders >= 15,
+      progressText: `${Math.min(completedOrders, 15)}/15 tugas`,
+      progressPct: pct(completedOrders, 15),
+    },
+    {
+      id: 'courier-fast',
+      title: 'Tepat Waktu',
+      description: 'Menjaga ketepatan jadwal minimal 85% dari minimal 3 tugas selesai.',
+      unlocked: fastUnlocked,
+      progressText: fastUnlocked ? `${onTimeRate}% tepat waktu` : `${onTimeRate}% / 85% (${Math.min(completedOrders, 3)}/3)`,
+      progressPct: fastUnlocked ? 100 : Math.min(99, Math.round((Math.min(completedOrders, 3) / 3) * 50 + (Math.min(onTimeRate, 85) / 85) * 50)),
+    },
+    {
+      id: 'courier-star',
+      title: 'Kurir Bintang 5',
+      description: 'Meraih rating rata-rata minimal 4,5 dari ulasan warga Bandung.',
+      unlocked: starUnlocked,
+      progressText: averageRating !== null ? `Rating ${averageRating}/5` : '0/1 ulasan',
+      progressPct: starUnlocked ? 100 : averageRating !== null ? Math.min(99, pct(averageRating, 4.5)) : 0,
+    },
+    {
+      id: 'courier-loved',
+      title: 'Favorit Warga',
+      description: 'Mengumpulkan minimal 5 ulasan dan apresiasi dari warga Bandung.',
+      unlocked: totalReviews >= 5,
+      progressText: `${Math.min(totalReviews, 5)}/5 ulasan`,
+      progressPct: pct(totalReviews, 5),
+    },
+    {
+      id: 'courier-25kg',
+      title: 'Angkut 25 kg',
+      description: 'Mengangkut dan menimbang minimal 25 kg limbah terpilah warga.',
+      unlocked: totalWeightKg >= 25,
+      progressText: `${Math.min(totalWeightKg, 25).toFixed(1)}/25 kg`,
+      progressPct: pct(totalWeightKg, 25),
+    },
+    {
+      id: 'courier-heavy',
+      title: 'Pejuang 100 kg',
+      description: 'Berhasil mengangkut dan menimbang minimal 100 kg limbah terpilah Bandung.',
+      unlocked: totalWeightKg >= 100,
+      progressText: `${Math.min(totalWeightKg, 100).toFixed(1)}/100 kg`,
+      progressPct: pct(totalWeightKg, 100),
+    },
+    {
+      id: 'courier-reliable',
+      title: 'Andalan Rute',
+      description: 'Menjaga tingkat penyelesaian tugas minimal 95% dari minimal 3 tugas.',
+      unlocked: reliableUnlocked,
+      progressText: reliableUnlocked ? `${completionRate}% selesai` : `${completionRate}% / 95% (${Math.min(completedOrders, 3)}/3)`,
+      progressPct: reliableUnlocked ? 100 : Math.min(99, Math.round((Math.min(completedOrders, 3) / 3) * 50 + (Math.min(completionRate, 95) / 95) * 50)),
+    },
+  ];
+}
+
 export async function getPublicUserProfile(targetUserId: string, viewerId: string) {
   const target = await prisma.user.findUnique({
     where: { id: targetUserId },
@@ -168,6 +259,21 @@ export async function getPublicUserProfile(targetUserId: string, viewerId: strin
       topTags: reputation.topTags,
     });
 
+    const allBadges = computeCollectorBadges({
+      completedOrders: reputation.completedCount,
+      totalWeightKg,
+      averageRating: reputation.averageRating,
+      totalReviews: reputation.totalReviews,
+      onTimeRate: reputation.onTimeRate,
+      completionRate: reputation.completionRate,
+    });
+    const unlockedBadges = allBadges.filter((b) => b.unlocked);
+    const featuredSet = new Set(target.featuredBadgeIds);
+    const selectedFeatured = unlockedBadges.filter((b) => featuredSet.has(b.id));
+    const publicBadges = target.showPublicBadges
+      ? (selectedFeatured.length > 0 ? selectedFeatured : unlockedBadges).slice(0, 3)
+      : [];
+
     return {
       id: target.id,
       fullName: target.fullName,
@@ -183,6 +289,12 @@ export async function getPublicUserProfile(targetUserId: string, viewerId: strin
       completionRate: reputation.completionRate,
       topTags: reputation.topTags,
       radarMetrics,
+      showPublicBadges: target.showPublicBadges,
+      featuredBadgeIds: target.featuredBadgeIds,
+      unlockedBadgesCount: unlockedBadges.length,
+      totalBadges: allBadges.length,
+      badges: publicBadges,
+      allBadges: isSelf ? allBadges : undefined,
     };
   }
 

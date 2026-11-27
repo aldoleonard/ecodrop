@@ -119,6 +119,15 @@ export interface PublicCitizenProfileDto {
   }>;
 }
 
+export interface CourierBadgeDto {
+  id: string;
+  title: string;
+  description: string;
+  unlocked: boolean;
+  progressText: string;
+  progressPct: number;
+}
+
 export interface PublicCollectorProfileDto {
   id: string;
   fullName: string;
@@ -134,6 +143,12 @@ export interface PublicCollectorProfileDto {
   completionRate: number;
   topTags: Array<{ tag: string; count: number }>;
   radarMetrics: Array<{ key: string; label: string; value: number; detail?: string }>;
+  showPublicBadges: boolean;
+  featuredBadgeIds: string[];
+  unlockedBadgesCount: number;
+  totalBadges: number;
+  badges: CourierBadgeDto[];
+  allBadges?: CourierBadgeDto[];
 }
 
 export type PublicUserProfileDto = PublicCitizenProfileDto | PublicCollectorProfileDto;

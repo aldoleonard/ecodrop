@@ -365,7 +365,7 @@ export function CourierBadgeIllustration({
   size = 52,
   className,
 }: {
-  badgeId: 'courier-fast' | 'courier-star' | 'courier-heavy';
+  badgeId: string;
   unlocked: boolean;
   size?: number;
   className?: string;
@@ -396,6 +396,29 @@ export function CourierBadgeIllustration({
         strokeOpacity={unlocked ? '0.28' : '1'}
         strokeWidth="1.5"
       />
+      {badgeId === 'courier-first' && (
+        <>
+          <rect x="16" y="23" width="22" height="16" rx="4" fill={unlocked ? '#FFFFFF' : '#EFECE7'} stroke={ink} strokeWidth="2.2" />
+          <path d="M38 28H45L49 33V39H38V28Z" fill={accent} />
+          <circle cx="24" cy="42" r="3.5" fill={ink} />
+          <circle cx="43" cy="42" r="3.5" fill={ink} />
+        </>
+      )}
+      {badgeId === 'courier-routine' && (
+        <>
+          <rect x="18" y="34" width="6" height="12" rx="2" fill={stroke} />
+          <rect x="29" y="27" width="6" height="19" rx="2" fill={accent} />
+          <rect x="40" y="19" width="6" height="27" rx="2" fill={ink} />
+          <path d="M18 27L29 20L40 15" stroke={gold} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      )}
+      {badgeId === 'courier-veteran' && (
+        <>
+          <circle cx="32" cy="27" r="11" fill={unlocked ? '#FFFFFF' : '#EFECE7'} stroke={accent} strokeWidth="2.4" />
+          <path d="M27 36L24 49L32 45L40 49L37 36" fill={accent} />
+          <circle cx="32" cy="27" r="4" fill={gold} />
+        </>
+      )}
       {badgeId === 'courier-fast' && (
         <>
           <circle cx="32" cy="34" r="15" fill={unlocked ? '#FFFFFF' : '#EFECE7'} stroke={ink} strokeWidth="2.2" />
@@ -414,6 +437,24 @@ export function CourierBadgeIllustration({
           <circle cx="32" cy="32" r="4.5" fill="#FFFFFF" />
         </>
       )}
+      {badgeId === 'courier-loved' && (
+        <>
+          <path
+            d="M32 46C32 46 17 37.5 17 26.5C17 21.8 20.6 18 25.2 18C28.2 18 30.8 19.6 32 22C33.2 19.6 35.8 18 38.8 18C43.4 18 47 21.8 47 26.5C47 37.5 32 46 32 46Z"
+            fill={accent}
+          />
+          <path d="M27 29.5L30.5 33L37.5 26" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      )}
+      {badgeId === 'courier-25kg' && (
+        <>
+          <path d="M25 24C25 20.1 28.1 17 32 17C35.9 17 39 20.1 39 24" stroke={ink} strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M19 24H45L48 45C48 46.7 46.7 48 45 48H19C17.3 48 16 46.7 16 45L19 24Z" fill={ink} />
+          <text x="32" y="39" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="700" fontFamily="Manrope, sans-serif">
+            25kg
+          </text>
+        </>
+      )}
       {badgeId === 'courier-heavy' && (
         <>
           <path d="M16 41H48" stroke={ink} strokeWidth="2.4" strokeLinecap="round" />
@@ -422,6 +463,25 @@ export function CourierBadgeIllustration({
           <circle cx="23" cy="45" r="3" fill={stroke} />
           <circle cx="41" cy="45" r="3" fill={stroke} />
         </>
+      )}
+      {badgeId === 'courier-reliable' && (
+        <>
+          <path d="M32 14L46 20V31C46 40.2 40 47 32 50C24 47 18 40.2 18 31V20L32 14Z" fill={accent} />
+          <path d="M26 32L30.2 36.2L38.5 27.5" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      )}
+      {![
+        'courier-first',
+        'courier-routine',
+        'courier-veteran',
+        'courier-fast',
+        'courier-star',
+        'courier-loved',
+        'courier-25kg',
+        'courier-heavy',
+        'courier-reliable',
+      ].includes(badgeId) && (
+        <circle cx="32" cy="32" r="12" fill={accent} />
       )}
     </svg>
   );

@@ -69,31 +69,7 @@ export function PublicProfileModal({
             const rankLevel =
               activeProfile.totalWeightKg >= 100 ? 3 : activeProfile.totalWeightKg >= 25 ? 2 : 1;
 
-            const courierBadges = [
-              {
-                id: 'courier-fast' as const,
-                title: 'Tepat Waktu',
-                unlocked: activeProfile.onTimeRate >= 85 && activeProfile.completedOrders >= 3,
-                description:
-                  'Menjaga ketepatan waktu penjemputan minimal 85% dari minimal 3 jemputan selesai.',
-              },
-              {
-                id: 'courier-star' as const,
-                title: 'Kurir Bintang 5',
-                unlocked:
-                  (activeProfile.averageRating !== null && activeProfile.averageRating >= 4.5) ||
-                  activeProfile.completedOrders >= 5,
-                description:
-                  'Meraih rating minimal 4.5 dari warga atau telah menuntaskan 5+ jemputan dengan baik.',
-              },
-              {
-                id: 'courier-heavy' as const,
-                title: 'Pejuang 100 kg',
-                unlocked: activeProfile.totalWeightKg >= 100,
-                description:
-                  'Berhasil mengangkut dan menimbang minimal 100 kg limbah terpilah warga Bandung.',
-              },
-            ];
+            const courierBadges = activeProfile.badges ?? [];
 
             return (
               <>
@@ -157,69 +133,88 @@ export function PublicProfileModal({
 
                 {/* Courier Badges (open frameless showcase + clickable info) */}
                 <div className="mt-4 space-y-2.5">
-                  <p className="text-xs font-semibold text-foreground">
-                    Lencana Kurir ({courierBadges.filter((b) => b.unlocked).length}/{courierBadges.length})
-                  </p>
-                  <div className="grid grid-cols-3 gap-3 py-1">
-                    {courierBadges.map((b) => {
-                      const active = inspectedBadge?.id === b.id;
-                      return (
-                        <button
-                          key={b.id}
-                          type="button"
-                          onClick={() =>
-                            setInspectedBadge((curr) =>
-                              curr?.id === b.id ? null : { id: b.id, title: b.title, description: b.description }
-                            )
-                          }
-                          className="group flex flex-col items-center gap-1.5 text-center focus-visible:outline-none"
-                        >
-                          <div className="relative">
-                            <CourierBadgeIllustration
-                              badgeId={b.id}
-                              unlocked={b.unlocked}
-                              size={52}
-                              className={cn(
-                                'transition-transform duration-150 group-hover:scale-[1.04]',
-                                active && 'ring-2 ring-[#155E63] ring-offset-2 rounded-[16px]'
-                              )}
-                            />
-                            <span
-                              aria-hidden="true"
-                              className={cn(
-                                'absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors',
-                                active
-                                  ? 'border-[#155E63] bg-[#155E63] text-white'
-                                  : 'group-hover:border-[#155E63] group-hover:text-[#155E63]'
-                              )}
-                            >
-                              <Info className="h-3 w-3" />
-                            </span>
-                          </div>
-                          <span
-                            className={cn(
-                              'line-clamp-2 font-display text-xs font-bold leading-snug',
-                              b.unlocked ? 'text-foreground' : 'text-muted-foreground'
-                            )}
-                          >
-                            {b.title}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="flex h-[52px] flex-col justify-center rounded-[14px] bg-background px-3.5 text-xs">
-                    {inspectedBadge ? (
-                      <>
-                        <p className="font-semibold text-[#155E63]">{inspectedBadge.title}</p>
-                        <p className="line-clamp-1 text-muted-foreground">{inspectedBadge.description}</p>
-                      </>
-                    ) : (
-                      <p className="text-center text-muted-foreground">
-                        Klik lencana atau ikon info untuk melihat syarat pencapaiannya.
-                      </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-foreground">
+                      Lencana Pilihan Publik ({courierBadges.length}/3)
+                    </p>
+                    {activeProfile.isSelf && (
+                      <Link
+                        to="/collector/profile"
+                        onClick={onClose}
+                        className="text-xs font-semibold text-[#155E63] hover:underline"
+                      >
+                        Atur pajangan
+                      </Link>
                     )}
                   </div>
+
+                  {!activeProfile.showPublicBadges ? (
+                    <div className="ios-subcard border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+                      Kurir ini menyembunyikan tampilan lencana dari profil publik.
+                    </div>
+                  ) : courierBadges.length === 0 ? (
+                    <div className="ios-subcard border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+                      Belum ada lencana terbuka yang dipajang.
+                    </div>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-3 gap-3 py-1">
+                        {courierBadges.map((b) => {
+                          const active = inspectedBadge?.id === b.id;
+                          return (
+                            <button
+                              key={b.id}
+                              type="button"
+                              onClick={() =>
+                                setInspectedBadge((curr) =>
+                                  curr?.id === b.id ? null : { id: b.id, title: b.title, description: b.description }
+                                )
+                              }
+                              className="group flex flex-col items-center gap-1.5 text-center focus-visible:outline-none"
+                            >
+                              <div className="relative">
+                                <CourierBadgeIllustration
+                                  badgeId={b.id}
+                                  unlocked={b.unlocked}
+                                  size={52}
+                                  className={cn(
+                                    'transition-transform duration-150 group-hover:scale-[1.04]',
+                                    active && 'ring-2 ring-[#155E63] ring-offset-2 rounded-[16px]'
+                                  )}
+                                />
+                                <span
+                                  aria-hidden="true"
+                                  className={cn(
+                                    'absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors',
+                                    active
+                                      ? 'border-[#155E63] bg-[#155E63] text-white'
+                                      : 'group-hover:border-[#155E63] group-hover:text-[#155E63]'
+                                  )}
+                                >
+                                  <Info className="h-3 w-3" />
+                                </span>
+                              </div>
+                              <span className="line-clamp-2 font-display text-xs font-bold leading-snug text-foreground">
+                                {b.title}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="flex h-[52px] flex-col justify-center rounded-[14px] bg-background px-3.5 text-xs">
+                        {inspectedBadge ? (
+                          <>
+                            <p className="font-semibold text-[#155E63]">{inspectedBadge.title}</p>
+                            <p className="line-clamp-1 text-muted-foreground">{inspectedBadge.description}</p>
+                          </>
+                        ) : (
+                          <p className="text-center text-muted-foreground">
+                            Klik lencana atau ikon info untuk melihat syarat pencapaiannya.
+                          </p>
+                        )}
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 {activeProfile.topTags.length > 0 && (
