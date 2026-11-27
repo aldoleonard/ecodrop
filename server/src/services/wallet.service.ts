@@ -147,48 +147,49 @@ export async function getWalletAchievements(userId: string) {
   }
 
   const completedCount = completedOrders.length;
+  const hasSpecialWaste = hasEWaste || hasCookingOil;
   const badges = [
     {
       id: 'first-order',
       title: 'Setoran Pertama',
-      description: 'Menyelesaikan minimal 1 pesanan daur ulang terverifikasi.',
+      description: 'Menyelesaikan minimal 1 setoran daur ulang terverifikasi.',
       unlocked: completedCount >= 1,
       progressText: completedCount >= 1 ? 'Tercapai' : '0/1 setoran',
     },
     {
-      id: 'ewaste-hero',
-      title: 'Pejuang E-Waste',
-      description: 'Menyetor limbah elektronik agar tidak mencemari lingkungan.',
-      unlocked: hasEWaste,
-      progressText: hasEWaste ? 'Tercapai' : 'Belum setor E-Waste',
-    },
-    {
-      id: 'oil-saver',
-      title: 'Penyelamat Jelantah',
-      description: 'Menyetor minyak jelantah untuk diolah kembali secara aman.',
-      unlocked: hasCookingOil,
-      progressText: hasCookingOil ? 'Tercapai' : 'Belum setor jelantah',
+      id: 'consistent-3',
+      title: 'Rutin 3x Setor',
+      description: 'Menyelesaikan minimal 3 kali setoran daur ulang secara konsisten.',
+      unlocked: completedCount >= 3,
+      progressText: completedCount >= 3 ? 'Tercapai' : `${completedCount}/3 setoran`,
     },
     {
       id: 'variety-sorter',
-      title: 'Pilah Lengkap',
-      description: 'Menyetor minimal 3 kategori limbah berbeda.',
+      title: 'Pilah 3 Kategori',
+      description: 'Menyetor minimal 3 kategori limbah berbeda yang sudah terpilah.',
       unlocked: allTimeCategories.size >= 3,
-      progressText: `${Math.min(allTimeCategories.size, 3)}/3 kategori`,
+      progressText: allTimeCategories.size >= 3 ? 'Tercapai' : `${allTimeCategories.size}/3 kategori`,
     },
     {
-      id: 'co2-guardian',
-      title: 'Penjaga 50 kg CO₂e',
-      description: 'Mencegah minimal 50 kg emisi karbon kumulatif.',
-      unlocked: totalCo2Kg >= 50,
-      progressText: `${Math.min(Math.round(totalCo2Kg * 10) / 10, 50)}/50 kg CO₂e`,
+      id: 'special-waste',
+      title: 'Penyelamat Limbah Khusus',
+      description: 'Menyetor limbah elektronik (E-Waste) atau minyak jelantah.',
+      unlocked: hasSpecialWaste,
+      progressText: hasSpecialWaste ? 'Tercapai' : 'Belum setor E-Waste / Jelantah',
     },
     {
-      id: 'bandung-pioneer',
-      title: 'Kontributor 25 kg',
-      description: 'Mengumpulkan minimal 25 kg total limbah terverifikasi.',
-      unlocked: totalWeightKg >= 25,
-      progressText: `${Math.min(Math.round(totalWeightKg * 10) / 10, 25)}/25 kg`,
+      id: 'weight-20',
+      title: 'Target 20 kg',
+      description: 'Mengumpulkan minimal 20 kg total limbah terverifikasi di Bandung.',
+      unlocked: totalWeightKg >= 20,
+      progressText: totalWeightKg >= 20 ? 'Tercapai' : `${Math.round(totalWeightKg * 10) / 10}/20 kg`,
+    },
+    {
+      id: 'co2-40',
+      title: 'Penjaga 40 kg CO₂e',
+      description: 'Mencegah minimal 40 kg emisi karbon kumulatif dari daur ulang.',
+      unlocked: totalCo2Kg >= 40,
+      progressText: totalCo2Kg >= 40 ? 'Tercapai' : `${Math.round(totalCo2Kg * 10) / 10}/40 kg CO₂e`,
     },
   ];
 

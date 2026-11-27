@@ -1057,11 +1057,22 @@ export async function verifyAndCompleteOrder(
 
     // Lock user row before reading and appending to PointLedger.
     await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${order.userId} FOR UPDATE`;
-    const balanceAgg = await tx.pointLedger.aggregate({
-      where: { userId: order.userId },
-      _sum: { amount: true },
-    });
-    const nextBalance = (balanceAgg._sum.amount ?? 0) + totalPoints;
+    const [balanceAgg, priorWeightAgg] = await Promise.all([
+      tx.pointLedger.aggregate({
+        where: { userId: order.userId },
+        _sum: { amount: true },
+      }),
+      tx.order.aggregate({
+        where: { userId: order.userId, status: OrderStatus.COMPLETED },
+        _sum: { totalActualWeightKg: true },
+      }),
+    ]);
+
+    const priorKg = Number(priorWeightAgg._sum.totalActualWeightKg ?? 0);
+    const tierBonusRate = priorKg >= 75 ? 0.15 : priorKg >= 30 ? 0.1 : priorKg >= 10 ? 0.05 : 0;
+    const tierBonusPoints = Math.round(totalPoints * tierBonusRate);
+    const finalTotalPoints = totalPoints + tierBonusPoints;
+    const nextBalance = (balanceAgg._sum.amount ?? 0) + finalTotalPoints;
 
     const totalActualRounded = Math.round(totalActual * 100) / 100;
     const totalCo2Rounded = Math.round(totalCo2 * 1000) / 1000;
@@ -1075,7 +1086,7 @@ export async function verifyAndCompleteOrder(
         collectorNotes: trimmedNotes || null,
         proofImageUrl: proofImageUrl ?? order.proofImageUrl,
         totalActualWeightKg: totalActualRounded,
-        totalPointsEarned: totalPoints,
+        totalPointsEarned: finalTotalPoints,
         totalCo2SavedKg: totalCo2Rounded,
         completedAt: new Date(),
         statusHistory: {
@@ -1085,7 +1096,7 @@ export async function verifyAndCompleteOrder(
             changedById: collectorId,
             note: trimmedNotes
               ? `Timbangan selesai (${totalActualRounded} kg). Catatan: ${trimmedNotes}`
-              : `Timbangan selesai (${totalActualRounded} kg, +${totalPoints} PTS)`,
+              : `Timbangan selesai (${totalActualRounded} kg, +${finalTotalPoints} PTS)`,
           },
         },
       },
@@ -1096,11 +1107,14 @@ export async function verifyAndCompleteOrder(
       data: {
         userId: order.userId,
         type: LedgerType.CREDIT,
-        amount: totalPoints,
+        amount: finalTotalPoints,
         balanceAfter: nextBalance,
         referenceType: LedgerReferenceType.ORDER,
         referenceId: order.id,
-        description: `Poin dari penyelesaian order ${order.bookingCode}`,
+        description:
+          tierBonusPoints > 0
+            ? `Poin setoran ${order.bookingCode} (termasuk bonus Eco-Tier +${Math.round(tierBonusRate * 100)}%)`
+            : `Poin dari penyelesaian order ${order.bookingCode}`,
       },
     });
 
@@ -1116,7 +1130,10 @@ export async function verifyAndCompleteOrder(
         userId: order.userId,
         type: NotificationType.ORDER_COMPLETED,
         title: `Order ${order.bookingCode} Selesai Ditimbang`,
-        message: `${totalPoints} PTS telah masuk ke Eco-Wallet Anda (${totalActualRounded} kg, hemat ${totalCo2Rounded} kg CO₂e).`,
+        message:
+          tierBonusPoints > 0
+            ? `${finalTotalPoints} PTS (termasuk +${tierBonusPoints} PTS bonus Eco-Tier) masuk ke Eco-Wallet Anda (${totalActualRounded} kg).`
+            : `${finalTotalPoints} PTS telah masuk ke Eco-Wallet Anda (${totalActualRounded} kg, hemat ${totalCo2Rounded} kg CO₂e).`,
         referenceId: order.id,
       },
     });
@@ -1126,7 +1143,7 @@ export async function verifyAndCompleteOrder(
       newPointsBalance: nextBalance,
       userId: order.userId,
       bookingCode: order.bookingCode,
-      totalPoints,
+      totalPoints: finalTotalPoints,
       totalActualRounded,
       totalCo2Rounded,
     };
@@ -1314,43 +1331,124 @@ export async function getCollectorReputation(collectorId: string) {
 
 const BANDUNG_COLLECTIVE_GOAL_KG = 500;
 
-export async function getCommunityLeaderboard(currentUserId: string) {
-  const completedOrders = await prisma.order.findMany({
-    where: { status: OrderStatus.COMPLETED },
-    select: {
-      userId: true,
-      totalActualWeightKg: true,
-      totalEstimatedWeightKg: true,
-      totalCo2SavedKg: true,
-      user: { select: { id: true, fullName: true } },
-    },
-  });
+export async function getCommunityLeaderboard(
+  currentUserId: string,
+  options?: { categoryId?: string; period?: 'all' | 'month' }
+) {
+  const period = options?.period === 'month' ? 'month' : 'all';
+  const categoryId = options?.categoryId;
 
-  const byUser = new Map<
-    string,
-    { userId: string; fullName: string; totalKg: number; totalCo2Kg: number; completedOrders: number }
-  >();
+  const now = new Date();
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
 
+  const [allCompletedOrders, categories, collectors, reviews] = await Promise.all([
+    prisma.order.findMany({
+      where: { status: OrderStatus.COMPLETED },
+      select: {
+        userId: true,
+        collectorId: true,
+        completedAt: true,
+        updatedAt: true,
+        totalActualWeightKg: true,
+        totalEstimatedWeightKg: true,
+        totalCo2SavedKg: true,
+        user: { select: { id: true, fullName: true, showPublicBadges: true } },
+        items: {
+          select: {
+            wasteCategoryId: true,
+            actualWeightKg: true,
+            estimatedWeightKg: true,
+            co2SavedKg: true,
+          },
+        },
+      },
+    }),
+    prisma.wasteCategory.findMany({
+      where: { isActive: true },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true },
+    }),
+    prisma.user.findMany({
+      where: { role: Role.COLLECTOR },
+      select: {
+        id: true,
+        fullName: true,
+        baseDropPoint: { select: { name: true } },
+      },
+    }),
+    prisma.orderReview.findMany({
+      select: {
+        collectorId: true,
+        rating: true,
+        tags: true,
+      },
+    }),
+  ]);
+
+  // Community collective totals always reflect overall Bandung progress
   let communityTotalKg = 0;
   let communityTotalCo2Kg = 0;
 
-  for (const o of completedOrders) {
-    const kg = Number(o.totalActualWeightKg ?? o.totalEstimatedWeightKg);
-    const co2 = Number(o.totalCo2SavedKg ?? 0);
-    communityTotalKg += kg;
-    communityTotalCo2Kg += co2;
+  const byUser = new Map<
+    string,
+    {
+      userId: string;
+      fullName: string;
+      showPublicBadges: boolean;
+      totalKg: number;
+      totalCo2Kg: number;
+      completedOrders: number;
+    }
+  >();
+
+  const byCollector = new Map<
+    string,
+    { completedOrders: number; totalKg: number }
+  >();
+
+  for (const o of allCompletedOrders) {
+    const orderKg = Number(o.totalActualWeightKg ?? o.totalEstimatedWeightKg);
+    const orderCo2 = Number(o.totalCo2SavedKg ?? 0);
+    communityTotalKg += orderKg;
+    communityTotalCo2Kg += orderCo2;
+
+    const finishedAt = o.completedAt ?? o.updatedAt;
+    const inPeriod = period === 'all' || finishedAt >= startOfMonth;
+
+    if (o.collectorId && inPeriod) {
+      const currC = byCollector.get(o.collectorId) ?? { completedOrders: 0, totalKg: 0 };
+      currC.completedOrders += 1;
+      currC.totalKg += orderKg;
+      byCollector.set(o.collectorId, currC);
+    }
+
+    if (!inPeriod) continue;
+
+    let contribKg = orderKg;
+    let contribCo2 = orderCo2;
+
+    if (categoryId) {
+      const matchingItems = o.items.filter((it) => it.wasteCategoryId === categoryId);
+      if (matchingItems.length === 0) continue;
+      contribKg = matchingItems.reduce(
+        (sum, it) => sum + Number(it.actualWeightKg ?? it.estimatedWeightKg),
+        0
+      );
+      contribCo2 = matchingItems.reduce((sum, it) => sum + Number(it.co2SavedKg ?? 0), 0);
+    }
 
     const existing = byUser.get(o.userId);
     if (existing) {
-      existing.totalKg += kg;
-      existing.totalCo2Kg += co2;
+      existing.totalKg += contribKg;
+      existing.totalCo2Kg += contribCo2;
       existing.completedOrders += 1;
     } else {
       byUser.set(o.userId, {
         userId: o.userId,
         fullName: o.user.fullName,
-        totalKg: kg,
-        totalCo2Kg: co2,
+        showPublicBadges: o.user.showPublicBadges,
+        totalKg: contribKg,
+        totalCo2Kg: contribCo2,
         completedOrders: 1,
       });
     }
@@ -1362,11 +1460,64 @@ export async function getCommunityLeaderboard(currentUserId: string) {
       rank: idx + 1,
       userId: entry.userId,
       fullName: entry.fullName,
+      showPublicBadges: entry.showPublicBadges,
       totalKg: Math.round(entry.totalKg * 10) / 10,
       totalCo2Kg: Math.round(entry.totalCo2Kg * 10) / 10,
       completedOrders: entry.completedOrders,
       isCurrentUser: entry.userId === currentUserId,
     }));
+
+  // Aggregate collector reviews & build Top 10 Kurir Teladan
+  const reviewsByCollector = new Map<
+    string,
+    { sumRating: number; count: number; tagCounts: Map<string, number> }
+  >();
+  for (const rev of reviews) {
+    const entry = reviewsByCollector.get(rev.collectorId) ?? {
+      sumRating: 0,
+      count: 0,
+      tagCounts: new Map<string, number>(),
+    };
+    entry.sumRating += rev.rating;
+    entry.count += 1;
+    for (const tag of rev.tags) {
+      entry.tagCounts.set(tag, (entry.tagCounts.get(tag) ?? 0) + 1);
+    }
+    reviewsByCollector.set(rev.collectorId, entry);
+  }
+
+  const topCollectors = collectors
+    .map((c) => {
+      const stats = byCollector.get(c.id) ?? { completedOrders: 0, totalKg: 0 };
+      const rev = reviewsByCollector.get(c.id);
+      const averageRating =
+        rev && rev.count > 0 ? Math.round((rev.sumRating / rev.count) * 10) / 10 : null;
+      const topTags = rev
+        ? Array.from(rev.tagCounts.entries())
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 3)
+            .map(([tag]) => tag)
+        : [];
+      return {
+        collectorId: c.id,
+        fullName: c.fullName,
+        baseDropPointName: c.baseDropPoint?.name ?? 'Hub Kota Bandung',
+        completedOrders: stats.completedOrders,
+        totalKg: Math.round(stats.totalKg * 10) / 10,
+        averageRating,
+        totalReviews: rev?.count ?? 0,
+        topTags,
+      };
+    })
+    .filter((c) => c.completedOrders > 0 || c.totalReviews > 0)
+    .sort(
+      (a, b) =>
+        (b.averageRating ?? 0) - (a.averageRating ?? 0) ||
+        b.completedOrders - a.completedOrders ||
+        b.totalKg - a.totalKg
+    )
+    .slice(0, 10)
+    .map((c, idx) => ({ rank: idx + 1, ...c }));
 
   const myEntry = ranked.find((r) => r.isCurrentUser) ?? null;
 
@@ -1378,7 +1529,11 @@ export async function getCommunityLeaderboard(currentUserId: string) {
       100,
       Math.round((communityTotalKg / BANDUNG_COLLECTIVE_GOAL_KG) * 100)
     ),
+    period,
+    categoryId: categoryId ?? null,
+    categories,
     topCitizens: ranked.slice(0, 10),
+    topCollectors,
     myRank: myEntry,
   };
 }

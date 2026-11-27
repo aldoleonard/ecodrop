@@ -282,7 +282,9 @@ export async function getBandungLeaderboard(
   next: NextFunction
 ): Promise<void> {
   try {
-    const leaderboard = await getCommunityLeaderboard(req.user!.id);
+    const categoryId = typeof req.query.categoryId === 'string' && req.query.categoryId.trim() ? req.query.categoryId.trim() : undefined;
+    const period = req.query.period === 'month' ? 'month' : 'all';
+    const leaderboard = await getCommunityLeaderboard(req.user!.id, { categoryId, period });
     sendSuccess(res, {
       message: 'Papan peringkat kontributor Bandung berhasil dimuat',
       data: leaderboard,
