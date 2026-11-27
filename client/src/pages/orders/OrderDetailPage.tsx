@@ -192,18 +192,47 @@ export function OrderDetailPage() {
             <Skeleton className="h-3.5 w-56 rounded-full" />
           </div>
         </div>
-        <div className="ios-card space-y-5 border border-border bg-card p-6">
-          <Skeleton className="h-5 w-48 rounded-full" />
+        <div className="ios-card space-y-4 border border-border bg-card p-5 sm:p-6">
+          <div className="space-y-1.5">
+            <Skeleton className="h-5 w-48 rounded-full" />
+            <Skeleton className="h-3.5 w-72 rounded-full" />
+          </div>
           <Skeleton className="ios-subcard h-16 w-full" />
         </div>
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
-          <div className="ios-card space-y-4 border border-border bg-card p-6 lg:col-span-7">
+        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+          <div className="ios-card space-y-3.5 border border-border bg-card p-5 sm:p-6 lg:col-span-7">
+            <div className="space-y-1.5">
+              <Skeleton className="h-5 w-52 rounded-full" />
+              <Skeleton className="h-3.5 w-80 max-w-full rounded-full" />
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Skeleton className="ios-subcard h-20 w-full" />
+              <Skeleton className="ios-subcard h-20 w-full" />
+            </div>
+            <Skeleton className="ios-subcard h-20 w-full" />
+            <Skeleton className="ios-subcard h-12 w-full" />
+          </div>
+          <div className="flex flex-col gap-4 lg:col-span-5">
+            <div className="ios-card flex flex-1 flex-col justify-between gap-4 border border-border bg-card p-5 sm:p-6">
+              <div className="space-y-2">
+                <Skeleton className="h-3.5 w-28 rounded-full" />
+                <Skeleton className="h-8 w-40 rounded-full" />
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <Skeleton className="ios-subcard h-16 w-full" />
+                <Skeleton className="ios-subcard h-16 w-full" />
+              </div>
+              <Skeleton className="h-10 w-full rounded-full" />
+            </div>
+            <Skeleton className="ios-card h-20 w-full" />
+          </div>
+        </div>
+        <div className="ios-card space-y-4 border border-border bg-card p-5 sm:p-6">
+          <div className="space-y-1.5">
             <Skeleton className="h-5 w-48 rounded-full" />
-            <Skeleton className="ios-subcard h-28 w-full" />
+            <Skeleton className="h-3.5 w-72 max-w-full rounded-full" />
           </div>
-          <div className="ios-card space-y-4 border border-border bg-card p-6 lg:col-span-5">
-            <Skeleton className="ios-subcard h-56 w-full" />
-          </div>
+          <Skeleton className="ios-subcard h-28 w-full" />
         </div>
       </div>
     );
