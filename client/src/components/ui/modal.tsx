@@ -41,17 +41,18 @@ export function Modal({
     return () => window.clearTimeout(timer);
   }, [open, rendered]);
 
-  // 0px-shift scroll lock while mounted (including during exit fade)
+  // 0px-shift scroll lock while mounted (respects scrollbar-gutter: stable without double-padding)
   useEffect(() => {
     if (!rendered) return;
-    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    const widthBefore = document.documentElement.clientWidth;
     const prevHtmlOverflow = document.documentElement.style.overflow;
     const prevBodyPaddingRight = document.body.style.paddingRight;
 
     document.documentElement.style.overflow = 'hidden';
-    if (scrollbarWidth > 0) {
-      document.body.style.paddingRight = `${scrollbarWidth}px`;
-      document.documentElement.style.setProperty('--modal-scrollbar-comp', `${scrollbarWidth}px`);
+    const widthDelta = document.documentElement.clientWidth - widthBefore;
+    if (widthDelta > 0) {
+      document.body.style.paddingRight = `${widthDelta}px`;
+      document.documentElement.style.setProperty('--modal-scrollbar-comp', `${widthDelta}px`);
     }
 
     return () => {
