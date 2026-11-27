@@ -1,9 +1,9 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { AlertOctagon, Camera, CheckCircle2, Loader2, Minus, Plus, Scale, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Modal } from '@/components/ui/modal';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { formatKg, formatPoints } from '@/lib/utils';
 import { OrderDto } from '@/types/order';
@@ -12,7 +12,7 @@ const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 interface WeighingVerificationModalProps {
-  order: OrderDto;
+  order: OrderDto | null;
   onClose: () => void;
   onCompleted: () => void;
 }
@@ -22,31 +22,28 @@ export function WeighingVerificationModal({
   onClose,
   onCompleted,
 }: WeighingVerificationModalProps) {
-  const [weights, setWeights] = useState<Record<string, string>>(() =>
-    Object.fromEntries(order.items.map((item) => [item.id, String(item.estimatedWeightKg)]))
-  );
+  const [weights, setWeights] = useState<Record<string, string>>({});
   const [collectorNotes, setCollectorNotes] = useState('');
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Lock background scroll & support Escape key while modal is open
-  useEffect(() => {
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+  // Preserve last order while exit animation plays
+  const [cachedOrder, setCachedOrder] = useState<OrderDto | null>(order);
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !submitting) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [onClose, submitting]);
+  useEffect(() => {
+    if (!order) return;
+    setCachedOrder(order);
+    setWeights(Object.fromEntries(order.items.map((item) => [item.id, String(item.estimatedWeightKg)])));
+    setCollectorNotes('');
+    setProofFile(null);
+    setFileError(null);
+    setPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+  }, [order]);
 
   // Revoke object URL on unmount
   useEffect(() => {
@@ -55,14 +52,27 @@ export function WeighingVerificationModal({
     };
   }, [previewUrl]);
 
+  const activeOrder = order ?? cachedOrder;
+
   const summary = useMemo(() => {
+    if (!activeOrder) {
+      return {
+        totalEst: 0,
+        totalAct: 0,
+        totalPoints: 0,
+        totalCo2: 0,
+        totalDevPercent: 0,
+        requiresNotes: false,
+      };
+    }
+
     let totalEst = 0;
     let totalAct = 0;
     let totalPoints = 0;
     let totalCo2 = 0;
     let maxDevPercent = 0;
 
-    for (const item of order.items) {
+    for (const item of activeOrder.items) {
       const est = item.estimatedWeightKg;
       const act = Number(weights[item.id] || 0);
       const validAct = Number.isNaN(act) || act < 0 ? 0 : act;
@@ -88,7 +98,7 @@ export function WeighingVerificationModal({
       totalDevPercent: Math.round(totalDevPercent),
       requiresNotes,
     };
-  }, [order.items, weights]);
+  }, [activeOrder, weights]);
 
   function handleFileChange(file: File | null) {
     setFileError(null);
@@ -112,6 +122,7 @@ export function WeighingVerificationModal({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (!order) return;
 
     if (summary.totalAct <= 0) {
       toast.error('Total berat aktual harus lebih dari 0 kg');
@@ -159,237 +170,238 @@ export function WeighingVerificationModal({
     });
   }
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Verifikasi Timbangan ${order.bookingCode}`}
+  return (
+    <Modal
+      open={Boolean(order)}
+      onClose={onClose}
+      canClose={!submitting}
+      ariaLabel={`Verifikasi Timbangan ${activeOrder?.bookingCode ?? ''}`}
+      className="max-w-xl"
     >
-      <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-[30px] border border-border bg-white p-5 pb-8 shadow-xl sm:rounded-[30px] sm:p-6">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4]">
-              <Scale className="h-5 w-5 text-[#155E63]" aria-hidden="true" />
-            </div>
-            <div>
-              <h2 className="font-display text-lg font-bold text-foreground">
-                Verifikasi Timbangan
-              </h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                <span className="code-mono font-semibold text-foreground">{order.bookingCode}</span> · {order.user.fullName}
-              </p>
-            </div>
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-9 w-9 rounded-full"
-            onClick={onClose}
-            disabled={submitting}
-            aria-label="Tutup modal timbangan"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          {/* Item weight rows */}
-          <div className="space-y-2.5">
-            {order.items.map((item) => {
-              const val = weights[item.id] ?? '';
-              const numVal = Number(val || 0);
-              const itemPts = Math.round((Number.isNaN(numVal) ? 0 : numVal) * item.pointsPerKgSnapshot);
-
-              return (
-                <div
-                  key={item.id}
-                  className="ios-subcard border border-border bg-[#F6F5F2]/70 p-4"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <Label htmlFor={`weight-${item.id}`} className="font-semibold text-foreground">
-                      {item.wasteCategory.name}
-                    </Label>
-                    <span className="text-xs tabular-nums text-muted-foreground">
-                      Estimasi: {formatKg(item.estimatedWeightKg, 2)}
-                    </span>
-                  </div>
-
-                  <div className="mt-2.5 flex items-center gap-3">
-                    <div className="flex h-12 flex-1 items-center rounded-full border border-input bg-white p-1 transition-colors focus-within:border-[1.5px] focus-within:border-primary">
-                      <button
-                        type="button"
-                        onClick={() => stepWeight(item.id, -0.5)}
-                        disabled={submitting || numVal <= 0}
-                        aria-label={`Kurangi berat ${item.wasteCategory.name}`}
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-colors hover:bg-[#E4E1DA] disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        <Minus className="h-4 w-4" aria-hidden="true" />
-                      </button>
-
-                      <div className="relative flex flex-1 items-center justify-center">
-                        <input
-                          id={`weight-${item.id}`}
-                          type="number"
-                          inputMode="decimal"
-                          step="0.1"
-                          min="0"
-                          max="500"
-                          value={val}
-                          onChange={(e) => setWeights((prev) => ({ ...prev, [item.id]: e.target.value }))}
-                          disabled={submitting}
-                          className="w-full bg-transparent text-center text-base font-bold tabular-nums text-foreground focus:outline-none disabled:opacity-50"
-                        />
-                        <span className="pointer-events-none pr-3 text-xs font-medium text-muted-foreground">
-                          kg
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => stepWeight(item.id, 0.5)}
-                        disabled={submitting || numVal >= 500}
-                        aria-label={`Tambah berat ${item.wasteCategory.name}`}
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#18181B] text-white transition-colors hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        <Plus className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                    <div className="w-28 text-right">
-                      <p className="font-display text-sm font-bold tabular-nums text-[#155E63]">
-                        {formatPoints(itemPts)}
-                      </p>
-                      <p className="text-[11px] tabular-nums text-muted-foreground">
-                        @{item.pointsPerKgSnapshot}/kg
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Discrepancy > 20% Warning Banner */}
-          {summary.requiresNotes && (
-            <div
-              role="alert"
-              className="ios-subcard border border-[#9B2242]/25 bg-[#FFF5F7] p-4 text-xs text-[#9B2242]"
-            >
-              <div className="flex items-start gap-2.5">
-                <AlertOctagon className="mt-0.5 h-4 w-4 shrink-0 text-[#9B2242]" aria-hidden="true" />
-                <div>
-                  <p className="font-semibold">Selisih Timbangan Melebihi 20%</p>
-                  <p className="mt-0.5 tabular-nums">
-                    Estimasi {formatKg(summary.totalEst, 2)} vs Aktual {formatKg(summary.totalAct, 2)} (selisih{' '}
-                    {summary.totalDevPercent}%).
-                  </p>
-                  <p className="mt-1">
-                    Catatan selisih wajib diisi minimal 5 karakter sebelum menyelesaikan pesanan.
-                  </p>
-                </div>
+      {activeOrder && (
+        <>
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4]">
+                <Scale className="h-5 w-5 text-[#155E63]" aria-hidden="true" />
+              </div>
+              <div>
+                <h2 className="font-display text-lg font-bold text-foreground">
+                  Verifikasi Timbangan
+                </h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  <span className="code-mono font-semibold text-foreground">{activeOrder.bookingCode}</span> ·{' '}
+                  {activeOrder.user.fullName}
+                </p>
               </div>
             </div>
-          )}
-
-          {/* Collector notes */}
-          <div className="space-y-1.5">
-            <Label htmlFor="collector-notes">
-              Catatan Timbangan {summary.requiresNotes ? '(Wajib - Selisih > 20%)' : '(Opsional)'}
-            </Label>
-            <textarea
-              id="collector-notes"
-              rows={2}
-              value={collectorNotes}
-              onChange={(e) => setCollectorNotes(e.target.value)}
-              placeholder="Jelaskan kondisi limbah atau alasan selisih berat..."
-              aria-invalid={summary.requiresNotes && collectorNotes.trim().length < 5}
-              className="w-full resize-none rounded-[20px] border border-input bg-white px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-[1.5px] focus:border-primary focus:outline-none aria-[invalid=true]:border-[#9B2242]"
-              disabled={submitting}
-            />
-          </div>
-
-          {/* Proof Image Upload */}
-          <div className="space-y-2">
-            <Label htmlFor="proof-upload">Foto Bukti Timbangan (Opsional, JPG/PNG/WebP maks 2 MB)</Label>
-            <label
-              htmlFor="proof-upload"
-              className="flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-input bg-[#F6F5F2]/70 px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-[#18181B] hover:bg-[#F6F5F2]"
-            >
-              <Camera className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
-              <span className="truncate">{proofFile ? proofFile.name : 'Pilih / Ambil Foto Bukti Timbangan'}</span>
-              <input
-                id="proof-upload"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="sr-only"
-                onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
-                disabled={submitting}
-              />
-            </label>
-            {fileError && <p className="text-xs text-[#9B2242]">{fileError}</p>}
-            {previewUrl && (
-              <div className="ios-subcard relative overflow-hidden border border-border">
-                <img src={previewUrl} alt="Pratinjau bukti timbangan" className="max-h-44 w-full object-cover" />
-              </div>
-            )}
-          </div>
-
-          {/* Live Final Preview */}
-          <div className="ios-subcard grid grid-cols-3 gap-2 border border-[#155E63]/15 bg-[#E9F4F4] p-4 text-center">
-            <div>
-              <p className="text-[11px] text-muted-foreground">Berat Aktual</p>
-              <p className="mt-0.5 font-display text-sm font-bold tabular-nums text-foreground">
-                {formatKg(summary.totalAct, 2)}
-              </p>
-            </div>
-            <div>
-              <p className="text-[11px] text-muted-foreground">Poin Final</p>
-              <p className="mt-0.5 font-display text-sm font-bold tabular-nums text-[#155E63]">
-                {formatPoints(summary.totalPoints)}
-              </p>
-            </div>
-            <div>
-              <p className="text-[11px] text-muted-foreground">Reduksi CO₂e</p>
-              <p className="mt-0.5 font-display text-sm font-bold tabular-nums text-[#155E63]">
-                {summary.totalCo2.toFixed(2)} kg
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:justify-end">
-            <Button
+            <button
               type="button"
-              variant="outline"
-              size="lg"
-              className="min-h-[48px] rounded-full px-5"
               onClick={onClose}
               disabled={submitting}
+              aria-label="Tutup modal timbangan"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
             >
-              Batal
-            </Button>
-            <Button
-              type="submit"
-              size="lg"
-              className="min-h-[48px] rounded-full bg-[#18181B] px-6 text-white hover:bg-[#27272A]"
-              disabled={submitting || (summary.requiresNotes && collectorNotes.trim().length < 5)}
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  <span>Memproses Transaksi...</span>
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                  <span>Selesaikan &amp; Kirim Poin</span>
-                </>
-              )}
-            </Button>
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
-        </form>
-      </div>
-    </div>,
-    document.body
+
+          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            {/* Item weight rows */}
+            <div className="space-y-2.5">
+              {activeOrder.items.map((item) => {
+                const val = weights[item.id] ?? '';
+                const numVal = Number(val || 0);
+                const itemPts = Math.round((Number.isNaN(numVal) ? 0 : numVal) * item.pointsPerKgSnapshot);
+
+                return (
+                  <div
+                    key={item.id}
+                    className="ios-subcard border border-border bg-[#F6F5F2]/70 p-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <Label htmlFor={`weight-${item.id}`} className="font-semibold text-foreground">
+                        {item.wasteCategory.name}
+                      </Label>
+                      <span className="text-xs tabular-nums text-muted-foreground">
+                        Estimasi: {formatKg(item.estimatedWeightKg, 2)}
+                      </span>
+                    </div>
+
+                    <div className="mt-2.5 flex items-center gap-3">
+                      <div className="flex h-12 flex-1 items-center rounded-full border border-input bg-white p-1 transition-colors focus-within:border-[1.5px] focus-within:border-primary">
+                        <button
+                          type="button"
+                          onClick={() => stepWeight(item.id, -0.5)}
+                          disabled={submitting || numVal <= 0}
+                          aria-label={`Kurangi berat ${item.wasteCategory.name}`}
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-colors hover:bg-[#E4E1DA] disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <Minus className="h-4 w-4" aria-hidden="true" />
+                        </button>
+
+                        <div className="relative flex flex-1 items-center justify-center">
+                          <input
+                            id={`weight-${item.id}`}
+                            type="number"
+                            inputMode="decimal"
+                            step="0.1"
+                            min="0"
+                            max="500"
+                            value={val}
+                            onChange={(e) => setWeights((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                            disabled={submitting}
+                            className="w-full bg-transparent text-center text-base font-bold tabular-nums text-foreground focus:outline-none disabled:opacity-50"
+                          />
+                          <span className="pointer-events-none pr-3 text-xs font-medium text-muted-foreground">
+                            kg
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => stepWeight(item.id, 0.5)}
+                          disabled={submitting || numVal >= 500}
+                          aria-label={`Tambah berat ${item.wasteCategory.name}`}
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#18181B] text-white transition-colors hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <Plus className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                      <div className="w-24 text-right sm:w-28">
+                        <p className="font-display text-sm font-bold tabular-nums text-[#155E63]">
+                          {formatPoints(itemPts)}
+                        </p>
+                        <p className="text-[11px] tabular-nums text-muted-foreground">
+                          @{item.pointsPerKgSnapshot}/kg
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Discrepancy > 20% Warning Banner */}
+            {summary.requiresNotes && (
+              <div
+                role="alert"
+                className="ios-subcard border border-[#9B2242]/25 bg-[#FFF5F7] p-4 text-xs text-[#9B2242]"
+              >
+                <div className="flex items-start gap-2.5">
+                  <AlertOctagon className="mt-0.5 h-4 w-4 shrink-0 text-[#9B2242]" aria-hidden="true" />
+                  <div>
+                    <p className="font-semibold">Selisih Timbangan Melebihi 20%</p>
+                    <p className="mt-0.5 tabular-nums">
+                      Estimasi {formatKg(summary.totalEst, 2)} vs Aktual {formatKg(summary.totalAct, 2)} (selisih{' '}
+                      {summary.totalDevPercent}%).
+                    </p>
+                    <p className="mt-1">
+                      Catatan selisih wajib diisi minimal 5 karakter sebelum menyelesaikan pesanan.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Collector notes */}
+            <div className="space-y-1.5">
+              <Label htmlFor="collector-notes">
+                Catatan Timbangan {summary.requiresNotes ? '(Wajib · Selisih > 20%)' : '(Opsional)'}
+              </Label>
+              <textarea
+                id="collector-notes"
+                rows={2}
+                value={collectorNotes}
+                onChange={(e) => setCollectorNotes(e.target.value)}
+                placeholder="Jelaskan kondisi limbah atau alasan selisih berat..."
+                aria-invalid={summary.requiresNotes && collectorNotes.trim().length < 5}
+                className="w-full resize-none rounded-[20px] border border-input bg-white px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-[1.5px] focus:border-primary focus:outline-none aria-[invalid=true]:border-[#9B2242]"
+                disabled={submitting}
+              />
+            </div>
+
+            {/* Proof Image Upload */}
+            <div className="space-y-2">
+              <Label htmlFor="proof-upload">Foto Bukti Timbangan (Opsional, JPG/PNG/WebP maks 2 MB)</Label>
+              <label
+                htmlFor="proof-upload"
+                className="flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-input bg-[#F6F5F2]/70 px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-[#18181B] hover:bg-[#F6F5F2]"
+              >
+                <Camera className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
+                <span className="truncate">{proofFile ? proofFile.name : 'Pilih / Ambil Foto Bukti Timbangan'}</span>
+                <input
+                  id="proof-upload"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
+                  disabled={submitting}
+                />
+              </label>
+              {fileError && <p className="text-xs text-[#9B2242]">{fileError}</p>}
+              {previewUrl && (
+                <div className="ios-subcard relative overflow-hidden border border-border">
+                  <img src={previewUrl} alt="Pratinjau bukti timbangan" className="max-h-44 w-full object-cover" />
+                </div>
+              )}
+            </div>
+
+            {/* Live Final Preview */}
+            <div className="ios-subcard grid grid-cols-3 gap-2 border border-[#155E63]/15 bg-[#E9F4F4] p-4 text-center">
+              <div>
+                <p className="text-[11px] text-muted-foreground">Berat Aktual</p>
+                <p className="mt-0.5 font-display text-sm font-bold tabular-nums text-foreground">
+                  {formatKg(summary.totalAct, 2)}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] text-muted-foreground">Poin Dasar</p>
+                <p className="mt-0.5 font-display text-sm font-bold tabular-nums text-[#155E63]">
+                  {formatPoints(summary.totalPoints)}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] text-muted-foreground">Reduksi CO₂e</p>
+                <p className="mt-0.5 font-display text-sm font-bold tabular-nums text-[#155E63]">
+                  {summary.totalCo2.toFixed(2)} kg
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                size="default"
+                onClick={onClose}
+                disabled={submitting}
+                className="w-full sm:w-auto"
+              >
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                size="default"
+                disabled={submitting || (summary.requiresNotes && collectorNotes.trim().length < 5)}
+                className="w-full sm:w-auto"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <span>Memproses Transaksi...</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    <span>Selesaikan &amp; Kirim Poin</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          </form>
+        </>
+      )}
+    </Modal>
   );
 }
