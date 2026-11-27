@@ -164,50 +164,63 @@ export function AchievementsPage() {
   const topCollectors = leaderboard?.topCollectors ?? [];
   const categories = leaderboard?.categories ?? [];
   const challengeUnit = achievements?.monthlyChallenge.unitLabel ?? 'kategori';
+  const badgeCompletionPct = achievements
+    ? Math.round((achievements.unlockedCount / Math.max(1, achievements.totalBadges)) * 100)
+    : 0;
+
+  function parseBadgeProgressPct(progressText: string, unlocked: boolean): number {
+    if (unlocked) return 100;
+    const match = progressText.match(/([\d.]+)\s*\/\s*([\d.]+)/);
+    if (!match) return 0;
+    const current = Number(match[1]);
+    const target = Number(match[2]);
+    if (!target || Number.isNaN(current) || Number.isNaN(target)) return 0;
+    return Math.min(100, Math.max(0, Math.round((current / target) * 100)));
+  }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Editorial Header + Inline Gamification Summary */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
-          <p className="text-sm font-medium text-muted-foreground">
+          <p className="text-xs font-medium text-muted-foreground sm:text-sm">
             Komunitas &amp; Pencapaian · Kota Bandung
           </p>
-          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[30px]">
+          <h1 className="mt-0.5 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
             Profil, Misi &amp; Peringkat
           </h1>
         </div>
 
-        <div className="grid w-full grid-cols-3 gap-4 border-t border-border/80 pt-4 sm:flex sm:w-auto sm:items-center sm:gap-8 lg:border-t-0 lg:pt-0">
+        <div className="grid w-full grid-cols-3 gap-4 border-t border-border/80 pt-3 sm:flex sm:w-auto sm:items-center sm:gap-8 lg:border-t-0 lg:pt-0">
           <div>
             <p className="text-xs font-medium text-muted-foreground">Eco-Tier aktif</p>
-            <p className="mt-1 font-display text-xl font-bold tracking-tight text-[#155E63] sm:text-2xl">
+            <p className="mt-0.5 font-display text-lg font-bold tracking-tight text-[#155E63] sm:text-xl">
               {ecoTier.name}
             </p>
           </div>
           <div>
             <p className="text-xs font-medium text-muted-foreground">Lencana terbuka</p>
-            <p className="tabular-data mt-1 font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+            <p className="tabular-data mt-0.5 font-display text-lg font-bold tracking-tight text-foreground sm:text-xl">
               {achievements ? `${achievements.unlockedCount}/${achievements.totalBadges}` : '-'}
             </p>
           </div>
           <div>
             <p className="text-xs font-medium text-muted-foreground">Peringkat Bandung</p>
-            <p className="tabular-data mt-1 font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+            <p className="tabular-data mt-0.5 font-display text-lg font-bold tracking-tight text-foreground sm:text-xl">
               {leaderboard?.myRank ? `#${leaderboard.myRank.rank}` : '-'}
             </p>
           </div>
         </div>
       </div>
 
-      {/* Concentric Pill Navigation Bar — 1 focused view per tab */}
-      <div className="ios-card flex flex-col gap-3 border border-border bg-card p-2 sm:flex-row sm:items-center sm:justify-between lg:rounded-full">
-        <div className="grid grid-cols-3 gap-1.5 sm:inline-flex">
+      {/* Concentric Pill Navigation Bar — 1 focused view per tab (single-line guaranteed on mobile) */}
+      <div className="ios-card flex flex-col gap-2.5 border border-border bg-card p-2 sm:flex-row sm:items-center sm:justify-between lg:rounded-full">
+        <div className="grid grid-cols-3 gap-1 sm:inline-flex sm:gap-1.5">
           <button
             type="button"
             onClick={() => switchTab('profile')}
             className={cn(
-              'rounded-full px-4 py-2.5 text-xs font-semibold transition-colors sm:px-5 sm:text-sm',
+              'whitespace-nowrap rounded-full px-2.5 py-2 text-xs font-semibold transition-colors sm:px-5 sm:py-2.5 sm:text-sm',
               activeTab === 'profile'
                 ? 'bg-primary text-primary-foreground'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -219,19 +232,19 @@ export function AchievementsPage() {
             type="button"
             onClick={() => switchTab('badges')}
             className={cn(
-              'rounded-full px-4 py-2.5 text-xs font-semibold transition-colors sm:px-5 sm:text-sm',
+              'whitespace-nowrap rounded-full px-2.5 py-2 text-xs font-semibold transition-colors sm:px-5 sm:py-2.5 sm:text-sm',
               activeTab === 'badges'
                 ? 'bg-primary text-primary-foreground'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             )}
           >
-            Misi &amp; Lencana
+            Lencana
           </button>
           <button
             type="button"
             onClick={() => switchTab('leaderboard')}
             className={cn(
-              'rounded-full px-4 py-2.5 text-xs font-semibold transition-colors sm:px-5 sm:text-sm',
+              'whitespace-nowrap rounded-full px-2.5 py-2 text-xs font-semibold transition-colors sm:px-5 sm:py-2.5 sm:text-sm',
               activeTab === 'leaderboard'
                 ? 'bg-primary text-primary-foreground'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -255,79 +268,99 @@ export function AchievementsPage() {
           <Skeleton className="ios-card h-80 lg:col-span-7" />
         </div>
       ) : activeTab === 'profile' ? (
-        /* TAB 1: Self Public Profile Showcase + 4 Illustrated Eco-Tier Levels */
+        /* TAB 1: Self Public Profile Showcase + 4 Illustrated Eco-Tier Levels (compact single-screen desktop fit) */
         <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
           {/* Left (5 cols): Your Public Profile Preview Card (Dark Anchor) */}
-          <div className="ios-card flex flex-col justify-between gap-4 border border-[#27272A] bg-[#18181B] p-5 text-white lg:col-span-5">
-            <div className="space-y-3.5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[#94D2D6]">
-                    Tampilan Profil Publik Anda · Level {ecoTier.level}/{ecoTier.totalLevels}
-                  </p>
-                  <h2 className="mt-1 truncate font-display text-2xl font-extrabold tracking-tight text-white">
-                    {user?.fullName ?? 'Warga Bandung'}
-                  </h2>
-                  <p className="mt-0.5 text-sm font-medium text-zinc-300">
-                    {ecoTier.name}
-                    {leaderboard?.myRank ? ` · Peringkat #${leaderboard.myRank.rank} Bandung` : ''}
-                  </p>
-                </div>
-                <TierEmblem level={ecoTier.level} size={60} darkSurface />
+          <div className="ios-card flex flex-col justify-between gap-3.5 border border-[#27272A] bg-[#18181B] p-5 text-white lg:col-span-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-[#94D2D6]">
+                  Tampilan Profil Publik Anda · Level {ecoTier.level}/{ecoTier.totalLevels}
+                </p>
+                <h2 className="mt-0.5 truncate font-display text-2xl font-extrabold tracking-tight text-white">
+                  {user?.fullName ?? 'Warga Bandung'}
+                </h2>
+                <p className="mt-0.5 text-xs font-medium text-zinc-300 sm:text-sm">
+                  {ecoTier.name}
+                  {leaderboard?.myRank ? ` · Peringkat #${leaderboard.myRank.rank} Bandung` : ''}
+                </p>
               </div>
+              <TierEmblem level={ecoTier.level} size={54} darkSurface />
+            </div>
 
-              {/* Active Tier Perk */}
-              <div className="ios-subcard flex items-center gap-2.5 border border-[#27272A] bg-[#202024] px-4 py-3 text-xs">
-                <Sparkles className="h-4 w-4 shrink-0 text-[#94D2D6]" aria-hidden="true" />
-                <span className="font-medium text-zinc-200">{ecoTier.perkLabel}</span>
+            {/* Active Tier Perk */}
+            <div className="ios-subcard flex items-center gap-2.5 border border-[#27272A] bg-[#202024] px-3.5 py-2.5 text-xs">
+              <Sparkles className="h-4 w-4 shrink-0 text-[#94D2D6]" aria-hidden="true" />
+              <span className="font-medium text-zinc-200">{ecoTier.perkLabel}</span>
+            </div>
+
+            {/* Compact 3-Column Citizen Stats Strip (eliminates dead space inside dark card) */}
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-[14px] border border-[#27272A] bg-[#202024] px-3 py-2.5 text-center">
+                <p className="text-[11px] text-zinc-400">Limbah</p>
+                <p className="tabular-data mt-0.5 font-display text-sm font-bold text-white">
+                  {formatKg(summary?.totalWeightKg ?? 0, 1)}
+                </p>
               </div>
-
-              {/* Featured Badges Showcase on Your Profile (Symmetric 3-column grid) */}
-              <div className="ios-subcard space-y-3 border border-[#27272A] bg-[#202024] p-4">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-zinc-300">Lencana yang dipajang</span>
-                  <span className="text-[11px] text-zinc-400">
-                    {user?.showPublicBadges === false ? 'Disembunyikan' : `${showcasedBadges.length}/3 slot`}
-                  </span>
-                </div>
-                {user?.showPublicBadges === false ? (
-                  <p className="flex items-center gap-2 text-xs text-zinc-400">
-                    <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>Pajangan lencana sedang disembunyikan dari warga lain.</span>
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-3 gap-2">
-                    {[0, 1, 2].map((slot) => {
-                      const b = showcasedBadges[slot];
-                      if (!b) {
-                        return (
-                          <div
-                            key={`dark-slot-${slot}`}
-                            className="flex min-h-[82px] flex-col items-center justify-center rounded-[14px] border border-dashed border-[#323238] bg-[#1C1C20] px-2 py-2.5 text-center"
-                          >
-                            <span className="text-[11px] text-zinc-500">Slot kosong</span>
-                          </div>
-                        );
-                      }
-                      return (
-                        <div
-                          key={b.id}
-                          className="flex flex-col items-center justify-center gap-1.5 rounded-[14px] border border-[#323238] bg-[#26262B] px-2 py-2.5 text-center"
-                        >
-                          <BadgeIllustration badgeId={b.id} unlocked size={32} />
-                          <span className="line-clamp-2 text-[11px] font-semibold leading-tight text-white">
-                            {b.title}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+              <div className="rounded-[14px] border border-[#27272A] bg-[#202024] px-3 py-2.5 text-center">
+                <p className="text-[11px] text-zinc-400">CO₂e</p>
+                <p className="tabular-data mt-0.5 font-display text-sm font-bold text-[#94D2D6]">
+                  {(summary?.totalCo2Kg ?? 0).toFixed(1)} kg
+                </p>
+              </div>
+              <div className="rounded-[14px] border border-[#27272A] bg-[#202024] px-3 py-2.5 text-center">
+                <p className="text-[11px] text-zinc-400">Setoran</p>
+                <p className="tabular-data mt-0.5 font-display text-sm font-bold text-white">
+                  {summary?.completedOrdersCount ?? 0}x
+                </p>
               </div>
             </div>
 
+            {/* Featured Badges Showcase on Your Profile (Symmetric 3-column grid) */}
+            <div className="ios-subcard space-y-2.5 border border-[#27272A] bg-[#202024] p-3.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-zinc-300">Lencana yang dipajang</span>
+                <span className="text-[11px] text-zinc-400">
+                  {user?.showPublicBadges === false ? 'Disembunyikan' : `${showcasedBadges.length}/3 slot`}
+                </span>
+              </div>
+              {user?.showPublicBadges === false ? (
+                <p className="flex items-center gap-2 text-xs text-zinc-400">
+                  <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Pajangan lencana sedang disembunyikan dari warga lain.</span>
+                </p>
+              ) : (
+                <div className="grid grid-cols-3 gap-2">
+                  {[0, 1, 2].map((slot) => {
+                    const b = showcasedBadges[slot];
+                    if (!b) {
+                      return (
+                        <div
+                          key={`dark-slot-${slot}`}
+                          className="flex min-h-[76px] flex-col items-center justify-center rounded-[14px] border border-dashed border-[#323238] bg-[#1C1C20] px-2 py-2 text-center"
+                        >
+                          <span className="text-[11px] text-zinc-500">Slot kosong</span>
+                        </div>
+                      );
+                    }
+                    return (
+                      <div
+                        key={b.id}
+                        className="flex flex-col items-center justify-center gap-1.5 rounded-[14px] border border-[#323238] bg-[#26262B] px-2 py-2 text-center"
+                      >
+                        <BadgeIllustration badgeId={b.id} unlocked size={30} />
+                        <span className="line-clamp-2 text-[11px] font-semibold leading-tight text-white">
+                          {b.title}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             {/* Progress to Next Tier */}
-            <div className="ios-subcard space-y-2.5 border border-[#27272A] bg-[#202024] p-4">
+            <div className="ios-subcard space-y-2 border border-[#27272A] bg-[#202024] p-3.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-zinc-300">
                   {ecoTier.nextTierName
@@ -343,10 +376,6 @@ export function AchievementsPage() {
                   className="h-full rounded-full bg-[#94D2D6] transition-[width] duration-300"
                   style={{ width: `${ecoTier.progressPercent}%` }}
                 />
-              </div>
-              <div className="flex items-center justify-between pt-1 text-xs text-zinc-400">
-                <span>Terverifikasi: {formatKg(summary?.totalWeightKg ?? 0, 1)}</span>
-                <span>{(summary?.totalCo2Kg ?? 0).toFixed(1)} kg CO₂e</span>
               </div>
             </div>
           </div>
@@ -369,7 +398,7 @@ export function AchievementsPage() {
                   <div
                     key={tier.name}
                     className={cn(
-                      'ios-subcard flex flex-col justify-between gap-4 p-4',
+                      'ios-subcard flex flex-col justify-between gap-3 p-4',
                       isCurrent
                         ? 'bg-[#E9F4F4] ring-1 ring-inset ring-[#155E63]/30'
                         : isCompleted
@@ -377,9 +406,9 @@ export function AchievementsPage() {
                           : 'border border-dashed border-border bg-background/60 opacity-80'
                     )}
                   >
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                       <div className="flex items-start gap-3">
-                        <TierEmblem level={idx + 1} size={46} />
+                        <TierEmblem level={idx + 1} size={42} />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center justify-between gap-1.5">
                             <span className="font-display text-sm font-bold text-foreground">
@@ -515,48 +544,77 @@ export function AchievementsPage() {
                 </div>
               </div>
 
-              {/* 9 Illustrated Achievement Badges Grid */}
+              {/* 9 Illustrated Achievement Badges Grid with Overall & Per-Badge Progress Bars */}
               <Card>
-                <CardHeader className="pb-4">
-                  <CardTitle>Koleksi Lencana ({achievements.unlockedCount}/{achievements.totalBadges})</CardTitle>
-                  <CardDescription>
-                    Selesaikan misi daur ulang untuk membuka lencana berilustrasi dan memajangnya di profil publik Anda.
-                  </CardDescription>
+                <CardHeader className="space-y-3 pb-4">
+                  <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+                    <div>
+                      <CardTitle>
+                        Koleksi Lencana ({achievements.unlockedCount}/{achievements.totalBadges})
+                      </CardTitle>
+                      <CardDescription className="mt-1">
+                        Selesaikan misi daur ulang untuk membuka lencana berilustrasi dan memajangnya di profil publik Anda.
+                      </CardDescription>
+                    </div>
+                    <span className="tabular-data text-xs font-bold text-[#155E63]">
+                      {badgeCompletionPct}% selesai
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
+                      style={{ width: `${badgeCompletionPct}%` }}
+                    />
+                  </div>
                 </CardHeader>
                 <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-                  {achievements.badges.map((badge) => (
-                    <div
-                      key={badge.id}
-                      className={cn(
-                        'ios-subcard flex items-start gap-3 p-4',
-                        badge.unlocked
-                          ? 'border border-[#155E63]/20 bg-[#E9F4F4]/60'
-                          : 'border border-dashed border-border bg-background/70'
-                      )}
-                    >
-                      <BadgeIllustration badgeId={badge.id} unlocked={badge.unlocked} size={50} />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="font-display text-sm font-bold leading-snug text-foreground">
-                            {badge.title}
-                          </p>
-                          <span
-                            className={cn(
-                              'tabular-data shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold',
-                              badge.unlocked
-                                ? 'bg-[#155E63] text-white'
-                                : 'bg-card text-muted-foreground'
-                            )}
-                          >
-                            {badge.progressText}
-                          </span>
+                  {achievements.badges.map((badge) => {
+                    const pct = parseBadgeProgressPct(badge.progressText, badge.unlocked);
+                    return (
+                      <div
+                        key={badge.id}
+                        className={cn(
+                          'ios-subcard flex flex-col justify-between gap-3 p-4',
+                          badge.unlocked
+                            ? 'border border-[#155E63]/20 bg-[#E9F4F4]/60'
+                            : 'border border-dashed border-border bg-background/70'
+                        )}
+                      >
+                        <div className="flex items-start gap-3">
+                          <BadgeIllustration badgeId={badge.id} unlocked={badge.unlocked} size={48} />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="font-display text-sm font-bold leading-snug text-foreground">
+                                {badge.title}
+                              </p>
+                              <span
+                                className={cn(
+                                  'tabular-data shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                                  badge.unlocked
+                                    ? 'bg-[#155E63] text-white'
+                                    : 'bg-card text-muted-foreground'
+                                )}
+                              >
+                                {badge.progressText}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                              {badge.description}
+                            </p>
+                          </div>
                         </div>
-                        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                          {badge.description}
-                        </p>
+
+                        {!badge.unlocked && (
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-border/80">
+                            <div
+                              className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </CardContent>
               </Card>
             </>
@@ -574,31 +632,31 @@ export function AchievementsPage() {
                 </CardDescription>
               </div>
 
-              <div className="inline-flex self-start rounded-full border border-border bg-background p-1">
+              <div className="grid w-full grid-cols-2 rounded-full border border-border bg-background p-1 sm:inline-flex sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setLbTab('citizens')}
                   className={cn(
-                    'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors',
+                    'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition-colors',
                     lbTab === 'citizens'
                       ? 'bg-primary text-primary-foreground'
                       : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
-                  <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Warga Bandung</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setLbTab('collectors')}
                   className={cn(
-                    'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors',
+                    'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition-colors',
                     lbTab === 'collectors'
                       ? 'bg-primary text-primary-foreground'
                       : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
-                  <Truck className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Truck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Kurir Teladan</span>
                 </button>
               </div>
@@ -608,12 +666,12 @@ export function AchievementsPage() {
           <CardContent className="space-y-4">
             {lbTab === 'citizens' && (
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="inline-flex self-start rounded-full border border-border bg-background p-1">
+                <div className="grid w-full grid-cols-2 rounded-full border border-border bg-background p-1 sm:inline-flex sm:w-auto">
                   <button
                     type="button"
                     onClick={() => setLbPeriod('all')}
                     className={cn(
-                      'rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors',
+                      'whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold transition-colors sm:py-1.5',
                       lbPeriod === 'all'
                         ? 'bg-card text-foreground shadow-xs'
                         : 'text-muted-foreground hover:text-foreground'
@@ -625,7 +683,7 @@ export function AchievementsPage() {
                     type="button"
                     onClick={() => setLbPeriod('month')}
                     className={cn(
-                      'rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors',
+                      'whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold transition-colors sm:py-1.5',
                       lbPeriod === 'month'
                         ? 'bg-card text-foreground shadow-xs'
                         : 'text-muted-foreground hover:text-foreground'
