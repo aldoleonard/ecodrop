@@ -954,62 +954,74 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* BAND 5: Full-Bleed Deep Petrol Brand Accent Band — Ties Directly to Logo Brand Color */}
-        <section className="dark-surface bg-[#155E63] py-16 text-white sm:py-20">
-          <div className="mx-auto flex max-w-[1360px] flex-col items-start justify-between gap-6 px-4 lg:flex-row lg:items-center lg:px-8">
-            <div className="max-w-xl">
-              <h2 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                Mulai pilah limbah dari rumah hari ini.
-              </h2>
-              <p className="mt-2.5 text-sm leading-relaxed text-white/80 sm:text-base">
-                Daftar gratis dalam satu menit, jadwalkan penjemputan atau setor mandiri ke Drop-Point Bandung, dan kumpulkan Eco-Points secara transparan.
-              </p>
+        {/* BAND 5: Warm Paper — Contained Dark Anchor Bento CTA + Editorial Footer */}
+        <section className="bg-background pt-16 pb-10 sm:pt-20 sm:pb-12">
+          <div className="mx-auto max-w-[1360px] px-4 lg:px-8">
+            <div className="ios-card dark-surface grid grid-cols-1 items-center gap-8 bg-[#18181B] p-8 text-white sm:p-10 lg:grid-cols-12 lg:gap-10 lg:p-12">
+              <div className="lg:col-span-7">
+                <p className="text-sm font-semibold text-[#94D2D6]">Mulai dari rumah</p>
+                <h2 className="mt-2.5 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                  Jadwalkan setor pertama Anda hari ini.
+                </h2>
+                <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-400">
+                  Buat akun warga gratis, pilih Jemput Rumah atau Setor Mandiri QR, dan pantau saldo Eco-Points beserta catatan CO₂e dari satu tempat.
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-3 sm:flex-row lg:col-span-5 lg:justify-end">
+                <Button
+                  asChild
+                  variant="inverse"
+                  size="lg"
+                  className="min-h-[50px] w-full px-7 sm:w-auto"
+                >
+                  <Link to={dashboardHref}>
+                    <span>{user ? 'Buka Dashboard' : 'Buat Akun Warga'}</span>
+                    <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </Link>
+                </Button>
+                <Button
+                  asChild
+                  variant="outline"
+                  size="lg"
+                  className="min-h-[50px] w-full border-white/20 bg-transparent px-6 text-white hover:border-white/40 hover:bg-white/10 hover:text-white sm:w-auto"
+                >
+                  <Link to={mapHref}>Buka Peta Publik</Link>
+                </Button>
+              </div>
             </div>
 
-            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-              <Button
-                asChild
-                size="lg"
-                className="min-h-[50px] rounded-full bg-white px-7 text-[#18181B] hover:bg-white/90"
-              >
-                <Link to={dashboardHref}>
-                  <span>{user ? 'Buka Dashboard' : 'Buat Akun Warga'}</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <footer className="mt-10 flex flex-col justify-between gap-6 border-t border-border/80 pt-8 text-xs text-muted-foreground sm:flex-row sm:items-center">
+              <div className="flex flex-wrap items-center gap-3">
+                <EcoDropLogo size="sm" />
+                <span>· Daur ulang terverifikasi Kota Bandung</span>
+              </div>
+
+              <nav aria-label="Navigasi Footer" className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                <a href="#cara-kerja" className="py-1 transition-colors hover:text-foreground">
+                  Cara Kerja
+                </a>
+                <a href="#tarif-simulasi" className="py-1 transition-colors hover:text-foreground">
+                  Tarif &amp; Simulasi
+                </a>
+                <Link to={mapHref} className="py-1 transition-colors hover:text-foreground">
+                  Peta Publik
                 </Link>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                size="lg"
-                className="min-h-[50px] rounded-full border-white/30 bg-transparent px-6 text-white hover:bg-white/10 hover:text-white"
-              >
-                <Link to={mapHref}>Lihat Peta Publik</Link>
-              </Button>
-            </div>
+                {!user && (
+                  <>
+                    <Link to="/login" className="py-1 transition-colors hover:text-foreground">
+                      Masuk
+                    </Link>
+                    <Link to="/register" className="py-1 font-semibold text-foreground transition-colors hover:text-[#155E63]">
+                      Daftar
+                    </Link>
+                  </>
+                )}
+              </nav>
+            </footer>
           </div>
         </section>
       </main>
-
-      {/* Minimal Editorial Footer */}
-      <footer className="border-t border-border/80 bg-background">
-        <div className="mx-auto flex max-w-[1360px] flex-col items-center justify-between gap-4 px-4 py-8 text-xs text-muted-foreground sm:flex-row lg:px-8">
-          <div className="flex items-center gap-3">
-            <EcoDropLogo size="sm" />
-            <span>· Ekonomi sirkular hiper-lokal Kota Bandung</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-5">
-            <Link to={mapHref} className="transition-colors hover:text-foreground">
-              Peta Drop-Point
-            </Link>
-            <Link to="/login" className="transition-colors hover:text-foreground">
-              Masuk
-            </Link>
-            <Link to="/register" className="transition-colors hover:text-foreground">
-              Daftar
-            </Link>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }
