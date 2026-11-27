@@ -1,10 +1,12 @@
 import { FormEvent, useEffect, useState } from 'react';
 import {
+  ArrowUpRight,
   Check,
   Eye,
   EyeOff,
   KeyRound,
   Loader2,
+  Lock,
   Mail,
   MapPin,
   Phone,
@@ -13,6 +15,7 @@ import {
   Sparkles,
   Wallet,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import {
@@ -220,7 +223,7 @@ export function ProfilePage() {
     }
   }
 
-  const unlockedBadges = achievements?.badges.filter((b) => b.unlocked) ?? [];
+  const allBadges = achievements?.badges ?? [];
 
   return (
     <div className="space-y-6">
@@ -556,11 +559,11 @@ export function ProfilePage() {
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            {/* Visibility Toggle */}
-            <div className="ios-subcard flex flex-col justify-between gap-3 bg-background p-4 sm:flex-row sm:items-center">
-              <div>
+            {/* Visibility Toggle (always 2 columns: left text, right switch) */}
+            <div className="ios-subcard flex items-center justify-between gap-4 bg-background p-4">
+              <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-foreground">Tampilkan lencana di profil publik</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
+                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                   Email, nomor telepon, dan alamat rumah Anda selalu dirahasiakan dari warga lain.
                 </p>
               </div>
@@ -568,6 +571,7 @@ export function ProfilePage() {
                 type="button"
                 role="switch"
                 aria-checked={showPublicBadges}
+                aria-label="Tampilkan lencana di profil publik"
                 onClick={() => setShowPublicBadges((v) => !v)}
                 className={cn(
                   'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors',
@@ -583,24 +587,49 @@ export function ProfilePage() {
               </button>
             </div>
 
-            {/* Featured Badges Picker (up to 3) */}
+            {/* Featured Badges Picker (all 9 slots: unlocked selectable + locked clickable to /achievements?tab=badges) */}
             <div className={cn('space-y-3', !showPublicBadges && 'opacity-50')}>
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex flex-col gap-1 text-xs sm:flex-row sm:items-center sm:justify-between">
                 <p className="font-semibold text-foreground">
                   Pilih Lencana Unggulan ({featuredBadgeIds.length}/3)
                 </p>
                 <p className="text-muted-foreground">
-                  Lencana unggulan ditampilkan paling atas di profil publik Anda.
+                  Lencana terkunci bisa diklik untuk melihat syarat membukanya.
                 </p>
               </div>
 
-              {unlockedBadges.length === 0 ? (
+              {allBadges.length === 0 ? (
                 <p className="ios-subcard border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
-                  Belum ada lencana yang terbuka. Selesaikan setoran pertama untuk membuka lencana.
+                  Memuat daftar lencana pencapaian...
                 </p>
               ) : (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {unlockedBadges.map((badge) => {
+                  {allBadges.map((badge) => {
+                    if (!badge.unlocked) {
+                      return (
+                        <Link
+                          key={badge.id}
+                          to="/achievements?tab=badges"
+                          className="ios-subcard group flex items-center gap-3 border border-dashed border-border bg-background/60 p-3.5 text-left transition-colors hover:border-[#155E63]/40 hover:bg-background"
+                        >
+                          <BadgeIllustration badgeId={badge.id} unlocked={false} size={42} />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-display text-xs font-bold text-muted-foreground group-hover:text-foreground">
+                              {badge.title}
+                            </p>
+                            <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
+                              <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              <span className="truncate">{badge.progressText} · Cek misi</span>
+                            </p>
+                          </div>
+                          <ArrowUpRight
+                            className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#155E63]"
+                            aria-hidden="true"
+                          />
+                        </Link>
+                      );
+                    }
+
                     const selected = featuredBadgeIds.includes(badge.id);
                     return (
                       <button
