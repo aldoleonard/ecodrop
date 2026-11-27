@@ -687,91 +687,94 @@ export function LandingPage() {
                   </span>
                 </div>
 
-                {/* Selected Category + Rate Summary */}
-                <div className="ios-subcard flex items-center justify-between gap-3 bg-white/[0.07] p-4">
-                  <div className="min-w-0">
-                    <p className="text-xs text-zinc-400">Kategori dipilih</p>
-                    <p className="mt-0.5 truncate font-display text-base font-bold text-white">
-                      {selectedSimCategory?.name ?? 'Pilih kategori di daftar'}
-                    </p>
-                  </div>
-                  {selectedSimCategory && (
-                    <span className="tabular-data shrink-0 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#94D2D6]">
-                      {selectedSimCategory.pointsPerKg} PTS/kg
-                    </span>
-                  )}
-                </div>
-
-                {/* Tactile Weight Stepper + 1-Tap Presets */}
-                <div className="ios-subcard space-y-3 bg-white/[0.07] p-4">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-zinc-400">Perkiraan berat</span>
+                {/* Uniform 12px (gap-3) vertical & horizontal subcard Bento grid */}
+                <div className="flex flex-1 flex-col gap-3">
+                  {/* Selected Category + Rate Summary */}
+                  <div className="ios-subcard flex items-center justify-between gap-3 bg-white/[0.07] p-4">
+                    <div className="min-w-0">
+                      <p className="text-xs text-zinc-400">Kategori dipilih</p>
+                      <p className="mt-0.5 truncate font-display text-base font-bold text-white">
+                        {selectedSimCategory?.name ?? 'Pilih kategori di daftar'}
+                      </p>
+                    </div>
                     {selectedSimCategory && (
-                      <span className="tabular-data text-zinc-300">
-                        {simWeightKg} kg × {selectedSimCategory.pointsPerKg} PTS
+                      <span className="tabular-data shrink-0 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#94D2D6]">
+                        {selectedSimCategory.pointsPerKg} PTS/kg
                       </span>
                     )}
                   </div>
 
-                  <div className="flex h-12 items-center justify-between rounded-full bg-[#18181B] p-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setSimWeightKg((w) => Math.max(1, w - 1))}
-                      disabled={simWeightKg <= 1}
-                      aria-label="Kurangi berat simulasi"
-                      className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-[transform,background-color] duration-150 hover:bg-white/20 active:scale-[0.95] disabled:opacity-35"
-                    >
-                      <Minus className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                    <span className="tabular-data font-display text-lg font-bold text-white">
-                      {formatKg(simWeightKg, 0)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setSimWeightKg((w) => Math.min(50, w + 1))}
-                      disabled={simWeightKg >= 50}
-                      aria-label="Tambah berat simulasi"
-                      className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#18181B] transition-[transform,background-color] duration-150 hover:bg-background active:scale-[0.95] disabled:opacity-35"
-                    >
-                      <Plus className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                  {/* Tactile Weight Stepper + 1-Tap Presets (sm = h-9 / 36px) */}
+                  <div className="ios-subcard space-y-3 bg-white/[0.07] p-4">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-zinc-400">Perkiraan berat</span>
+                      {selectedSimCategory && (
+                        <span className="tabular-data text-zinc-300">
+                          {simWeightKg} kg × {selectedSimCategory.pointsPerKg} PTS
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex h-12 items-center justify-between rounded-full bg-[#18181B] p-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setSimWeightKg((w) => Math.max(1, w - 1))}
+                        disabled={simWeightKg <= 1}
+                        aria-label="Kurangi berat simulasi"
+                        className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-[transform,background-color] duration-150 hover:bg-white/20 active:scale-[0.95] disabled:opacity-35"
+                      >
+                        <Minus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <span className="tabular-data font-display text-lg font-bold text-white">
+                        {formatKg(simWeightKg, 0)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSimWeightKg((w) => Math.min(50, w + 1))}
+                        disabled={simWeightKg >= 50}
+                        aria-label="Tambah berat simulasi"
+                        className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#18181B] transition-[transform,background-color] duration-150 hover:bg-background active:scale-[0.95] disabled:opacity-35"
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-4 gap-2">
+                      {[2, 5, 10, 20].map((preset) => {
+                        const active = simWeightKg === preset;
+                        return (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => setSimWeightKg(preset)}
+                            className={cn(
+                              'tabular-data inline-flex h-9 items-center justify-center rounded-full px-2 text-xs font-semibold transition-[transform,background-color,color] duration-150 active:scale-[0.96]',
+                              active
+                                ? 'bg-white text-[#18181B]'
+                                : 'bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12] hover:text-white'
+                            )}
+                          >
+                            {preset} kg
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-4 gap-2">
-                    {[2, 5, 10, 20].map((preset) => {
-                      const active = simWeightKg === preset;
-                      return (
-                        <button
-                          key={preset}
-                          type="button"
-                          onClick={() => setSimWeightKg(preset)}
-                          className={cn(
-                            'tabular-data min-h-[36px] rounded-full text-xs font-semibold transition-[transform,background-color,color] duration-150 active:scale-[0.96]',
-                            active
-                              ? 'bg-white text-[#18181B]'
-                              : 'bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12] hover:text-white'
-                          )}
-                        >
-                          {preset} kg
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Live Calculation Output — flex-1 so height aligns cleanly with left tariff card */}
-                <div className="grid flex-1 grid-cols-2 gap-3">
-                  <div className="ios-subcard flex min-w-0 flex-col justify-center bg-white/[0.07] p-4">
-                    <p className="text-xs text-zinc-400">Estimasi poin</p>
-                    <p className="tabular-data mt-1 whitespace-nowrap font-display text-lg font-extrabold tracking-tight text-white sm:text-2xl">
-                      +{formatPoints(simPoints)}
-                    </p>
-                  </div>
-                  <div className="ios-subcard flex min-w-0 flex-col justify-center bg-white/[0.07] p-4">
-                    <p className="text-xs text-zinc-400">CO₂e dicegah</p>
-                    <p className="tabular-data mt-1 whitespace-nowrap font-display text-lg font-extrabold tracking-tight text-[#94D2D6] sm:text-2xl">
-                      {simCo2.toFixed(1)} kg
-                    </p>
+                  {/* Live Calculation Output — flex-1 so height aligns cleanly with left tariff card */}
+                  <div className="grid flex-1 grid-cols-2 gap-3">
+                    <div className="ios-subcard flex min-w-0 flex-col justify-center bg-white/[0.07] p-4">
+                      <p className="text-xs text-zinc-400">Estimasi poin</p>
+                      <p className="tabular-data mt-1 whitespace-nowrap font-display text-lg font-extrabold tracking-tight text-white sm:text-2xl">
+                        +{formatPoints(simPoints)}
+                      </p>
+                    </div>
+                    <div className="ios-subcard flex min-w-0 flex-col justify-center bg-white/[0.07] p-4">
+                      <p className="text-xs text-zinc-400">CO₂e dicegah</p>
+                      <p className="tabular-data mt-1 whitespace-nowrap font-display text-lg font-extrabold tracking-tight text-[#94D2D6] sm:text-2xl">
+                        {simCo2.toFixed(1)} kg
+                      </p>
+                    </div>
                   </div>
                 </div>
 
