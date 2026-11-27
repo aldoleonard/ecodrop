@@ -523,54 +523,66 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* BAND 3: Warm Paper — Live Tariff Ledger (7) + Interactive Simulator (5) */}
+        {/* BAND 3: Warm Paper — Aligned Bento Tariff Ledger (7) + Interactive Simulator (5) */}
         <section
           id="tarif-simulasi"
-          className="scroll-mt-16 border-t border-border/80 bg-background py-20 sm:py-28"
+          className="scroll-mt-16 bg-background py-16 sm:py-20 lg:py-24"
         >
-          <div className="mx-auto max-w-[1360px] space-y-10 px-4 lg:px-8">
-            <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-              <div>
+          <div className="mx-auto max-w-[1360px] space-y-10 px-4 lg:space-y-12 lg:px-8">
+            <div className="grid grid-cols-1 items-end gap-4 lg:grid-cols-12 lg:gap-10">
+              <div className="lg:col-span-7">
                 <p className="text-sm font-semibold text-[#155E63]">Tarif &amp; simulasi</p>
                 <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-                  Tarif transparan per kilogram, terkunci saat booking.
+                  Tarif per kilogram, terkunci saat booking.
                 </h2>
               </div>
-              <p className="max-w-md text-sm text-muted-foreground">
-                Pilih salah satu kategori di daftar sebelah kiri untuk langsung melihat simulasi Eco-Points dan emisi CO₂e yang dicegah.
+              <p className="text-sm leading-relaxed text-muted-foreground lg:col-span-5">
+                Pilih kategori limbah dan atur perkiraan berat untuk melihat simulasi Eco-Points serta reduksi CO₂e.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-              {/* Left 7 cols: Clean Editorial Tariff List */}
-              <div className="ios-card border border-border bg-card p-5 sm:p-6 lg:col-span-7">
-                <div className="flex items-center justify-between border-b border-border/80 pb-4">
-                  <h3 className="font-display text-base font-bold text-foreground">
-                    Kategori Limbah Aktif
-                  </h3>
-                  <span className="tabular-data text-xs font-semibold text-muted-foreground">
-                    {categories.length} kategori
+            <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+              {/* Left 7 cols: Pure White Bento Tariff List (zero colliding dividers, uniform p-6 / gap-5) */}
+              <div className="ios-card flex flex-col gap-5 bg-card p-6 lg:col-span-7">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="font-display text-lg font-bold tracking-tight text-foreground">
+                      Kategori Limbah Aktif
+                    </h3>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      Klik salah satu kategori untuk menghitung estimasi
+                    </p>
+                  </div>
+                  <span className="tabular-data rounded-full bg-background px-3 py-1 text-xs font-semibold text-foreground">
+                    {loading ? '-' : `${categories.length} kategori`}
                   </span>
                 </div>
 
                 {loading ? (
-                  <div className="mt-4 space-y-2.5">
-                    {[1, 2, 3, 4].map((n) => (
-                      <Skeleton key={n} className="ios-subcard h-16 w-full" />
+                  <div className="flex flex-1 flex-col gap-2.5">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <Skeleton key={n} className="ios-subcard h-[70px] w-full" />
                     ))}
                   </div>
+                ) : categories.length === 0 ? (
+                  <div className="ios-subcard flex flex-1 items-center justify-center bg-background p-8 text-center text-sm text-muted-foreground">
+                    Daftar kategori limbah belum tersedia saat ini.
+                  </div>
                 ) : (
-                  <div className="mt-3 divide-y divide-border/70">
+                  <div className="flex flex-1 flex-col gap-2.5">
                     {categories.map((cat) => {
                       const isSelected = selectedSimCategory?.id === cat.id;
                       return (
                         <button
                           key={cat.id}
                           type="button"
+                          aria-pressed={isSelected}
                           onClick={() => setSimCategoryId(cat.id)}
                           className={cn(
-                            'flex w-full items-center justify-between gap-4 rounded-[16px] px-3.5 py-3.5 text-left transition-colors',
-                            isSelected ? 'bg-[#E9F4F4]' : 'hover:bg-muted/50'
+                            'ios-subcard flex min-h-[70px] w-full items-center justify-between gap-4 px-4 py-3.5 text-left transition-[background-color,box-shadow,transform] duration-150 active:scale-[0.99]',
+                            isSelected
+                              ? 'bg-[#E9F4F4] ring-1 ring-inset ring-[#155E63]/25'
+                              : 'bg-background hover:bg-muted'
                           )}
                         >
                           <div className="min-w-0 flex-1">
@@ -592,7 +604,7 @@ export function LandingPage() {
                             <p className="tabular-data font-display text-sm font-bold text-[#155E63]">
                               {formatPoints(cat.pointsPerKg)}/kg
                             </p>
-                            <p className="tabular-data text-[11px] text-muted-foreground">
+                            <p className="tabular-data mt-0.5 text-[11px] text-muted-foreground">
                               {cat.co2FactorPerKg.toFixed(2)} kg CO₂e
                             </p>
                           </div>
@@ -603,99 +615,119 @@ export function LandingPage() {
                 )}
               </div>
 
-              {/* Right 5 cols: Focused Interactive Simulator Panel */}
-              <div className="ios-card dark-surface relative overflow-hidden border border-[#27272A] bg-primary p-6 text-white sm:p-7 lg:col-span-5">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 420 380"
-                  fill="none"
-                  className="pointer-events-none absolute inset-0 h-full w-full"
-                  preserveAspectRatio="xMaxYMax slice"
-                >
-                  <circle cx="380" cy="340" r="110" stroke="#27272A" strokeWidth="1" />
-                  <circle cx="380" cy="340" r="175" stroke="#232327" strokeWidth="1" />
-                </svg>
-
-                <div className="relative z-10 space-y-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-medium text-[#A1A1AA]">Kalkulator setoran</p>
-                      <h3 className="mt-1 font-display text-xl font-bold text-white">
-                        Estimasi Eco-Points
-                      </h3>
-                    </div>
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#2E2E33] bg-[#222226] text-[#E4E4E7]">
-                      <Scale className="h-[18px] w-[18px]" aria-hidden="true" />
-                    </span>
+              {/* Right 5 cols: Single Dark Anchor Simulator Panel (matte #18181B, uniform p-6 / gap-5) */}
+              <div className="ios-card dark-surface flex flex-col gap-5 bg-[#18181B] p-6 text-white lg:col-span-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold text-[#94D2D6]">Simulasi setoran</p>
+                    <h3 className="mt-1 font-display text-xl font-bold tracking-tight text-white">
+                      Estimasi Eco-Points
+                    </h3>
                   </div>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-white/10 text-white">
+                    <Scale className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                </div>
 
-                  <div className="ios-subcard border border-[#27272A] bg-[#202024] px-4 py-3">
-                    <p className="text-[11px] text-[#A1A1AA]">Kategori dipilih</p>
-                    <p className="mt-0.5 font-display text-base font-bold text-white">
+                {/* Selected Category + Rate Summary */}
+                <div className="ios-subcard flex items-center justify-between gap-3 bg-white/[0.07] p-4">
+                  <div className="min-w-0">
+                    <p className="text-xs text-zinc-400">Kategori dipilih</p>
+                    <p className="mt-0.5 truncate font-display text-base font-bold text-white">
                       {selectedSimCategory?.name ?? 'Pilih kategori di daftar'}
                     </p>
                   </div>
-
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-[#A1A1AA]">Berat setoran</span>
-                      {selectedSimCategory && (
-                        <span className="tabular-data text-[#D4D4D8]">
-                          {selectedSimCategory.pointsPerKg} PTS/kg
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex h-12 items-center justify-between rounded-full border border-[#2E2E33] bg-[#222226] p-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setSimWeightKg((w) => Math.max(1, w - 1))}
-                        disabled={simWeightKg <= 1}
-                        aria-label="Kurangi berat simulasi"
-                        className="flex h-9 w-9 items-center justify-center rounded-full bg-[#2E2E33] text-white transition-colors hover:bg-[#3F3F46] disabled:opacity-40"
-                      >
-                        <Minus className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                      <span className="tabular-data font-display text-lg font-bold text-white">
-                        {formatKg(simWeightKg, 0)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setSimWeightKg((w) => Math.min(50, w + 1))}
-                        disabled={simWeightKg >= 50}
-                        aria-label="Tambah berat simulasi"
-                        className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#18181B] transition-colors hover:bg-white/90 disabled:opacity-40"
-                      >
-                        <Plus className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div className="ios-subcard border border-[#27272A] bg-[#202024] p-4">
-                      <p className="text-[11px] text-[#A1A1AA]">Estimasi poin</p>
-                      <p className="tabular-data mt-1 font-display text-2xl font-bold text-white">
-                        +{formatPoints(simPoints)}
-                      </p>
-                    </div>
-                    <div className="ios-subcard border border-[#27272A] bg-[#202024] p-4">
-                      <p className="text-[11px] text-[#A1A1AA]">CO₂e dicegah</p>
-                      <p className="tabular-data mt-1 font-display text-2xl font-bold text-white">
-                        {simCo2.toFixed(1)} kg
-                      </p>
-                    </div>
-                  </div>
-
-                  <Button
-                    asChild
-                    size="lg"
-                    className="min-h-[48px] w-full justify-between rounded-full bg-white px-5 text-[#18181B] hover:bg-white/90"
-                  >
-                    <Link to={user ? '/orders/new' : '/register'}>
-                      <span>{user ? 'Buat Pesanan Sekarang' : 'Daftar & Mulai Setor'}</span>
-                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
-                  </Button>
+                  {selectedSimCategory && (
+                    <span className="tabular-data shrink-0 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#94D2D6]">
+                      {selectedSimCategory.pointsPerKg} PTS/kg
+                    </span>
+                  )}
                 </div>
+
+                {/* Tactile Weight Stepper + 1-Tap Presets */}
+                <div className="ios-subcard space-y-3 bg-white/[0.07] p-4">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-zinc-400">Perkiraan berat</span>
+                    {selectedSimCategory && (
+                      <span className="tabular-data text-zinc-300">
+                        {simWeightKg} kg × {selectedSimCategory.pointsPerKg} PTS
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex h-12 items-center justify-between rounded-full bg-[#18181B] p-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setSimWeightKg((w) => Math.max(1, w - 1))}
+                      disabled={simWeightKg <= 1}
+                      aria-label="Kurangi berat simulasi"
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-[transform,background-color] duration-150 hover:bg-white/20 active:scale-[0.95] disabled:opacity-35"
+                    >
+                      <Minus className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <span className="tabular-data font-display text-lg font-bold text-white">
+                      {formatKg(simWeightKg, 0)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSimWeightKg((w) => Math.min(50, w + 1))}
+                      disabled={simWeightKg >= 50}
+                      aria-label="Tambah berat simulasi"
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#18181B] transition-[transform,background-color] duration-150 hover:bg-background active:scale-[0.95] disabled:opacity-35"
+                    >
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-2">
+                    {[2, 5, 10, 20].map((preset) => {
+                      const active = simWeightKg === preset;
+                      return (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setSimWeightKg(preset)}
+                          className={cn(
+                            'tabular-data min-h-[36px] rounded-full text-xs font-semibold transition-[transform,background-color,color] duration-150 active:scale-[0.96]',
+                            active
+                              ? 'bg-white text-[#18181B]'
+                              : 'bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12] hover:text-white'
+                          )}
+                        >
+                          {preset} kg
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Live Calculation Output — flex-1 so height aligns cleanly with left tariff card */}
+                <div className="grid flex-1 grid-cols-2 gap-3">
+                  <div className="ios-subcard flex flex-col justify-center bg-white/[0.07] p-4">
+                    <p className="text-xs text-zinc-400">Estimasi poin</p>
+                    <p className="tabular-data mt-1 font-display text-2xl font-extrabold tracking-tight text-white">
+                      +{formatPoints(simPoints)}
+                    </p>
+                  </div>
+                  <div className="ios-subcard flex flex-col justify-center bg-white/[0.07] p-4">
+                    <p className="text-xs text-zinc-400">CO₂e dicegah</p>
+                    <p className="tabular-data mt-1 font-display text-2xl font-extrabold tracking-tight text-[#94D2D6]">
+                      {simCo2.toFixed(1)} kg
+                    </p>
+                  </div>
+                </div>
+
+                <Button
+                  asChild
+                  variant="inverse"
+                  size="lg"
+                  className="w-full justify-between px-6"
+                >
+                  <Link to={user ? '/orders/new' : '/register'}>
+                    <span>{user ? 'Buat Pesanan Sekarang' : 'Daftar & Mulai Setor'}</span>
+                    <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </Link>
+                </Button>
               </div>
             </div>
           </div>
