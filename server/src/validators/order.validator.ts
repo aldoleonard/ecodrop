@@ -112,6 +112,7 @@ export const listCollectorOrdersSchema = z.object({
   query: z.object({
     status: z.nativeEnum(OrderStatus).optional(),
     date: z.string().trim().optional(),
+    mode: z.nativeEnum(OrderMode).optional(),
   }),
 });
 

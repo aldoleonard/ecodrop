@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
-import { OrderStatus } from '@prisma/client';
+import { OrderMode, OrderStatus } from '@prisma/client';
 import { removeUploadedFileSafe } from '../middlewares/upload.middleware';
 import {
   assignOrderToCollector,
@@ -137,6 +137,7 @@ export async function getCollectorManifest(req: Request, res: Response, next: Ne
     const orders = await listCollectorOrders(req.user!.id, {
       status: req.query.status as OrderStatus | undefined,
       date: req.query.date as string | undefined,
+      mode: req.query.mode as OrderMode | undefined,
     });
     sendSuccess(res, {
       message: 'Manifest tugas kurir berhasil dimuat',

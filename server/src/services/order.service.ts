@@ -631,10 +631,14 @@ const SLOT_PRIORITY: Record<TimeSlot, number> = {
   EVENING: 2,
 };
 
-export async function listCollectorOrders(collectorId: string, filters: { status?: OrderStatus; date?: string }) {
+export async function listCollectorOrders(
+  collectorId: string,
+  filters: { status?: OrderStatus; date?: string; mode?: OrderMode }
+) {
+  const targetMode = filters.mode ?? OrderMode.PICKUP;
   const where: Prisma.OrderWhereInput = {
     collectorId,
-    mode: OrderMode.PICKUP,
+    mode: targetMode,
     ...(filters.status ? { status: filters.status } : {}),
   };
 
@@ -653,6 +657,15 @@ export async function listCollectorOrders(collectorId: string, filters: { status
     where,
     include: orderDetailInclude,
   });
+
+  if (targetMode === OrderMode.SELF_DROPOFF) {
+    rows.sort((a, b) => {
+      const timeA = (a.completedAt ?? a.updatedAt).getTime();
+      const timeB = (b.completedAt ?? b.updatedAt).getTime();
+      return timeB - timeA;
+    });
+    return rows.map(serializeOrder);
+  }
 
   rows.sort((a, b) => {
     const statusDiff = STATUS_PRIORITY[a.status] - STATUS_PRIORITY[b.status];
