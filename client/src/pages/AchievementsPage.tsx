@@ -17,7 +17,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   BadgeIllustration,
@@ -37,11 +37,22 @@ import { ApiSuccessResponse } from '@/types/auth';
 import { CommunityLeaderboardDto, PublicUserProfileDto } from '@/types/order';
 import { WalletAchievementsDto, WalletSummary } from '@/types/wallet';
 
+type MainTab = 'profile' | 'badges' | 'leaderboard';
+
 export function AchievementsPage() {
+  const user = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
   const lastWalletEventAt = useRealtimeStore((s) => s.lastWalletEventAt);
   const lastOrderEventAt = useRealtimeStore((s) => s.lastOrderEventAt);
+  const [searchParams, setSearchParams] = useSearchParams();
 
+  const initialTab = ((): MainTab => {
+    const t = searchParams.get('tab');
+    if (t === 'badges' || t === 'leaderboard') return t;
+    return 'profile';
+  })();
+
+  const [activeTab, setActiveTab] = useState<MainTab>(initialTab);
   const [summary, setSummary] = useState<WalletSummary | null>(null);
   const [achievements, setAchievements] = useState<WalletAchievementsDto | null>(null);
   const [leaderboard, setLeaderboard] = useState<CommunityLeaderboardDto | null>(null);
@@ -55,6 +66,11 @@ export function AchievementsPage() {
 
   const [activeProfile, setActiveProfile] = useState<PublicUserProfileDto | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
+
+  function switchTab(next: MainTab) {
+    setActiveTab(next);
+    setSearchParams(next === 'profile' ? {} : { tab: next }, { replace: true });
+  }
 
   const loadCoreData = useCallback(async () => {
     try {
@@ -149,7 +165,9 @@ export function AchievementsPage() {
     setClaimingChallenge(true);
     try {
       await api.post('/wallet/challenge/claim');
-      toast.success('Bonus +150 PTS Tantangan Bulanan masuk ke Eco-Wallet!');
+      toast.success(
+        `Bonus +${achievements?.monthlyChallenge.rewardPoints ?? 150} PTS Tantangan Bulanan masuk ke Eco-Wallet!`
+      );
       await loadCoreData();
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Gagal mengklaim bonus tantangan bulanan'));
@@ -163,9 +181,20 @@ export function AchievementsPage() {
     [summary?.totalWeightKg]
   );
 
+  // Ordered showcase badges for own Public Profile Preview
+  const showcasedBadges = useMemo(() => {
+    const unlocked = (achievements?.badges ?? []).filter((b) => b.unlocked);
+    const featured = new Set(user?.featuredBadgeIds ?? []);
+    return [
+      ...unlocked.filter((b) => featured.has(b.id)),
+      ...unlocked.filter((b) => !featured.has(b.id)),
+    ].slice(0, 3);
+  }, [achievements?.badges, user?.featuredBadgeIds]);
+
   const topCitizens = leaderboard?.topCitizens ?? [];
   const topCollectors = leaderboard?.topCollectors ?? [];
   const categories = leaderboard?.categories ?? [];
+  const challengeUnit = achievements?.monthlyChallenge.unitLabel ?? 'kategori';
 
   return (
     <div className="space-y-6">
@@ -173,10 +202,10 @@ export function AchievementsPage() {
       <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
         <div>
           <p className="text-sm font-medium text-muted-foreground">
-            Pencapaian &amp; Komunitas · Kota Bandung
+            Komunitas &amp; Pencapaian · Kota Bandung
           </p>
           <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[32px]">
-            Tier, Lencana &amp; Peringkat
+            Profil, Misi &amp; Peringkat
           </h1>
         </div>
 
@@ -202,31 +231,77 @@ export function AchievementsPage() {
         </div>
       </div>
 
+      {/* Concentric Pill Navigation Bar — 1 focused view per tab */}
+      <div className="ios-card flex flex-col gap-3 border border-border bg-card p-2 sm:flex-row sm:items-center sm:justify-between lg:rounded-full">
+        <div className="grid grid-cols-3 gap-1.5 sm:inline-flex">
+          <button
+            type="button"
+            onClick={() => switchTab('profile')}
+            className={cn(
+              'rounded-full px-4 py-2.5 text-xs font-semibold transition-colors sm:px-5 sm:text-sm',
+              activeTab === 'profile'
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            )}
+          >
+            Profil &amp; Tier
+          </button>
+          <button
+            type="button"
+            onClick={() => switchTab('badges')}
+            className={cn(
+              'rounded-full px-4 py-2.5 text-xs font-semibold transition-colors sm:px-5 sm:text-sm',
+              activeTab === 'badges'
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            )}
+          >
+            Misi &amp; Lencana
+          </button>
+          <button
+            type="button"
+            onClick={() => switchTab('leaderboard')}
+            className={cn(
+              'rounded-full px-4 py-2.5 text-xs font-semibold transition-colors sm:px-5 sm:text-sm',
+              activeTab === 'leaderboard'
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            )}
+          >
+            Peringkat
+          </button>
+        </div>
+
+        <Button asChild variant="outline" size="sm" className="w-full shrink-0 sm:w-auto">
+          <Link to="/profile">
+            <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Atur Profil &amp; Pajangan</span>
+          </Link>
+        </Button>
+      </div>
+
       {loading && !summary ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12" aria-busy="true">
           <Skeleton className="ios-card h-80 lg:col-span-5" />
           <Skeleton className="ios-card h-80 lg:col-span-7" />
-          <Skeleton className="ios-card h-72 lg:col-span-5" />
-          <Skeleton className="ios-card h-72 lg:col-span-7" />
         </div>
-      ) : (
-        <div className="space-y-6">
-          {/* Row 1: Eco-Tier Anchor + 4 Illustrated Tier Levels with Real Perks */}
-          <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
-            {/* Left (5 cols): Matte Deep Charcoal Current Eco-Tier Anchor Card */}
-            <div className="ios-card flex flex-col justify-between gap-5 border border-[#27272A] bg-[#18181B] p-6 text-white lg:col-span-5">
-              <div className="flex items-start justify-between gap-4">
+      ) : activeTab === 'profile' ? (
+        /* TAB 1: Self Public Profile Showcase + 4 Illustrated Eco-Tier Levels */
+        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+          {/* Left (5 cols): Your Public Profile Preview Card (Dark Anchor) */}
+          <div className="ios-card flex flex-col justify-between gap-5 border border-[#27272A] bg-[#18181B] p-6 text-white lg:col-span-5">
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-[#94D2D6]">
-                    Level {ecoTier.level} dari {ecoTier.totalLevels}
+                    Tampilan Profil Publik Anda · Level {ecoTier.level}/{ecoTier.totalLevels}
                   </p>
-                  <h2 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-white">
-                    {ecoTier.name}
+                  <h2 className="mt-1 truncate font-display text-2xl font-extrabold tracking-tight text-white">
+                    {user?.fullName ?? 'Warga Bandung'}
                   </h2>
-                  <p className="mt-1.5 text-sm leading-relaxed text-zinc-400">
-                    {ecoTier.nextTierName
-                      ? `Setor ${formatKg(ecoTier.remainingKg, 1)} lagi untuk naik ke tingkat ${ecoTier.nextTierName}.`
-                      : 'Anda telah mencapai tingkat tertinggi kontributor daur ulang Kota Bandung.'}
+                  <p className="mt-0.5 text-sm font-medium text-zinc-300">
+                    {ecoTier.name}
+                    {leaderboard?.myRank ? ` · Peringkat #${leaderboard.myRank.rank} Bandung` : ''}
                   </p>
                 </div>
                 <TierEmblem level={ecoTier.level} size={60} darkSurface />
@@ -238,176 +313,190 @@ export function AchievementsPage() {
                 <span className="font-medium text-zinc-200">{ecoTier.perkLabel}</span>
               </div>
 
-              {/* Progress to Next Tier */}
+              {/* Featured Badges Showcase on Your Profile */}
               <div className="ios-subcard space-y-2.5 border border-[#27272A] bg-[#202024] p-4">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-zinc-300">
-                    {ecoTier.nextTierName ? `Menuju ${ecoTier.nextTierName}` : 'Progres maksimal'}
-                  </span>
-                  <span className="tabular-data font-bold text-[#94D2D6]">
-                    {ecoTier.progressPercent}%
+                  <span className="font-medium text-zinc-300">Lencana yang dipajang</span>
+                  <span className="text-[11px] text-zinc-400">
+                    {user?.showPublicBadges === false ? 'Disembunyikan' : 'Terlihat publik'}
                   </span>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
-                  <div
-                    className="h-full rounded-full bg-[#94D2D6] transition-[width] duration-300"
-                    style={{ width: `${ecoTier.progressPercent}%` }}
-                  />
-                </div>
-                <div className="flex items-center justify-between pt-1 text-xs text-zinc-400">
-                  <span>Terverifikasi: {formatKg(summary?.totalWeightKg ?? 0, 1)}</span>
-                  <span>{(summary?.totalCo2Kg ?? 0).toFixed(1)} kg CO₂e</span>
-                </div>
+                {user?.showPublicBadges === false ? (
+                  <p className="flex items-center gap-2 text-xs text-zinc-400">
+                    <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Pajangan lencana sedang disembunyikan dari warga lain.</span>
+                  </p>
+                ) : showcasedBadges.length === 0 ? (
+                  <p className="text-xs text-zinc-400">
+                    Belum ada lencana terbuka. Selesaikan misi di tab Misi &amp; Lencana.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {showcasedBadges.map((b) => (
+                      <div
+                        key={b.id}
+                        className="flex items-center gap-2 rounded-[14px] border border-[#323238] bg-[#26262B] px-2.5 py-1.5"
+                      >
+                        <BadgeIllustration badgeId={b.id} unlocked size={26} />
+                        <span className="text-xs font-semibold text-white">{b.title}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Right (7 cols): All 4 Eco-Tier Levels with Illustrated Emblems & Real Bonus */}
-            <Card className="flex flex-col lg:col-span-7">
-              <CardHeader className="pb-4">
-                <CardTitle>Tingkatan Eco-Tier &amp; Bonus Poin</CardTitle>
-                <CardDescription>
-                  Bonus Eco-Points otomatis bertambah di setiap setoran selesai sesuai tingkat Anda.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
-                {CITIZEN_TIERS.map((tier, idx) => {
-                  const isCurrent = ecoTier.level === idx + 1;
-                  const isUnlocked = (summary?.totalWeightKg ?? 0) >= tier.minKg;
-                  const isCompleted = isUnlocked && !isCurrent;
-
-                  return (
-                    <div
-                      key={tier.name}
-                      className={cn(
-                        'ios-subcard flex flex-col justify-between gap-3 p-4',
-                        isCurrent
-                          ? 'bg-[#E9F4F4] ring-1 ring-inset ring-[#155E63]/30'
-                          : isCompleted
-                            ? 'border border-border bg-card'
-                            : 'border border-dashed border-border bg-background/60 opacity-80'
-                      )}
-                    >
-                      <div className="flex items-start gap-3">
-                        <TierEmblem level={idx + 1} size={44} />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center justify-between gap-1.5">
-                            <span className="font-display text-sm font-bold text-foreground">
-                              {tier.name}
-                            </span>
-                            {isCurrent ? (
-                              <span className="whitespace-nowrap rounded-full bg-[#155E63] px-2 py-0.5 text-[10px] font-semibold text-white">
-                                Tier Anda
-                              </span>
-                            ) : isCompleted ? (
-                              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[#E9F4F4] px-2 py-0.5 text-[10px] font-semibold text-[#155E63]">
-                                <Check className="h-2.5 w-2.5" aria-hidden="true" />
-                                Terlewati
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-card px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                                <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                                {tier.minKg} kg
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-1 text-xs font-semibold text-[#155E63]">
-                            {tier.bonusPercent > 0
-                              ? `Bonus +${tier.bonusPercent}% Eco-Points`
-                              : 'Akses standar warga'}
-                          </p>
-                        </div>
-                      </div>
-
-                      <p className="text-xs leading-relaxed text-muted-foreground">
-                        {tier.description}
-                      </p>
-                    </div>
-                  );
-                })}
-              </CardContent>
-            </Card>
+            {/* Progress to Next Tier */}
+            <div className="ios-subcard space-y-2.5 border border-[#27272A] bg-[#202024] p-4">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-zinc-300">
+                  {ecoTier.nextTierName
+                    ? `${formatKg(ecoTier.remainingKg, 1)} lagi menuju ${ecoTier.nextTierName}`
+                    : 'Tingkat tertinggi tercapai'}
+                </span>
+                <span className="tabular-data font-bold text-[#94D2D6]">
+                  {ecoTier.progressPercent}%
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="h-full rounded-full bg-[#94D2D6] transition-[width] duration-300"
+                  style={{ width: `${ecoTier.progressPercent}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between pt-1 text-xs text-zinc-400">
+                <span>Terverifikasi: {formatKg(summary?.totalWeightKg ?? 0, 1)}</span>
+                <span>{(summary?.totalCo2Kg ?? 0).toFixed(1)} kg CO₂e</span>
+              </div>
+            </div>
           </div>
 
-          {/* Row 2: Monthly Challenge (5 cols) + 6 Illustrated Badges (7 cols) */}
-          {achievements && (
-            <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
-              <Card className="flex flex-col justify-between lg:col-span-5">
-                <CardHeader className="pb-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <CardTitle>{achievements.monthlyChallenge.title}</CardTitle>
-                      <CardDescription className="mt-1">
-                        {achievements.monthlyChallenge.description}
-                      </CardDescription>
-                    </div>
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-[#E9F4F4] text-[#155E63]">
-                      <Target className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                  </div>
-                </CardHeader>
+          {/* Right (7 cols): All 4 Eco-Tier Levels & Real Point Bonus */}
+          <Card className="flex flex-col lg:col-span-7">
+            <CardHeader className="pb-4">
+              <CardTitle>Tingkatan Eco-Tier &amp; Bonus Poin</CardTitle>
+              <CardDescription>
+                Semakin tinggi tier Anda, semakin besar bonus Eco-Points otomatis di setiap setoran selesai.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
+              {CITIZEN_TIERS.map((tier, idx) => {
+                const isCurrent = ecoTier.level === idx + 1;
+                const isUnlocked = (summary?.totalWeightKg ?? 0) >= tier.minKg;
+                const isCompleted = isUnlocked && !isCurrent;
 
-                <CardContent className="flex flex-1 flex-col justify-between gap-4">
-                  <div className="ios-subcard space-y-3 bg-background p-4">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-medium text-muted-foreground">
-                        Kategori terverifikasi bulan ini
-                      </span>
-                      <span className="tabular-data font-bold text-[#155E63]">
-                        {Math.min(
-                          achievements.monthlyChallenge.progressCount,
-                          achievements.monthlyChallenge.targetCategories
-                        )}
-                        /{achievements.monthlyChallenge.targetCategories} kategori
-                      </span>
-                    </div>
-
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-border">
-                      <div
-                        className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
-                        style={{
-                          width: `${Math.min(
-                            100,
-                            Math.round(
-                              (achievements.monthlyChallenge.progressCount /
-                                achievements.monthlyChallenge.targetCategories) *
-                                100
-                            )
-                          )}%`,
-                        }}
-                      />
-                    </div>
-
-                    {achievements.monthlyChallenge.completedCategories.length > 0 ? (
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {achievements.monthlyChallenge.completedCategories.map((cat) => (
-                          <span
-                            key={cat}
-                            className="inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-0.5 text-[11px] font-medium text-foreground"
-                          >
-                            <CheckCircle2 className="h-3 w-3 text-[#155E63]" aria-hidden="true" />
-                            {cat}
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-muted-foreground">
-                        Belum ada kategori terverifikasi bulan ini. Setor 3 kategori berbeda untuk klaim bonus.
-                      </p>
+                return (
+                  <div
+                    key={tier.name}
+                    className={cn(
+                      'ios-subcard flex flex-col justify-between gap-3 p-4',
+                      isCurrent
+                        ? 'bg-[#E9F4F4] ring-1 ring-inset ring-[#155E63]/30'
+                        : isCompleted
+                          ? 'border border-border bg-card'
+                          : 'border border-dashed border-border bg-background/60 opacity-80'
                     )}
-                  </div>
-
-                  <div className="space-y-3">
-                    <div className="ios-subcard flex items-center justify-between bg-background px-4 py-3 text-xs">
-                      <span className="text-muted-foreground">Hadiah tantangan</span>
-                      <span className="tabular-data font-display text-sm font-bold text-[#155E63]">
-                        +{formatPoints(achievements.monthlyChallenge.rewardPoints)}
-                      </span>
+                  >
+                    <div className="flex items-start gap-3">
+                      <TierEmblem level={idx + 1} size={46} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <span className="font-display text-sm font-bold text-foreground">
+                            {tier.name}
+                          </span>
+                          {isCurrent ? (
+                            <span className="whitespace-nowrap rounded-full bg-[#155E63] px-2 py-0.5 text-[10px] font-semibold text-white">
+                              Tier Anda
+                            </span>
+                          ) : isCompleted ? (
+                            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[#E9F4F4] px-2 py-0.5 text-[10px] font-semibold text-[#155E63]">
+                              <Check className="h-2.5 w-2.5" aria-hidden="true" />
+                              Terlewati
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-card px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                              <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                              {tier.minKg} kg
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs font-semibold text-[#155E63]">
+                          {tier.bonusPercent > 0
+                            ? `Bonus +${tier.bonusPercent}% Eco-Points`
+                            : 'Akses standar warga'}
+                        </p>
+                      </div>
                     </div>
 
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      {tier.description}
+                    </p>
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
+        </div>
+      ) : activeTab === 'badges' ? (
+        /* TAB 2: Rotating Monthly Challenge + 9 Illustrated Achievement Badges */
+        <div className="space-y-6">
+          {achievements && (
+            <>
+              {/* Monthly Rotating Challenge Card */}
+              <Card>
+                <CardContent className="flex flex-col justify-between gap-5 p-6 lg:flex-row lg:items-center">
+                  <div className="flex min-w-0 flex-1 items-start gap-4">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-[#E9F4F4] text-[#155E63]">
+                      <Target className="h-6 w-6" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="font-display text-lg font-bold text-foreground">
+                          {achievements.monthlyChallenge.title}
+                        </h2>
+                        <span className="tabular-data rounded-full bg-[#E9F4F4] px-2.5 py-0.5 text-xs font-bold text-[#155E63]">
+                          +{formatPoints(achievements.monthlyChallenge.rewardPoints)}
+                        </span>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        {achievements.monthlyChallenge.description}
+                      </p>
+
+                      <div className="max-w-md space-y-1.5 pt-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-muted-foreground">Progres bulan ini</span>
+                          <span className="tabular-data font-bold text-[#155E63]">
+                            {Math.min(
+                              achievements.monthlyChallenge.progressCount,
+                              achievements.monthlyChallenge.targetCategories
+                            )}
+                            /{achievements.monthlyChallenge.targetCategories} {challengeUnit}
+                          </span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-border">
+                          <div
+                            className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
+                            style={{
+                              width: `${Math.min(
+                                100,
+                                Math.round(
+                                  (achievements.monthlyChallenge.progressCount /
+                                    Math.max(1, achievements.monthlyChallenge.targetCategories)) *
+                                    100
+                                )
+                              )}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="shrink-0">
                     {achievements.monthlyChallenge.claimed ? (
-                      <Button type="button" variant="outline" size="default" disabled className="w-full">
+                      <Button type="button" variant="outline" size="default" disabled className="w-full lg:w-auto">
                         <CheckCircle2 className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
-                        <span>Bonus Bulan Ini Sudah Diklaim</span>
+                        <span>Bonus Sudah Diklaim</span>
                       </Button>
                     ) : (
                       <Button
@@ -416,7 +505,7 @@ export function AchievementsPage() {
                         size="default"
                         disabled={!achievements.monthlyChallenge.canClaim || claimingChallenge}
                         onClick={() => void handleClaimChallenge()}
-                        className="w-full"
+                        className="w-full lg:w-auto"
                       >
                         {claimingChallenge ? (
                           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -425,12 +514,8 @@ export function AchievementsPage() {
                         )}
                         <span>
                           {achievements.monthlyChallenge.canClaim
-                            ? `Klaim Bonus +${achievements.monthlyChallenge.rewardPoints} PTS`
-                            : `Setor ${Math.max(
-                                0,
-                                achievements.monthlyChallenge.targetCategories -
-                                  achievements.monthlyChallenge.progressCount
-                              )} Kategori Lagi`}
+                            ? `Klaim +${achievements.monthlyChallenge.rewardPoints} PTS`
+                            : 'Target Belum Tercapai'}
                         </span>
                       </Button>
                     )}
@@ -438,25 +523,15 @@ export function AchievementsPage() {
                 </CardContent>
               </Card>
 
-              {/* Right (7 cols): 6 Illustrated Achievement Badges */}
-              <Card className="flex flex-col lg:col-span-7">
+              {/* 9 Illustrated Achievement Badges Grid */}
+              <Card>
                 <CardHeader className="pb-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <CardTitle>Koleksi Lencana Warga</CardTitle>
-                      <CardDescription>
-                        {achievements.unlockedCount} dari {achievements.totalBadges} lencana terbuka. Lencana dapat dipajang di profil publik Anda.
-                      </CardDescription>
-                    </div>
-                    <Button asChild variant="outline" size="sm" className="shrink-0">
-                      <Link to="/profile">
-                        <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Atur Pajangan</span>
-                      </Link>
-                    </Button>
-                  </div>
+                  <CardTitle>Koleksi Lencana ({achievements.unlockedCount}/{achievements.totalBadges})</CardTitle>
+                  <CardDescription>
+                    Selesaikan misi daur ulang untuk membuka lencana berilustrasi dan memajangnya di profil publik Anda.
+                  </CardDescription>
                 </CardHeader>
-                <CardContent className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
+                <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
                   {achievements.badges.map((badge) => (
                     <div
                       key={badge.id}
@@ -469,8 +544,8 @@ export function AchievementsPage() {
                     >
                       <BadgeIllustration badgeId={badge.id} unlocked={badge.unlocked} size={50} />
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="truncate font-display text-sm font-bold text-foreground">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="font-display text-sm font-bold leading-snug text-foreground">
                             {badge.title}
                           </p>
                           <span
@@ -492,226 +567,224 @@ export function AchievementsPage() {
                   ))}
                 </CardContent>
               </Card>
-            </div>
+            </>
           )}
+        </div>
+      ) : (
+        /* TAB 3: Top 10 Community Leaderboard (Citizens per Category + Top Couriers) */
+        <Card>
+          <CardHeader className="pb-4">
+            <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+              <div>
+                <CardTitle>Papan Peringkat Komunitas Bandung (Top 10)</CardTitle>
+                <CardDescription>
+                  Klik warga atau kurir untuk melihat profil publik, lencana, dan grafik performa kurir.
+                </CardDescription>
+              </div>
 
-          {/* Row 3: Top 10 Community Leaderboard (Citizens per Category + Top Couriers) */}
-          <Card>
-            <CardHeader className="pb-4">
-              <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-                <div>
-                  <CardTitle>Papan Peringkat Komunitas Bandung (Top 10)</CardTitle>
-                  <CardDescription>
-                    Klik warga atau kurir untuk melihat profil publik, lencana, dan grafik performa kurir.
-                  </CardDescription>
-                </div>
+              <div className="inline-flex self-start rounded-full border border-border bg-background p-1">
+                <button
+                  type="button"
+                  onClick={() => setLbTab('citizens')}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors',
+                    lbTab === 'citizens'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Warga Bandung</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLbTab('collectors')}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors',
+                    lbTab === 'collectors'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  <Truck className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Kurir Teladan</span>
+                </button>
+              </div>
+            </div>
 
-                {/* Tab Switch: Warga vs Kurir */}
+            {lbTab === 'citizens' && (
+              <div className="mt-4 flex flex-col gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="inline-flex self-start rounded-full border border-border bg-background p-1">
                   <button
                     type="button"
-                    onClick={() => setLbTab('citizens')}
+                    onClick={() => setLbPeriod('all')}
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors',
-                      lbTab === 'citizens'
-                        ? 'bg-primary text-primary-foreground'
+                      'rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors',
+                      lbPeriod === 'all'
+                        ? 'bg-card text-foreground shadow-xs'
                         : 'text-muted-foreground hover:text-foreground'
                     )}
                   >
-                    <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Warga Bandung</span>
+                    Semua Waktu
                   </button>
                   <button
                     type="button"
-                    onClick={() => setLbTab('collectors')}
+                    onClick={() => setLbPeriod('month')}
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors',
-                      lbTab === 'collectors'
-                        ? 'bg-primary text-primary-foreground'
+                      'rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors',
+                      lbPeriod === 'month'
+                        ? 'bg-card text-foreground shadow-xs'
                         : 'text-muted-foreground hover:text-foreground'
                     )}
                   >
-                    <Truck className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Kurir Teladan</span>
+                    Bulan Ini
                   </button>
                 </div>
+
+                {categories.length > 0 && (
+                  <SelectDropdown
+                    value={lbCategory}
+                    onChange={setLbCategory}
+                    ariaLabel="Filter peringkat berdasarkan kategori limbah"
+                    shape="pill"
+                    menuAlign="right"
+                    className="w-full sm:w-56"
+                    options={[
+                      { value: '', label: 'Semua Kategori Limbah' },
+                      ...categories.map((cat) => ({
+                        value: cat.id,
+                        label: cat.name,
+                      })),
+                    ]}
+                  />
+                )}
               </div>
+            )}
+          </CardHeader>
 
-              {/* Filter Bar for Citizens Leaderboard */}
-              {lbTab === 'citizens' && (
-                <div className="mt-4 flex flex-col gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="inline-flex self-start rounded-full border border-border bg-background p-1">
-                    <button
-                      type="button"
-                      onClick={() => setLbPeriod('all')}
-                      className={cn(
-                        'rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors',
-                        lbPeriod === 'all'
-                          ? 'bg-card text-foreground shadow-xs'
-                          : 'text-muted-foreground hover:text-foreground'
-                      )}
-                    >
-                      Semua Waktu
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setLbPeriod('month')}
-                      className={cn(
-                        'rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors',
-                        lbPeriod === 'month'
-                          ? 'bg-card text-foreground shadow-xs'
-                          : 'text-muted-foreground hover:text-foreground'
-                      )}
-                    >
-                      Bulan Ini
-                    </button>
-                  </div>
-
-                  {categories.length > 0 && (
-                    <SelectDropdown
-                      value={lbCategory}
-                      onChange={setLbCategory}
-                      ariaLabel="Filter peringkat berdasarkan kategori limbah"
-                      shape="pill"
-                      menuAlign="right"
-                      className="w-full sm:w-56"
-                      options={[
-                        { value: '', label: 'Semua Kategori Limbah' },
-                        ...categories.map((cat) => ({
-                          value: cat.id,
-                          label: cat.name,
-                        })),
-                      ]}
-                    />
-                  )}
-                </div>
-              )}
-            </CardHeader>
-
-            <CardContent>
-              {lbLoading ? (
-                <div className="space-y-2.5">
-                  {[1, 2, 3, 4].map((n) => (
-                    <Skeleton key={n} className="ios-subcard h-16 w-full" />
-                  ))}
-                </div>
-              ) : lbTab === 'citizens' ? (
-                topCitizens.length === 0 ? (
-                  <div className="ios-subcard border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-                    Belum ada setoran terverifikasi untuk filter kategori atau periode ini.
-                  </div>
-                ) : (
-                  <div className="space-y-2.5">
-                    {topCitizens.map((row) => {
-                      const rowTier = getCitizenEcoTier(row.totalKg);
-                      return (
-                        <button
-                          key={row.userId}
-                          type="button"
-                          onClick={() => void openPublicProfile(row.userId)}
-                          className={cn(
-                            'ios-subcard flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors',
-                            row.isCurrentUser
-                              ? 'bg-[#E9F4F4] ring-1 ring-inset ring-[#155E63]/25 hover:bg-[#DFEFEF]'
-                              : 'bg-background hover:bg-muted/80'
-                          )}
-                        >
-                          <div className="flex min-w-0 items-center gap-3">
-                            <span
-                              className={cn(
-                                'tabular-data flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold',
-                                row.rank === 1
-                                  ? 'bg-[#18181B] text-white'
-                                  : row.rank === 2
-                                    ? 'bg-[#155E63] text-white'
-                                    : row.rank === 3
-                                      ? 'bg-[#8A5A12] text-white'
-                                      : 'bg-card text-foreground'
-                              )}
-                            >
-                              {row.rank}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-semibold text-foreground">
-                                {row.fullName}
-                                {row.isCurrentUser && (
-                                  <span className="ml-1.5 text-xs font-semibold text-[#155E63]">
-                                    (Anda)
-                                  </span>
-                                )}
-                              </p>
-                              <p className="mt-0.5 text-xs text-muted-foreground">
-                                <span className="font-semibold text-[#155E63]">{rowTier.name}</span>
-                                {' · '}
-                                {row.completedOrders} setoran · {row.totalCo2Kg.toFixed(1)} kg CO₂e
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex shrink-0 items-center gap-2.5">
-                            <span className="tabular-data font-display text-sm font-bold text-foreground">
-                              {formatKg(row.totalKg, 1)}
-                            </span>
-                            <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )
-              ) : topCollectors.length === 0 ? (
+          <CardContent>
+            {lbLoading ? (
+              <div className="space-y-2.5">
+                {[1, 2, 3, 4].map((n) => (
+                  <Skeleton key={n} className="ios-subcard h-16 w-full" />
+                ))}
+              </div>
+            ) : lbTab === 'citizens' ? (
+              topCitizens.length === 0 ? (
                 <div className="ios-subcard border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-                  Belum ada data peringkat kurir yang tersedia saat ini.
+                  Belum ada setoran terverifikasi untuk filter kategori atau periode ini.
                 </div>
               ) : (
                 <div className="space-y-2.5">
-                  {topCollectors.map((col) => (
-                    <button
-                      key={col.collectorId}
-                      type="button"
-                      onClick={() => void openPublicProfile(col.collectorId)}
-                      className="ios-subcard flex w-full items-center justify-between gap-3 bg-background px-4 py-3.5 text-left transition-colors hover:bg-muted/80"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span
-                          className={cn(
-                            'tabular-data flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold',
-                            col.rank === 1
-                              ? 'bg-[#18181B] text-white'
-                              : col.rank === 2
-                                ? 'bg-[#155E63] text-white'
-                                : 'bg-card text-foreground'
-                          )}
-                        >
-                          {col.rank}
-                        </span>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
+                  {topCitizens.map((row) => {
+                    const rowTier = getCitizenEcoTier(row.totalKg);
+                    return (
+                      <button
+                        key={row.userId}
+                        type="button"
+                        onClick={() => void openPublicProfile(row.userId)}
+                        className={cn(
+                          'ios-subcard flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors',
+                          row.isCurrentUser
+                            ? 'bg-[#E9F4F4] ring-1 ring-inset ring-[#155E63]/25 hover:bg-[#DFEFEF]'
+                            : 'bg-background hover:bg-muted/80'
+                        )}
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span
+                            className={cn(
+                              'tabular-data flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold',
+                              row.rank === 1
+                                ? 'bg-[#18181B] text-white'
+                                : row.rank === 2
+                                  ? 'bg-[#155E63] text-white'
+                                  : row.rank === 3
+                                    ? 'bg-[#8A5A12] text-white'
+                                    : 'bg-card text-foreground'
+                            )}
+                          >
+                            {row.rank}
+                          </span>
+                          <div className="min-w-0">
                             <p className="truncate text-sm font-semibold text-foreground">
-                              {col.fullName}
+                              {row.fullName}
+                              {row.isCurrentUser && (
+                                <span className="ml-1.5 text-xs font-semibold text-[#155E63]">
+                                  (Anda)
+                                </span>
+                              )}
                             </p>
-                            <span className="tabular-data inline-flex items-center gap-1 rounded-full bg-[#FBF3E4] px-2 py-0.5 text-[11px] font-bold text-[#8A5A12]">
-                              <Star className="h-3 w-3 fill-[#8A5A12] text-[#8A5A12]" aria-hidden="true" />
-                              {col.averageRating !== null ? col.averageRating.toFixed(1) : 'Baru'}
-                            </span>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                              <span className="font-semibold text-[#155E63]">{rowTier.name}</span>
+                              {' · '}
+                              {row.completedOrders} setoran · {row.totalCo2Kg.toFixed(1)} kg CO₂e
+                            </p>
                           </div>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            {col.baseDropPointName} · {col.completedOrders} jemputan · {formatKg(col.totalKg, 1)}
-                          </p>
                         </div>
-                      </div>
 
-                      <div className="flex shrink-0 items-center gap-2 text-xs font-semibold text-[#155E63]">
-                        <span className="hidden sm:inline">Lihat Grafik</span>
-                        <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                      </div>
-                    </button>
-                  ))}
+                        <div className="flex shrink-0 items-center gap-2.5">
+                          <span className="tabular-data font-display text-sm font-bold text-foreground">
+                            {formatKg(row.totalKg, 1)}
+                          </span>
+                          <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+              )
+            ) : topCollectors.length === 0 ? (
+              <div className="ios-subcard border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+                Belum ada data peringkat kurir yang tersedia saat ini.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {topCollectors.map((col) => (
+                  <button
+                    key={col.collectorId}
+                    type="button"
+                    onClick={() => void openPublicProfile(col.collectorId)}
+                    className="ios-subcard flex w-full items-center justify-between gap-3 bg-background px-4 py-3.5 text-left transition-colors hover:bg-muted/80"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={cn(
+                          'tabular-data flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold',
+                          col.rank === 1
+                            ? 'bg-[#18181B] text-white'
+                            : col.rank === 2
+                              ? 'bg-[#155E63] text-white'
+                              : 'bg-card text-foreground'
+                        )}
+                      >
+                        {col.rank}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="truncate text-sm font-semibold text-foreground">
+                            {col.fullName}
+                          </p>
+                          <span className="tabular-data inline-flex items-center gap-1 rounded-full bg-[#FBF3E4] px-2 py-0.5 text-[11px] font-bold text-[#8A5A12]">
+                            <Star className="h-3 w-3 fill-[#8A5A12] text-[#8A5A12]" aria-hidden="true" />
+                            {col.averageRating !== null ? col.averageRating.toFixed(1) : 'Baru'}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {col.baseDropPointName} · {col.completedOrders} jemputan · {formatKg(col.totalKg, 1)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-2 text-xs font-semibold text-[#155E63]">
+                      <span className="hidden sm:inline">Lihat Grafik</span>
+                      <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       )}
 
       {/* Public Profile Modal (Citizen Badges or Courier Hexagonal Radar Chart) */}
@@ -745,7 +818,6 @@ export function AchievementsPage() {
                 </div>
               ) : activeProfile.role === 'COLLECTOR' ? (
                 <>
-                  {/* Collector Public Profile with Hexagonal Radar Chart */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E9F4F4] px-2.5 py-0.5 text-[11px] font-semibold text-[#155E63]">
@@ -770,7 +842,6 @@ export function AchievementsPage() {
                     </button>
                   </div>
 
-                  {/* Quick Courier Metrics */}
                   <div className="mt-4 grid grid-cols-3 gap-2.5">
                     <div className="ios-subcard bg-background p-3 text-center">
                       <p className="text-[11px] text-muted-foreground">Rating</p>
@@ -795,12 +866,10 @@ export function AchievementsPage() {
                     </div>
                   </div>
 
-                  {/* Editorial Hexagonal Radar Chart */}
                   <div className="mt-4">
                     <CourierRadarChart metrics={activeProfile.radarMetrics} />
                   </div>
 
-                  {/* Top Praise Tags */}
                   {activeProfile.topTags.length > 0 && (
                     <div className="mt-4">
                       <p className="text-xs font-semibold text-foreground">Apresiasi terbanyak dari warga</p>
@@ -826,7 +895,6 @@ export function AchievementsPage() {
                 </>
               ) : (
                 <>
-                  {/* Citizen Public Profile with Tier Emblem & Illustrated Badges */}
                   {(() => {
                     const citizenTier = getCitizenEcoTier(activeProfile.totalWeightKg);
                     return (

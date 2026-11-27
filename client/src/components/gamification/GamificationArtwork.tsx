@@ -186,13 +186,56 @@ export function BadgeIllustration({
         </>
       )}
 
-      {/* 3. Pilah 3 Kategori: Three interlocking sorted bins/circles */}
+      {/* 3. Warga Aktif 8x: Ribbon medal + 8-point starburst */}
+      {badgeId === 'loyal-8' && (
+        <>
+          <path d="M24 38L20 51L27 47L30 52L32 41" fill={accent} />
+          <path d="M40 38L44 51L37 47L34 52L32 41" fill={ink} />
+          <circle cx="32" cy="27" r="13" fill={unlocked ? '#FFFFFF' : '#EFECE7'} stroke={accent} strokeWidth="2.4" />
+          <path
+            d="M32 18L34.5 24.5L41 27L34.5 29.5L32 36L29.5 29.5L23 27L29.5 24.5L32 18Z"
+            fill={gold}
+          />
+        </>
+      )}
+
+      {/* 4. Pilah 3 Kategori: Three interlocking sorted bins/circles */}
       {badgeId === 'variety-sorter' && (
         <>
           <circle cx="32" cy="22" r="9" fill={accent} />
           <circle cx="22" cy="39" r="9" fill={ink} />
           <circle cx="42" cy="39" r="9" fill={unlocked ? '#94D2D6' : '#E4E4E7'} stroke={stroke} strokeWidth="1.5" />
           <circle cx="32" cy="33" r="4" fill="#FFFFFF" />
+        </>
+      )}
+
+      {/* 5. Pilah 5 Kategori: Precision 5-petal radial prism */}
+      {badgeId === 'master-sorter' && (
+        <>
+          <polygon
+            points="32,14 48,25 42,45 22,45 16,25"
+            fill={unlocked ? '#FFFFFF' : '#EFECE7'}
+            stroke={accent}
+            strokeWidth="2.2"
+            strokeLinejoin="round"
+          />
+          <polygon
+            points="32,20 42,27 38,40 26,40 22,27"
+            fill={accent}
+          />
+          <circle cx="32" cy="32" r="4.5" fill={unlocked ? '#94D2D6' : '#E4E4E7'} />
+        </>
+      )}
+
+      {/* 6. Mandiri ke Drop-Point: Location pin + QR/hub check */}
+      {badgeId === 'self-dropoff-hero' && (
+        <>
+          <path
+            d="M32 14C23.7 14 17 20.5 17 28.6C17 38.8 32 50 32 50C32 50 47 38.8 47 28.6C47 20.5 40.3 14 32 14Z"
+            fill={ink}
+          />
+          <circle cx="32" cy="28" r="7.5" fill={unlocked ? '#94D2D6' : '#E4E4E7'} />
+          <path d="M29 28L31.2 30.2L35.5 25.8" stroke="#18181B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
         </>
       )}
 

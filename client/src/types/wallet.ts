@@ -111,6 +111,7 @@ export interface MonthlyChallengeDto {
   title: string;
   description: string;
   targetCategories: number;
+  unitLabel?: string;
   completedCategories: string[];
   progressCount: number;
   rewardPoints: number;
