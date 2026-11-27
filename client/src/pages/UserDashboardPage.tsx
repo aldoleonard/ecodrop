@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
 import {
   ArrowUpRight,
   Banknote,
@@ -19,6 +18,7 @@ import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
 import { TierEmblem } from '@/components/gamification/GamificationArtwork';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Modal } from '@/components/ui/modal';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
 import { CITIZEN_TIERS, getCitizenEcoTier } from '@/lib/gamification';
@@ -69,30 +69,6 @@ export function UserDashboardPage() {
   useEffect(() => {
     void loadDashboard();
   }, [loadDashboard, lastOrderEventAt, lastWalletEventAt]);
-
-  useEffect(() => {
-    if (!tierModalOpen) return;
-    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-    const prevHtmlOverflow = document.documentElement.style.overflow;
-    const prevBodyPaddingRight = document.body.style.paddingRight;
-
-    document.documentElement.style.overflow = 'hidden';
-    if (scrollbarWidth > 0) {
-      document.body.style.paddingRight = `${scrollbarWidth}px`;
-      document.documentElement.style.setProperty('--modal-scrollbar-comp', `${scrollbarWidth}px`);
-    }
-
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setTierModalOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.documentElement.style.overflow = prevHtmlOverflow;
-      document.body.style.paddingRight = prevBodyPaddingRight;
-      document.documentElement.style.removeProperty('--modal-scrollbar-comp');
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [tierModalOpen]);
 
   const activeOrder = recentOrders.find(
     (o) => o.status === 'PENDING' || o.status === 'ASSIGNED' || o.status === 'ON_THE_WAY'
@@ -757,151 +733,142 @@ export function UserDashboardPage() {
         </div>
       )}
 
-      {/* Portaled Eco-Tier Explanation Modal (no backdrop-click dismissal) */}
-      {tierModalOpen &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Detail Eco-Tier Warga"
+      {/* Animated Eco-Tier Explanation Modal */}
+      <Modal
+        open={tierModalOpen}
+        onClose={() => setTierModalOpen(false)}
+        ariaLabel="Detail Eco-Tier Warga"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <TierEmblem level={ecoTier.level} size={44} />
+            <div>
+              <h2 className="font-display text-lg font-bold text-foreground">
+                Sistem Eco-Tier Warga
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Tingkatkan kontribusi untuk bonus Eco-Points otomatis di setiap setoran.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setTierModalOpen(false)}
+            aria-label="Tutup"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
-            <div
-              data-modal-content=""
-              className="ios-card animate-popover-in max-h-[90vh] w-full max-w-lg overflow-x-hidden overflow-y-auto overscroll-contain border border-border bg-card p-5 shadow-[0_20px_50px_rgba(24,24,27,0.2)] sm:p-6"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <TierEmblem level={ecoTier.level} size={44} />
-                  <div>
-                    <h2 className="font-display text-lg font-bold text-foreground">
-                      Sistem Eco-Tier Warga
-                    </h2>
-                    <p className="text-xs text-muted-foreground">
-                      Tingkatkan kontribusi untuk bonus Eco-Points otomatis di setiap setoran.
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="mt-5 space-y-2.5">
+          {CITIZEN_TIERS.map((tier, idx) => {
+            const isCurrent = ecoTier.level === idx + 1;
+            const isUnlocked = (summary?.totalWeightKg ?? 0) >= tier.minKg;
+            const isCompleted = isUnlocked && !isCurrent;
+
+            return (
+              <div
+                key={tier.name}
+                className={cn(
+                  'ios-subcard flex items-start justify-between gap-3 p-4 transition-colors',
+                  isCurrent
+                    ? 'bg-[#E9F4F4] ring-1 ring-inset ring-[#155E63]/30'
+                    : isCompleted
+                      ? 'border border-border bg-card'
+                      : 'border border-dashed border-border bg-background/60 opacity-75'
+                )}
+              >
+                <div className="flex min-w-0 items-start gap-3">
+                  <TierEmblem level={idx + 1} size={40} />
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p
+                        className={cn(
+                          'font-display text-sm font-bold',
+                          isUnlocked ? 'text-foreground' : 'text-muted-foreground'
+                        )}
+                      >
+                        Level {idx + 1} · {tier.name}
+                      </p>
+                      {isCurrent && (
+                        <span className="whitespace-nowrap rounded-full bg-[#155E63] px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                          Tier Anda
+                        </span>
+                      )}
+                      {isCompleted && (
+                        <span className="whitespace-nowrap rounded-full bg-background px-2.5 py-0.5 text-[10px] font-semibold text-[#155E63]">
+                          Terlewati
+                        </span>
+                      )}
+                      {!isUnlocked && (
+                        <span className="whitespace-nowrap rounded-full bg-card px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                          Terkunci
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs font-semibold text-[#155E63]">
+                      {tier.bonusPercent > 0
+                        ? `Bonus +${tier.bonusPercent}% Eco-Points tiap setoran`
+                        : 'Akses standar warga'}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                      {tier.description}
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setTierModalOpen(false)}
-                  aria-label="Tutup"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-
-              <div className="mt-5 space-y-2.5">
-                {CITIZEN_TIERS.map((tier, idx) => {
-                  const isCurrent = ecoTier.level === idx + 1;
-                  const isUnlocked = (summary?.totalWeightKg ?? 0) >= tier.minKg;
-                  const isCompleted = isUnlocked && !isCurrent;
-
-                  return (
-                    <div
-                      key={tier.name}
+                <div className="flex shrink-0 flex-col items-end gap-1.5">
+                  <span
+                    className={cn(
+                      'tabular-data text-xs font-bold',
+                      isCurrent
+                        ? 'text-[#155E63]'
+                        : isCompleted
+                          ? 'text-foreground'
+                          : 'text-muted-foreground'
+                    )}
+                  >
+                    {tier.minKg === 0 ? '0 kg' : `${tier.minKg}+ kg`}
+                  </span>
+                  {isUnlocked ? (
+                    <span
                       className={cn(
-                        'ios-subcard flex items-start justify-between gap-3 p-4 transition-colors',
+                        'flex h-5 w-5 items-center justify-center rounded-full',
                         isCurrent
-                          ? 'bg-[#E9F4F4] ring-1 ring-inset ring-[#155E63]/30'
-                          : isCompleted
-                            ? 'border border-border bg-card'
-                            : 'border border-dashed border-border bg-background/60 opacity-75'
+                          ? 'bg-[#155E63] text-white'
+                          : 'bg-[#E9F4F4] text-[#155E63]'
                       )}
                     >
-                      <div className="flex min-w-0 items-start gap-3">
-                        <TierEmblem level={idx + 1} size={40} />
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p
-                              className={cn(
-                                'font-display text-sm font-bold',
-                                isUnlocked ? 'text-foreground' : 'text-muted-foreground'
-                              )}
-                            >
-                              Level {idx + 1} · {tier.name}
-                            </p>
-                            {isCurrent && (
-                              <span className="whitespace-nowrap rounded-full bg-[#155E63] px-2.5 py-0.5 text-[10px] font-semibold text-white">
-                                Tier Anda
-                              </span>
-                            )}
-                            {isCompleted && (
-                              <span className="whitespace-nowrap rounded-full bg-background px-2.5 py-0.5 text-[10px] font-semibold text-[#155E63]">
-                                Terlewati
-                              </span>
-                            )}
-                            {!isUnlocked && (
-                              <span className="whitespace-nowrap rounded-full bg-card px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                                Terkunci
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-0.5 text-xs font-semibold text-[#155E63]">
-                            {tier.bonusPercent > 0
-                              ? `Bonus +${tier.bonusPercent}% Eco-Points tiap setoran`
-                              : 'Akses standar warga'}
-                          </p>
-                          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                            {tier.description}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1.5">
-                        <span
-                          className={cn(
-                            'tabular-data text-xs font-bold',
-                            isCurrent
-                              ? 'text-[#155E63]'
-                              : isCompleted
-                                ? 'text-foreground'
-                                : 'text-muted-foreground'
-                          )}
-                        >
-                          {tier.minKg === 0 ? '0 kg' : `${tier.minKg}+ kg`}
-                        </span>
-                        {isUnlocked ? (
-                          <span
-                            className={cn(
-                              'flex h-5 w-5 items-center justify-center rounded-full',
-                              isCurrent
-                                ? 'bg-[#155E63] text-white'
-                                : 'bg-[#E9F4F4] text-[#155E63]'
-                            )}
-                          >
-                            <Check className="h-3 w-3" aria-hidden="true" />
-                          </span>
-                        ) : (
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-card text-muted-foreground">
-                            <Lock className="h-3 w-3" aria-hidden="true" />
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
+                      <Check className="h-3 w-3" aria-hidden="true" />
+                    </span>
+                  ) : (
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-card text-muted-foreground">
+                      <Lock className="h-3 w-3" aria-hidden="true" />
+                    </span>
+                  )}
+                </div>
               </div>
+            );
+          })}
+        </div>
 
-              <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-                <Button asChild variant="outline" className="min-h-[44px] w-full sm:w-auto">
-                  <Link to="/achievements" onClick={() => setTierModalOpen(false)}>
-                    <span>Lihat Semua Pencapaian</span>
-                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() => setTierModalOpen(false)}
-                  className="min-h-[44px] w-full px-6 sm:w-auto"
-                >
-                  Mengerti
-                </Button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+        <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <Button asChild variant="outline" size="default" className="w-full sm:w-auto">
+            <Link to="/achievements" onClick={() => setTierModalOpen(false)}>
+              <span>Lihat Semua Pencapaian</span>
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </Button>
+          <Button
+            type="button"
+            size="default"
+            onClick={() => setTierModalOpen(false)}
+            className="w-full px-6 sm:w-auto"
+          >
+            Mengerti
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }

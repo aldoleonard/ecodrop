@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { EyeOff, Info, MapPin, Star, Truck, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
@@ -10,6 +9,7 @@ import {
   TierEmblem,
 } from '@/components/gamification/GamificationArtwork';
 import { Button } from '@/components/ui/button';
+import { Modal } from '@/components/ui/modal';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getCitizenEcoTier, getCollectorShiftProgress } from '@/lib/gamification';
 import { cn, formatKg } from '@/lib/utils';
@@ -25,6 +25,7 @@ export function PublicProfileModal({
   onClose: () => void;
 }) {
   const isOpen = Boolean(profile || loading);
+  const [cachedProfile, setCachedProfile] = useState<PublicUserProfileDto | null>(profile);
   const [inspectedBadge, setInspectedBadge] = useState<{
     id: string;
     title: string;
@@ -32,44 +33,18 @@ export function PublicProfileModal({
   } | null>(null);
 
   useEffect(() => {
+    if (profile) setCachedProfile(profile);
+  }, [profile]);
+
+  useEffect(() => {
     setInspectedBadge(null);
   }, [profile?.id, isOpen]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-    const prevHtmlOverflow = document.documentElement.style.overflow;
-    const prevBodyPaddingRight = document.body.style.paddingRight;
+  const activeProfile = profile ?? (loading ? null : cachedProfile);
 
-    document.documentElement.style.overflow = 'hidden';
-    if (scrollbarWidth > 0) {
-      document.body.style.paddingRight = `${scrollbarWidth}px`;
-      document.documentElement.style.setProperty('--modal-scrollbar-comp', `${scrollbarWidth}px`);
-    }
-
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose();
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.documentElement.style.overflow = prevHtmlOverflow;
-      document.body.style.paddingRight = prevBodyPaddingRight;
-      document.documentElement.style.removeProperty('--modal-scrollbar-comp');
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
-  return createPortal(
-    <div
-      className="animate-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Profil publik komunitas"
-    >
-      <div className="ios-card animate-modal-enter max-h-[90vh] w-full max-w-lg overflow-x-hidden overflow-y-auto border border-border bg-card p-5 shadow-[0_20px_50px_rgba(24,24,27,0.2)] sm:p-6">
-        {loading || !profile ? (
+  return (
+    <Modal open={isOpen} onClose={onClose} ariaLabel="Profil publik komunitas">
+        {loading || !activeProfile ? (
           <div className="space-y-4 py-4">
             <div className="flex items-center justify-between">
               <Skeleton className="h-6 w-48 rounded-full" />
@@ -85,20 +60,20 @@ export function PublicProfileModal({
             <Skeleton className="ios-subcard h-24 w-full" />
             <Skeleton className="ios-subcard h-56 w-full" />
           </div>
-        ) : profile.role === 'COLLECTOR' ? (
+        ) : activeProfile.role === 'COLLECTOR' ? (
           (() => {
             const collectorRank = getCollectorShiftProgress(
-              profile.completedOrders,
-              profile.totalWeightKg
+              activeProfile.completedOrders,
+              activeProfile.totalWeightKg
             );
             const rankLevel =
-              profile.totalWeightKg >= 100 ? 3 : profile.totalWeightKg >= 25 ? 2 : 1;
+              activeProfile.totalWeightKg >= 100 ? 3 : activeProfile.totalWeightKg >= 25 ? 2 : 1;
 
             const courierBadges = [
               {
                 id: 'courier-fast' as const,
                 title: 'Tepat Waktu',
-                unlocked: profile.onTimeRate >= 85 && profile.completedOrders >= 3,
+                unlocked: activeProfile.onTimeRate >= 85 && activeProfile.completedOrders >= 3,
                 description:
                   'Menjaga ketepatan waktu penjemputan minimal 85% dari minimal 3 jemputan selesai.',
               },
@@ -106,15 +81,15 @@ export function PublicProfileModal({
                 id: 'courier-star' as const,
                 title: 'Kurir Bintang 5',
                 unlocked:
-                  (profile.averageRating !== null && profile.averageRating >= 4.5) ||
-                  profile.completedOrders >= 5,
+                  (activeProfile.averageRating !== null && activeProfile.averageRating >= 4.5) ||
+                  activeProfile.completedOrders >= 5,
                 description:
                   'Meraih rating minimal 4.5 dari warga atau telah menuntaskan 5+ jemputan dengan baik.',
               },
               {
                 id: 'courier-heavy' as const,
                 title: 'Pejuang 100 kg',
-                unlocked: profile.totalWeightKg >= 100,
+                unlocked: activeProfile.totalWeightKg >= 100,
                 description:
                   'Berhasil mengangkut dan menimbang minimal 100 kg limbah terpilah warga Bandung.',
               },
@@ -125,7 +100,7 @@ export function PublicProfileModal({
                 {/* Collector Header with Illustrated Rank Emblem */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    <CollectorRankEmblem totalKg={profile.totalWeightKg} size={54} />
+                    <CollectorRankEmblem totalKg={activeProfile.totalWeightKg} size={54} />
                     <div className="min-w-0">
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E9F4F4] px-2.5 py-0.5 text-[11px] font-semibold text-[#155E63]">
                         <Truck className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -134,11 +109,11 @@ export function PublicProfileModal({
                         </span>
                       </span>
                       <h2 className="mt-1 truncate font-display text-xl font-bold text-foreground">
-                        {profile.fullName}
+                        {activeProfile.fullName}
                       </h2>
                       <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-muted-foreground">
                         <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span className="truncate">{profile.baseDropPointName}</span>
+                        <span className="truncate">{activeProfile.baseDropPointName}</span>
                       </p>
                     </div>
                   </div>
@@ -158,26 +133,26 @@ export function PublicProfileModal({
                     <p className="text-[11px] text-muted-foreground">Rating</p>
                     <p className="tabular-data mt-0.5 inline-flex items-center justify-center gap-1 font-display text-base font-bold text-[#8A5A12]">
                       <Star className="h-3.5 w-3.5 fill-[#8A5A12] text-[#8A5A12]" aria-hidden="true" />
-                      {profile.averageRating !== null ? profile.averageRating.toFixed(1) : 'Baru'}
+                      {activeProfile.averageRating !== null ? activeProfile.averageRating.toFixed(1) : 'Baru'}
                     </p>
                   </div>
                   <div className="ios-subcard bg-background p-3 text-center">
                     <p className="text-[11px] text-muted-foreground">Jemputan</p>
                     <p className="tabular-data mt-0.5 font-display text-base font-bold text-foreground">
-                      {profile.completedOrders}x
+                      {activeProfile.completedOrders}x
                     </p>
                   </div>
                   <div className="ios-subcard bg-background p-3 text-center">
                     <p className="text-[11px] text-muted-foreground">Total Angkut</p>
                     <p className="tabular-data mt-0.5 font-display text-base font-bold text-[#155E63]">
-                      {formatKg(profile.totalWeightKg, 1)}
+                      {formatKg(activeProfile.totalWeightKg, 1)}
                     </p>
                   </div>
                 </div>
 
                 {/* Light Interactive Hexagonal Radar Chart */}
                 <div className="mt-4">
-                  <CourierRadarChart metrics={profile.radarMetrics} />
+                  <CourierRadarChart metrics={activeProfile.radarMetrics} />
                 </div>
 
                 {/* Courier Badges (open frameless showcase + clickable info) */}
@@ -247,13 +222,13 @@ export function PublicProfileModal({
                   </div>
                 </div>
 
-                {profile.topTags.length > 0 && (
+                {activeProfile.topTags.length > 0 && (
                   <div className="mt-4">
                     <p className="text-xs font-semibold text-foreground">
                       Apresiasi terbanyak dari warga
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                      {profile.topTags.map((t) => (
+                      {activeProfile.topTags.map((t) => (
                         <span
                           key={t.tag}
                           className="inline-flex items-center gap-1 rounded-full bg-[#E9F4F4] px-3 py-1 text-xs font-medium text-[#155E63]"
@@ -276,8 +251,8 @@ export function PublicProfileModal({
           })()
         ) : (
           (() => {
-            const citizenTier = getCitizenEcoTier(profile.totalWeightKg);
-            const displayedBadges = profile.badges.slice(0, 3);
+            const citizenTier = getCitizenEcoTier(activeProfile.totalWeightKg);
+            const displayedBadges = activeProfile.badges.slice(0, 3);
 
             return (
               <>
@@ -290,19 +265,19 @@ export function PublicProfileModal({
                         Level {citizenTier.level} · {citizenTier.name}
                       </span>
                       <h2 className="mt-1 truncate font-display text-xl font-bold text-foreground">
-                        {profile.fullName}
-                        {profile.isSelf && (
+                        {activeProfile.fullName}
+                        {activeProfile.isSelf && (
                           <span className="ml-1.5 text-xs font-semibold text-[#155E63]">(Anda)</span>
                         )}
                       </h2>
                       <p className="text-xs text-muted-foreground">
                         Bergabung{' '}
-                        {new Date(profile.memberSince).toLocaleDateString('id-ID', {
+                        {new Date(activeProfile.memberSince).toLocaleDateString('id-ID', {
                           month: 'short',
                           year: 'numeric',
                         })}
                         {' · '}
-                        {profile.unlockedBadgesCount}/{profile.totalBadges} lencana terbuka
+                        {activeProfile.unlockedBadgesCount}/{activeProfile.totalBadges} lencana terbuka
                       </p>
                     </div>
                   </div>
@@ -321,19 +296,19 @@ export function PublicProfileModal({
                   <div className="ios-subcard bg-background p-3 text-center">
                     <p className="text-[11px] text-muted-foreground">Total Limbah</p>
                     <p className="tabular-data mt-0.5 font-display text-base font-bold text-foreground">
-                      {formatKg(profile.totalWeightKg, 1)}
+                      {formatKg(activeProfile.totalWeightKg, 1)}
                     </p>
                   </div>
                   <div className="ios-subcard bg-background p-3 text-center">
                     <p className="text-[11px] text-muted-foreground">CO₂e Dicegah</p>
                     <p className="tabular-data mt-0.5 font-display text-base font-bold text-[#155E63]">
-                      {profile.totalCo2Kg.toFixed(1)} kg
+                      {activeProfile.totalCo2Kg.toFixed(1)} kg
                     </p>
                   </div>
                   <div className="ios-subcard bg-background p-3 text-center">
                     <p className="text-[11px] text-muted-foreground">Setoran</p>
                     <p className="tabular-data mt-0.5 font-display text-base font-bold text-foreground">
-                      {profile.completedOrders}x
+                      {activeProfile.completedOrders}x
                     </p>
                   </div>
                 </div>
@@ -344,7 +319,7 @@ export function PublicProfileModal({
                     <p className="text-xs font-semibold text-foreground">
                       Lencana Pilihan Publik ({displayedBadges.length}/3)
                     </p>
-                    {profile.isSelf && (
+                    {activeProfile.isSelf && (
                       <Link
                         to="/profile"
                         onClick={onClose}
@@ -355,11 +330,11 @@ export function PublicProfileModal({
                     )}
                   </div>
 
-                  {!profile.showPublicBadges ? (
+                  {!activeProfile.showPublicBadges ? (
                     <div className="ios-subcard flex items-center gap-3 border border-dashed border-border bg-background p-4 text-xs text-muted-foreground">
                       <EyeOff className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>
-                        {profile.isSelf
+                        {activeProfile.isSelf
                           ? 'Pajangan lencana Anda sedang disembunyikan dari warga lain.'
                           : 'Warga ini memilih menyembunyikan lencana di profil publik.'}
                       </span>
@@ -451,7 +426,7 @@ export function PublicProfileModal({
                 </div>
 
                 <div className="mt-5 flex items-center justify-end gap-3">
-                  {profile.isSelf && (
+                  {activeProfile.isSelf && (
                     <Button asChild variant="outline" size="default" onClick={onClose}>
                       <Link to="/achievements">Buka Pencapaian</Link>
                     </Button>
@@ -464,8 +439,6 @@ export function PublicProfileModal({
             );
           })()
         )}
-      </div>
-    </div>,
-    document.body
+    </Modal>
   );
 }
