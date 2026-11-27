@@ -223,7 +223,7 @@ export function CollectorShell() {
                       className="flex items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-background"
                     >
                       <Award className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
-                      <span>Performa &amp; Lencana</span>
+                      <span>Pencapaian &amp; Performa</span>
                     </Link>
 
                     <Link
@@ -305,7 +305,7 @@ export function CollectorShell() {
             }
           >
             <Award className="h-5 w-5" aria-hidden="true" />
-            <span>Performa</span>
+            <span>Pencapaian</span>
           </NavLink>
         </div>
       </nav>

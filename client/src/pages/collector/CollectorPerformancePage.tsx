@@ -7,9 +7,9 @@ import {
   MapPin,
   Medal,
   MessageSquare,
+  Settings2,
   Sparkles,
   Star,
-  Truck,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -133,7 +133,6 @@ export function CollectorPerformancePage() {
   const onTimeRate = reputation?.onTimeRate ?? selfProfile?.onTimeRate ?? 100;
   const completionRate = reputation?.completionRate ?? selfProfile?.completionRate ?? 100;
   const averageRating = reputation?.averageRating ?? selfProfile?.averageRating ?? null;
-  const totalReviews = reputation?.totalReviews ?? selfProfile?.totalReviews ?? 0;
 
   const shiftStats = useMemo(
     () => getCollectorShiftProgress(completedOrders, totalKg),
@@ -145,55 +144,12 @@ export function CollectorPerformancePage() {
     [shiftStats.rankName]
   );
 
-  const courierBadges = useMemo(() => {
-    const fastProgress = Math.min(100, Math.round((Math.min(completedOrders, 3) / 3) * 50 + (Math.min(onTimeRate, 85) / 85) * 50));
-    const fastUnlocked = onTimeRate >= 85 && completedOrders >= 3;
-
-    const starUnlocked =
-      (averageRating !== null && averageRating >= 4.5) || completedOrders >= 5;
-    const starProgress = starUnlocked
-      ? 100
-      : averageRating !== null
-        ? Math.min(99, Math.round((averageRating / 4.5) * 100))
-        : Math.min(99, Math.round((completedOrders / 5) * 100));
-
-    const heavyUnlocked = totalKg >= 100;
-    const heavyProgress = Math.min(100, Math.round((totalKg / 100) * 100));
-
-    return [
-      {
-        id: 'courier-fast' as const,
-        title: 'Tepat Waktu',
-        description: 'Menjaga ketepatan jadwal minimal 85% dari minimal 3 penjemputan selesai.',
-        unlocked: fastUnlocked,
-        progressPct: fastUnlocked ? 100 : fastProgress,
-        progressText: fastUnlocked
-          ? `${onTimeRate}% tepat waktu · ${completedOrders} selesai`
-          : `${onTimeRate}% / 85% · ${completedOrders}/3 selesai`,
-      },
-      {
-        id: 'courier-star' as const,
-        title: 'Kurir Bintang 5',
-        description: 'Meraih rating minimal 4,5 dari warga atau menuntaskan minimal 5 penjemputan.',
-        unlocked: starUnlocked,
-        progressPct: starProgress,
-        progressText:
-          averageRating !== null
-            ? `Rating ${formatRating(averageRating)}/5 (${totalReviews} ulasan)`
-            : `${completedOrders}/5 jemputan selesai`,
-      },
-      {
-        id: 'courier-heavy' as const,
-        title: 'Pejuang 100 kg',
-        description: 'Berhasil mengangkut dan menimbang minimal 100 kg limbah terpilah warga Bandung.',
-        unlocked: heavyUnlocked,
-        progressPct: heavyProgress,
-        progressText: `${formatKg(totalKg, 1)} / 100 kg`,
-      },
-    ];
-  }, [averageRating, completedOrders, onTimeRate, totalKg, totalReviews]);
-
-  const unlockedBadgesCount = courierBadges.filter((b) => b.unlocked).length;
+  const courierBadges = selfProfile?.allBadges ?? [];
+  const featuredPublicBadges = selfProfile?.badges ?? [];
+  const unlockedBadgesCount = selfProfile?.unlockedBadgesCount ?? courierBadges.filter((b) => b.unlocked).length;
+  const totalBadgesCount = selfProfile?.totalBadges ?? (courierBadges.length || 9);
+  const badgeCompletionPct =
+    totalBadgesCount > 0 ? Math.round((unlockedBadgesCount / totalBadgesCount) * 100) : 0;
 
   const reviews = reputation?.recentReviews ?? [];
   const filteredReviews = useMemo(() => {
@@ -209,14 +165,14 @@ export function CollectorPerformancePage() {
 
   return (
     <div className="space-y-5">
-      {/* Editorial Header + Inline KPIs */}
+      {/* Editorial Header + Inline KPIs (matches AchievementsPage naming & rhythm) */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
           <p className="text-sm font-medium text-muted-foreground">
-            Performa &amp; Gamifikasi Kurir · Kota Bandung
+            Komunitas &amp; Pencapaian · Kota Bandung
           </p>
           <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[32px]">
-            Performa &amp; Lencana
+            Pencapaian &amp; Performa
           </h1>
         </div>
 
@@ -230,7 +186,7 @@ export function CollectorPerformancePage() {
           <div>
             <p className="text-xs font-medium text-muted-foreground">Lencana</p>
             <p className="tabular-data mt-0.5 font-display text-xl font-bold text-[#155E63] sm:text-2xl">
-              {unlockedBadgesCount}/{courierBadges.length}
+              {unlockedBadgesCount}/{totalBadgesCount}
             </p>
           </div>
           <div>
@@ -242,7 +198,7 @@ export function CollectorPerformancePage() {
         </div>
       </div>
 
-      {/* Focused 3-Tab Switcher Bar */}
+      {/* Focused 3-Tab Switcher Bar (matches AchievementsPage 100%) */}
       <div className="flex flex-col justify-between gap-2.5 rounded-[26px] border border-border bg-card p-2 sm:flex-row sm:items-center sm:rounded-full">
         <div className="grid grid-cols-3 gap-1 sm:inline-flex sm:gap-1.5">
           {[
@@ -272,9 +228,9 @@ export function CollectorPerformancePage() {
         </div>
 
         <Button asChild variant="outline" size="sm" className="w-full shrink-0 sm:w-auto">
-          <Link to="/collector/manifest">
-            <Truck className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
-            <span>Kembali ke Manifest</span>
+          <Link to="/collector/profile">
+            <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Atur Profil &amp; Pajangan</span>
           </Link>
         </Button>
       </div>
@@ -350,34 +306,35 @@ export function CollectorPerformancePage() {
                 </div>
               </div>
 
-              {/* Unlocked Courier Badges Preview */}
+              {/* Featured Public Badges Preview (respects showPublicBadges & 3 featuredBadgeIds) */}
               <div className="ios-subcard space-y-2.5 border border-[#27272A] bg-[#202024] p-4">
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-white">Lencana kurir terbuka</span>
-                  <button
-                    type="button"
-                    onClick={() => handleTabChange('badges')}
-                    className="font-semibold text-[#94D2D6] hover:underline"
-                  >
-                    Lihat semua
-                  </button>
+                  <span className="font-semibold text-white">Lencana yang dipajang</span>
+                  <span className="text-[11px] text-[#A1A1AA]">
+                    {selfProfile?.showPublicBadges ? 'Terlihat publik' : 'Disembunyikan'}
+                  </span>
                 </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {courierBadges.map((b) => (
-                    <div
-                      key={b.id}
-                      className={cn(
-                        'flex flex-col items-center rounded-[14px] border border-[#2E2E33] bg-[#18181B] px-2 py-2.5 text-center',
-                        !b.unlocked && 'opacity-45'
-                      )}
-                    >
-                      <CourierBadgeIllustration badgeId={b.id} unlocked={b.unlocked} size={34} />
-                      <span className="mt-1.5 line-clamp-1 text-[11px] font-semibold text-white">
-                        {b.title}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                {featuredPublicBadges.length === 0 ? (
+                  <p className="py-2 text-center text-[11px] text-[#A1A1AA]">
+                    {selfProfile?.showPublicBadges
+                      ? 'Selesaikan misi untuk memajang lencana unggulan.'
+                      : 'Aktifkan tampilan publik di Pengaturan Akun.'}
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-3 gap-2">
+                    {featuredPublicBadges.map((b) => (
+                      <div
+                        key={b.id}
+                        className="flex flex-col items-center rounded-[14px] border border-[#2E2E33] bg-[#18181B] px-2 py-2.5 text-center"
+                      >
+                        <CourierBadgeIllustration badgeId={b.id} unlocked size={34} />
+                        <span className="mt-1.5 line-clamp-1 text-[11px] font-semibold text-white">
+                          {b.title}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="ios-subcard flex items-center justify-between gap-2 border border-[#27272A] bg-[#202024] px-4 py-3 text-xs">
@@ -462,47 +419,58 @@ export function CollectorPerformancePage() {
           </Card>
         </div>
       ) : activeTab === 'badges' ? (
-        /* TAB 2: Courier Badges Collection (with progress bars) + Full Citizen Rating & Review History */
+        /* TAB 2: 9 Illustrated Courier Badges (100% consistent with AchievementsPage) + Citizen Review History */
         <div className="space-y-4">
           <Card>
-            <CardHeader className="pb-3">
-              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+            <CardHeader className="space-y-3 pb-4">
+              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
                 <div>
-                  <CardTitle>Koleksi Lencana Kurir ({unlockedBadgesCount}/{courierBadges.length})</CardTitle>
-                  <CardDescription>
-                    Lencana yang terbuka otomatis tampil pada profil publik Anda saat dilihat oleh warga Bandung.
+                  <CardTitle>
+                    Koleksi Lencana ({unlockedBadgesCount}/{totalBadgesCount})
+                  </CardTitle>
+                  <CardDescription className="mt-1">
+                    Selesaikan misi lapangan untuk membuka lencana berilustrasi dan memajangnya di profil publik Anda.
                   </CardDescription>
                 </div>
+                <span className="tabular-data text-xs font-bold text-[#155E63]">
+                  {badgeCompletionPct}% selesai
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
+                  style={{ width: `${badgeCompletionPct}%` }}
+                />
               </div>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
               {courierBadges.map((badge) => (
                 <div
                   key={badge.id}
                   className={cn(
-                    'ios-subcard flex flex-col justify-between gap-3.5 border p-4',
+                    'ios-subcard flex flex-col justify-between gap-3 p-4',
                     badge.unlocked
-                      ? 'border-[#155E63]/25 bg-[#E9F4F4]/60'
-                      : 'border-border bg-background'
+                      ? 'border border-[#155E63]/20 bg-[#E9F4F4]/60'
+                      : 'border border-dashed border-border bg-background/70'
                   )}
                 >
                   <div className="flex items-start gap-3">
                     <CourierBadgeIllustration badgeId={badge.id} unlocked={badge.unlocked} size={48} />
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="truncate font-display text-sm font-bold text-foreground">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="font-display text-sm font-bold leading-snug text-foreground">
                           {badge.title}
                         </p>
-                        {badge.unlocked ? (
-                          <span className="shrink-0 rounded-full bg-[#155E63] px-2 py-0.5 text-[10px] font-semibold text-white">
-                            Terbuka
-                          </span>
-                        ) : (
-                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
-                            <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                            <span>Terkunci</span>
-                          </span>
-                        )}
+                        <span
+                          className={cn(
+                            'tabular-data shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                            badge.unlocked
+                              ? 'bg-[#155E63] text-white'
+                              : 'bg-card text-muted-foreground'
+                          )}
+                        >
+                          {badge.unlocked ? 'Tercapai' : badge.progressText}
+                        </span>
                       </div>
                       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                         {badge.description}
@@ -510,18 +478,14 @@ export function CollectorPerformancePage() {
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="font-medium text-muted-foreground">{badge.progressText}</span>
-                      <span className="tabular-data font-bold text-[#155E63]">{badge.progressPct}%</span>
-                    </div>
+                  {!badge.unlocked && (
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                       <div
-                        className="h-full rounded-full bg-[#155E63] transition-all duration-300"
+                        className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
                         style={{ width: `${badge.progressPct}%` }}
                       />
                     </div>
-                  </div>
+                  )}
                 </div>
               ))}
             </CardContent>

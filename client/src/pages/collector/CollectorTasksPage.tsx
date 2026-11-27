@@ -400,7 +400,7 @@ export function CollectorTasksPage() {
 
               <Button asChild variant="outline" size="default" className="w-full shrink-0 sm:w-auto">
                 <Link to="/collector/performance">
-                  <span>Performa &amp; Lencana</span>
+                  <span>Pencapaian &amp; Performa</span>
                   <ArrowUpRight className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
                 </Link>
               </Button>
