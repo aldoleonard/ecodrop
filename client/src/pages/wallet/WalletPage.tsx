@@ -695,28 +695,12 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
           {/* Payout Form */}
           <Card className="lg:col-span-5">
             <CardHeader>
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <CardTitle>Ajukan Tarik Poin</CardTitle>
-                  <CardDescription className="mt-1">
-                    Kurs simulasi:{' '}
-                    <strong className="tabular-data text-foreground">1 PTS = {formatRupiah(rateIdr)}</strong> · Min.{' '}
-                    <strong className="tabular-data text-foreground">{minPoints} PTS</strong>
-                  </CardDescription>
-                </div>
-                {latestPayout && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={applyLatestAccount}
-                    className="shrink-0"
-                  >
-                    <History className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Akun Terakhir</span>
-                  </Button>
-                )}
-              </div>
+              <CardTitle>Ajukan Tarik Poin</CardTitle>
+              <CardDescription>
+                Kurs simulasi:{' '}
+                <strong className="tabular-data text-foreground">1 PTS = {formatRupiah(rateIdr)}</strong> · Min.{' '}
+                <strong className="tabular-data text-foreground">{minPoints} PTS</strong>
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="ios-subcard flex items-start gap-3 bg-[#FBF3E4] p-4 text-xs leading-relaxed text-[#8A5A12]">
@@ -804,6 +788,25 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
                     <p className="text-xs text-destructive-ink">{payoutErrors.pointsAmount}</p>
                   )}
                 </div>
+
+                {latestPayout && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="default"
+                    onClick={applyLatestAccount}
+                    className="w-full justify-between px-4 text-xs sm:text-sm"
+                  >
+                    <span className="inline-flex min-w-0 items-center gap-2">
+                      <History className="h-4 w-4 shrink-0 text-[#155E63]" aria-hidden="true" />
+                      <span className="truncate">
+                        Pakai akun terakhir ({latestPayout.providerName} ·{' '}
+                        {latestPayout.accountNumber.slice(-4).padStart(latestPayout.accountNumber.length, '•').slice(-8)})
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-xs font-semibold text-[#155E63]">Isi</span>
+                  </Button>
+                )}
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5">
