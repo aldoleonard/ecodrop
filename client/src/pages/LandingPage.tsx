@@ -114,6 +114,31 @@ export function LandingPage() {
   }, [selectedDropPointId]);
 
   useEffect(() => {
+    const targets = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
+    if (targets.length === 0) return;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (const el of targets) el.setAttribute('data-reveal', 'visible');
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.setAttribute('data-reveal', 'visible');
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 }
+    );
+
+    for (const el of targets) observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
       setScrolled(y > 12);
@@ -332,7 +357,7 @@ export function LandingPage() {
           className="scroll-mt-16 bg-card py-16 sm:py-20 lg:py-24"
         >
           <div className="mx-auto max-w-[1360px] space-y-10 px-4 lg:space-y-12 lg:px-8">
-            <div className="grid grid-cols-1 items-end gap-4 lg:grid-cols-12 lg:gap-10">
+            <div data-reveal="" className="grid grid-cols-1 items-end gap-4 lg:grid-cols-12 lg:gap-10">
               <div className="lg:col-span-7">
                 <p className="text-sm font-semibold text-[#155E63]">Cara kerja</p>
                 <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
@@ -346,7 +371,11 @@ export function LandingPage() {
 
             <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-3">
               {/* Step 01: Interactive Mode Switcher inside locked 164px Visual Stage */}
-              <article className="ios-card flex flex-col gap-5 bg-background p-6">
+              <article
+                data-reveal=""
+                style={{ '--reveal-delay': '40ms' } as React.CSSProperties}
+                className="ios-card flex flex-col gap-5 bg-background p-6"
+              >
                 <div className="ios-subcard flex h-[164px] flex-col justify-between bg-card p-4">
                   <div
                     role="tablist"
@@ -446,7 +475,11 @@ export function LandingPage() {
               </article>
 
               {/* Step 02: On-Site Weighing Verification inside locked 164px Visual Stage */}
-              <article className="ios-card flex flex-col gap-5 bg-background p-6">
+              <article
+                data-reveal=""
+                style={{ '--reveal-delay': '110ms' } as React.CSSProperties}
+                className="ios-card flex flex-col gap-5 bg-background p-6"
+              >
                 <div className="ios-subcard flex h-[164px] flex-col justify-between bg-card p-4">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-muted-foreground">
@@ -491,7 +524,11 @@ export function LandingPage() {
               </article>
 
               {/* Step 03: Automated Wallet & CO2e Output inside locked 164px Visual Stage */}
-              <article className="ios-card flex flex-col gap-5 bg-background p-6">
+              <article
+                data-reveal=""
+                style={{ '--reveal-delay': '180ms' } as React.CSSProperties}
+                className="ios-card flex flex-col gap-5 bg-background p-6"
+              >
                 <div className="ios-subcard flex h-[164px] flex-col justify-between bg-card p-4">
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
@@ -542,7 +579,7 @@ export function LandingPage() {
           className="scroll-mt-16 bg-background py-16 sm:py-20 lg:py-24"
         >
           <div className="mx-auto max-w-[1360px] space-y-10 px-4 lg:space-y-12 lg:px-8">
-            <div className="grid grid-cols-1 items-end gap-4 lg:grid-cols-12 lg:gap-10">
+            <div data-reveal="" className="grid grid-cols-1 items-end gap-4 lg:grid-cols-12 lg:gap-10">
               <div className="lg:col-span-7">
                 <p className="text-sm font-semibold text-[#155E63]">Tarif &amp; simulasi</p>
                 <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
@@ -556,7 +593,11 @@ export function LandingPage() {
 
             <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
               {/* Left 7 cols: Pure White Bento Tariff List (zero colliding dividers, uniform p-6 / gap-5) */}
-              <div className="ios-card flex flex-col gap-5 bg-card p-6 lg:col-span-7">
+              <div
+                data-reveal=""
+                style={{ '--reveal-delay': '40ms' } as React.CSSProperties}
+                className="ios-card flex flex-col gap-5 bg-card p-6 lg:col-span-7"
+              >
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <h3 className="font-display text-lg font-bold tracking-tight text-foreground">
@@ -629,7 +670,11 @@ export function LandingPage() {
               </div>
 
               {/* Right 5 cols: Single Dark Anchor Simulator Panel (matte #18181B, uniform p-6 / gap-5) */}
-              <div className="ios-card dark-surface flex flex-col gap-5 bg-[#18181B] p-6 text-white lg:col-span-5">
+              <div
+                data-reveal=""
+                style={{ '--reveal-delay': '110ms' } as React.CSSProperties}
+                className="ios-card dark-surface flex flex-col gap-5 bg-[#18181B] p-6 text-white lg:col-span-5"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-semibold text-[#94D2D6]">Simulasi setoran</p>
@@ -752,7 +797,7 @@ export function LandingPage() {
           className="scroll-mt-16 bg-card py-16 sm:py-20 lg:py-24"
         >
           <div className="mx-auto max-w-[1360px] space-y-10 px-4 lg:space-y-12 lg:px-8">
-            <div className="grid grid-cols-1 items-end gap-4 lg:grid-cols-12 lg:gap-10">
+            <div data-reveal="" className="grid grid-cols-1 items-end gap-4 lg:grid-cols-12 lg:gap-10">
               <div className="lg:col-span-7">
                 <p className="text-sm font-semibold text-[#155E63]">Peta publik</p>
                 <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
@@ -766,7 +811,11 @@ export function LandingPage() {
 
             <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
               {/* Left 5 cols: Warm Paper Bento Directory Card (uniform p-6 / gap-5) */}
-              <div className="ios-card flex flex-col gap-5 bg-background p-6 lg:col-span-5">
+              <div
+                data-reveal=""
+                style={{ '--reveal-delay': '40ms' } as React.CSSProperties}
+                className="ios-card flex flex-col gap-5 bg-background p-6 lg:col-span-5"
+              >
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <h3 className="font-display text-lg font-bold tracking-tight text-foreground">
@@ -868,7 +917,11 @@ export function LandingPage() {
               </div>
 
               {/* Right 7 cols: Direct Single Squircle Map Container (zero extra outer wrapper) */}
-              <div className="ios-card relative h-[380px] overflow-hidden border border-border/80 bg-[#EFECE7] lg:col-span-7 lg:h-auto lg:min-h-[520px]">
+              <div
+                data-reveal=""
+                style={{ '--reveal-delay': '110ms' } as React.CSSProperties}
+                className="ios-card relative h-[380px] overflow-hidden border border-border/80 bg-[#EFECE7] lg:col-span-7 lg:h-auto lg:min-h-[520px]"
+              >
                 <MapContainer center={BANDUNG_CENTER} zoom={12} className="h-full w-full">
                   <TileLayer
                     attribution="&copy; OpenStreetMap contributors"
@@ -938,7 +991,10 @@ export function LandingPage() {
         {/* BAND 5: Full-Bleed Deep Charcoal Finale — Contained Deep Petrol Brand CTA Card + Dark Editorial Footer */}
         <section className="dark-surface bg-[#18181B] pt-16 pb-10 text-white sm:pt-20 sm:pb-12">
           <div className="mx-auto max-w-[1360px] px-4 lg:px-8">
-            <div className="ios-card grid grid-cols-1 items-center gap-8 bg-[#155E63] p-8 text-white sm:p-10 lg:grid-cols-12 lg:gap-10 lg:p-12">
+            <div
+              data-reveal=""
+              className="ios-card grid grid-cols-1 items-center gap-8 bg-[#155E63] p-8 text-white sm:p-10 lg:grid-cols-12 lg:gap-10 lg:p-12"
+            >
               <div className="lg:col-span-7">
                 <p className="text-sm font-semibold text-white/80">Mulai dari rumah</p>
                 <h2 className="mt-2.5 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">

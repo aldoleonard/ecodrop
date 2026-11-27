@@ -193,10 +193,30 @@
   animation: page-enter 220ms var(--ease-out) both;
 }
 
+/* Composite-only (transform + opacity) one-shot scroll reveal for Landing Page sections */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 420ms var(--ease-out),
+    transform 420ms var(--ease-out);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+[data-reveal='visible'] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-popover-in,
   .animate-page-enter {
     animation: none;
+  }
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
   .skeleton-shimmer::after {
     animation: none;
