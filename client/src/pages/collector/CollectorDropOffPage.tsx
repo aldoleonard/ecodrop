@@ -1,13 +1,13 @@
-import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowUpRight,
+  Calendar,
   Camera,
   Check,
   CheckCircle2,
   ChevronRight,
-  ClipboardCheck,
   Copy,
-  History,
   Loader2,
   MapPin,
   QrCode,
@@ -21,36 +21,13 @@ import { PublicProfileModal } from '@/components/gamification/PublicProfileModal
 import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
 import { WeighingVerificationModal } from '@/components/shared/WeighingVerificationModal';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Modal } from '@/components/ui/modal';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { formatDateTime, formatKg, formatPoints } from '@/lib/utils';
 import { ApiSuccessResponse } from '@/types/auth';
-import { OrderDto, PublicUserProfileDto } from '@/types/order';
-
-const VERIFICATION_STEPS = [
-  {
-    number: '01',
-    icon: QrCode,
-    title: 'Pindai QR atau ketik kode',
-    description:
-      'Gunakan tombol Scan QR atau ketik kode ECO-XXXX dari layar tiket setor mandiri warga.',
-  },
-  {
-    number: '02',
-    icon: Scale,
-    title: 'Timbang per kategori',
-    description:
-      'Masukkan berat aktual per kategori. Selisih di atas 20% wajib dilengkapi catatan lapangan.',
-  },
-  {
-    number: '03',
-    icon: CheckCircle2,
-    title: 'Poin cair otomatis',
-    description:
-      'Eco-Points warga, bonus Eco-Tier, reduksi CO₂e, dan kapasitas Drop-Point diperbarui secara atomik.',
-  },
-] as const;
+import { OrderDto, PublicUserProfileDto, TIME_SLOT_LABELS } from '@/types/order';
 
 interface BarcodeDetectorLike {
   detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>>;
@@ -83,7 +60,7 @@ export function CollectorDropOffPage() {
       const res = await api.get<ApiSuccessResponse<OrderDto[]>>('/collector/orders', {
         params: { mode: 'SELF_DROPOFF', status: 'COMPLETED' },
       });
-      setRecentDropOffs(res.data.data.slice(0, 6));
+      setRecentDropOffs(res.data.data.slice(0, 20));
     } catch {
       // Non-critical history load
     } finally {
@@ -94,6 +71,17 @@ export function CollectorDropOffPage() {
   useEffect(() => {
     void loadRecentDropOffs();
   }, [loadRecentDropOffs]);
+
+  const dropOffStats = useMemo(() => {
+    const totalKg = recentDropOffs.reduce(
+      (sum, ord) => sum + (ord.totalActualWeightKg ?? ord.totalEstimatedWeightKg),
+      0
+    );
+    return {
+      count: recentDropOffs.length,
+      totalKg,
+    };
+  }, [recentDropOffs]);
 
   function handleCopyCode(code: string) {
     void navigator.clipboard?.writeText(code);
@@ -239,10 +227,18 @@ export function CollectorDropOffPage() {
     };
   }, [scannerOpen, lookupCode]);
 
+  const foundEstimatedPoints = useMemo(() => {
+    if (!foundOrder) return 0;
+    return foundOrder.items.reduce(
+      (sum, item) => sum + Math.round(item.estimatedWeightKg * item.pointsPerKgSnapshot),
+      0
+    );
+  }, [foundOrder]);
+
   return (
     <div className="space-y-6">
-      {/* Editorial Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      {/* Editorial Header + Inline KPIs + Map CTA */}
+      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
           <p className="text-sm font-medium text-muted-foreground">
             Verifikasi lapangan · Kota Bandung
@@ -250,284 +246,361 @@ export function CollectorDropOffPage() {
           <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[32px]">
             Verifikasi Setor Mandiri
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Pindai QR Code warga atau masukkan kode booking untuk menimbang dan menyelesaikan setor mandiri.
-          </p>
         </div>
 
-        <Button asChild variant="outline" size="default" className="w-full shrink-0 sm:w-auto">
-          <Link to="/collector/drop-points">
-            <MapPin className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
-            <span>Pantau Peta Hub</span>
-            <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-          </Link>
-        </Button>
+        <div className="flex flex-col gap-4 border-t border-border/80 pt-4 sm:flex-row sm:items-center sm:justify-between lg:gap-8 lg:border-t-0 lg:pt-0">
+          <div className="grid w-full grid-cols-2 gap-4 sm:flex sm:w-auto sm:items-center sm:gap-8">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Terverifikasi</p>
+              <p className="tabular-data mt-0.5 font-display text-xl font-bold text-[#155E63] sm:text-2xl">
+                {dropOffStats.count}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Total Ditimbang</p>
+              <p className="tabular-data mt-0.5 font-display text-xl font-bold text-foreground sm:text-2xl">
+                {formatKg(dropOffStats.totalKg, 1)}
+              </p>
+            </div>
+          </div>
+
+          <Button asChild variant="outline" size="default" className="w-full shrink-0 sm:w-auto">
+            <Link to="/collector/drop-points">
+              <MapPin className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
+              <span>Pantau Peta Hub</span>
+              <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+            </Link>
+          </Button>
+        </div>
       </div>
 
-      {/* Unified Verification Command Pill Bar */}
-      <form
-        onSubmit={handleLookup}
-        className="rounded-[26px] border border-border bg-card p-2.5 lg:rounded-full"
-      >
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-          <div className="relative flex-1">
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#67676F]"
-              aria-hidden="true"
-            />
-            <input
-              id="dropoff-code"
-              type="text"
-              value={bookingCode}
-              onChange={(e) => setBookingCode(e.target.value.toUpperCase())}
-              placeholder="Masukkan kode booking ECO-XXXX..."
-              aria-label="Kode Booking"
-              className="code-mono flex h-10 w-full rounded-full border border-border bg-background/70 pl-10 pr-10 text-sm font-semibold uppercase tracking-wider text-foreground placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-muted-foreground transition-colors focus-visible:border-[1.5px] focus-visible:border-primary focus-visible:bg-card focus-visible:outline-none"
-            />
-            {bookingCode && (
-              <button
-                type="button"
-                onClick={handleClearSearch}
-                aria-label="Hapus kode booking"
-                className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center">
-            <Button type="button" variant="outline" size="default" onClick={() => setScannerOpen(true)}>
-              <Camera className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
-              <span>Scan QR</span>
-            </Button>
-
-            <Button type="submit" size="default" disabled={searching}>
-              {searching ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Search className="h-4 w-4" aria-hidden="true" />
-              )}
-              <span>Cari Order</span>
-            </Button>
-          </div>
-        </div>
-      </form>
-
-      {/* Main Verification Workspace */}
-      {foundOrder ? (
-        <section className="ios-card border border-border bg-card p-5 sm:p-6">
-          <div className="flex flex-col gap-4 border-b border-border/80 pb-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="code-mono rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
-                  {foundOrder.bookingCode}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleCopyCode(foundOrder.bookingCode)}
-                  aria-label={`Salin kode ${foundOrder.bookingCode}`}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                >
-                  {copiedCode === foundOrder.bookingCode ? (
-                    <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                </button>
-                <OrderStatusBadge status={foundOrder.status} />
+      {/* True Flush 5/7 Bento Workspace (Left Dark Counter + Right Locked-Height Workspace/History) */}
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+        {/* Left (5 cols): Matte Deep Charcoal Verification Counter */}
+        <div className="ios-card flex flex-col justify-between gap-5 border border-[#27272A] bg-primary p-5 text-white selection:bg-white selection:text-foreground sm:p-6 lg:col-span-5">
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-medium text-[#94D2D6]">Loket Setor Mandiri</p>
+                <h2 className="mt-1 font-display text-xl font-bold text-white">
+                  Pindai QR atau Ketik Kode
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
+                  Buka tiket setor mandiri warga untuk menimbang limbah dan mencairkan Eco-Points.
+                </p>
               </div>
-              <button
-                type="button"
-                onClick={() => void openCitizenProfile(foundOrder.user.id)}
-                className="group inline-flex items-center gap-1 text-left font-display text-xl font-bold text-foreground transition-colors hover:text-[#155E63]"
-                title="Lihat profil & Eco-Tier warga"
-              >
-                <span>{foundOrder.user.fullName}</span>
-                <ChevronRight
-                  className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-[#155E63]"
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#2E2E33] bg-[#222226] text-[#94D2D6]">
+                <QrCode className="h-5 w-5" aria-hidden="true" />
+              </span>
+            </div>
+
+            <form onSubmit={handleLookup} className="space-y-3">
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A1A1AA]"
                   aria-hidden="true"
                 />
-              </button>
-              {foundOrder.dropPoint && (
-                <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                  <MapPin className="h-4 w-4 shrink-0 text-[#155E63]" aria-hidden="true" />
-                  <span>{foundOrder.dropPoint.name}</span>
-                </p>
-              )}
-            </div>
+                <input
+                  id="dropoff-code"
+                  type="text"
+                  value={bookingCode}
+                  onChange={(e) => setBookingCode(e.target.value.toUpperCase())}
+                  placeholder="Ketik kode ECO-XXXX..."
+                  aria-label="Kode Booking"
+                  className="code-mono flex h-11 w-full rounded-full border border-[#2E2E33] bg-[#202024] pl-10 pr-10 text-sm font-semibold uppercase tracking-wider text-white placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-[#71717A] transition-colors focus-visible:border-[#94D2D6] focus-visible:outline-none"
+                />
+                {bookingCode && (
+                  <button
+                    type="button"
+                    onClick={handleClearSearch}
+                    aria-label="Hapus kode booking"
+                    className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-[#2E2E33] text-[#D4D4D8] transition-colors hover:bg-white hover:text-[#18181B]"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
 
-            {foundOrder.status === 'PENDING' && (
-              <Button size="lg" className="w-full shrink-0 sm:w-auto" onClick={() => setWeighOpen(true)}>
-                <Scale className="h-4 w-4" aria-hidden="true" />
-                <span>Input Timbangan &amp; Selesaikan</span>
-              </Button>
-            )}
-          </div>
-
-          <div className="mt-5 space-y-3">
-            <p className="text-xs font-semibold text-muted-foreground">
-              Rincian limbah ({foundOrder.items.length} kategori)
-            </p>
-            <div className="ios-subcard divide-y divide-border border border-border bg-background">
-              {foundOrder.items.map((item) => (
-                <div key={item.id} className="flex items-center justify-between px-4 py-3 text-sm">
-                  <span className="font-semibold text-foreground">{item.wasteCategory.name}</span>
-                  <span className="tabular-data text-muted-foreground">
-                    Estimasi {formatKg(item.estimatedWeightKg, 2)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {foundOrder.status !== 'PENDING' && (
-            <p className="ios-subcard mt-4 bg-background p-3.5 text-center text-xs text-muted-foreground">
-              Order ini berstatus <strong className="text-foreground">{foundOrder.status}</strong> dan tidak dapat
-              diverifikasi ulang.
-            </p>
-          )}
-        </section>
-      ) : (
-        <section className="ios-card border border-border bg-card p-5 sm:p-6">
-          <div className="flex items-center gap-3 pb-5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
-              <ClipboardCheck className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="font-display text-base font-bold text-foreground">
-                Alur Verifikasi Setor Mandiri
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Ikuti 3 langkah ringkas berikut saat warga tiba di Drop-Point.
-              </p>
-            </div>
-          </div>
-
-          <ol className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            {VERIFICATION_STEPS.map((step) => {
-              const Icon = step.icon;
-              return (
-                <li
-                  key={step.number}
-                  className="ios-subcard flex flex-col justify-between bg-background p-4"
+              <div className="grid grid-cols-2 gap-2.5">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="default"
+                  onClick={() => setScannerOpen(true)}
+                  className="border border-[#2E2E33] bg-[#202024] text-white hover:bg-[#2A2A2F] hover:text-white"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-card text-[#155E63]">
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <span className="code-mono text-xs font-semibold text-muted-foreground">
-                      {step.number}
-                    </span>
-                  </div>
-                  <div className="mt-3.5">
-                    <p className="text-sm font-bold text-foreground">{step.title}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                      {step.description}
-                    </p>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-      )}
+                  <Camera className="h-4 w-4 text-[#94D2D6]" aria-hidden="true" />
+                  <span>Scan QR</span>
+                </Button>
 
-      {/* Recent Verified Self Drop-Offs */}
-      <section className="ios-card border border-border bg-card p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-3 pb-4">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-background text-[#155E63]">
-              <History className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="font-display text-base font-bold text-foreground">
-                Riwayat Verifikasi Setor Mandiri Terbaru
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Konfirmasi pesanan setor mandiri yang baru saja Anda timbang di Drop-Point.
-              </p>
-            </div>
+                <Button type="submit" variant="inverse" size="default" disabled={searching}>
+                  {searching ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Search className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  <span>Cari Order</span>
+                </Button>
+              </div>
+            </form>
           </div>
-          {recentDropOffs.length > 0 && (
-            <span className="tabular-data hidden rounded-full bg-background px-3 py-1 text-xs font-semibold text-muted-foreground sm:inline-flex">
-              {recentDropOffs.length} terbaru
-            </span>
-          )}
+
+          {/* Compact Operational Checklist (replaces generic 3-card filler) */}
+          <div className="ios-subcard space-y-2.5 border border-[#27272A] bg-[#202024] p-4 text-xs text-[#D4D4D8]">
+            <p className="font-semibold text-white">Ketentuan verifikasi di loket</p>
+            <ul className="space-y-1.5 text-[#A1A1AA]">
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#94D2D6]" aria-hidden="true" />
+                <span>Cocokkan kode ECO-XXXX dengan Drop-Point tujuan pada tiket warga.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#94D2D6]" aria-hidden="true" />
+                <span>Selisih berat aktual &gt; 20% wajib dilengkapi catatan timbangan.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#94D2D6]" aria-hidden="true" />
+                <span>Poin, bonus Eco-Tier warga, dan kapasitas hub terbarui otomatis.</span>
+              </li>
+            </ul>
+          </div>
         </div>
 
-        {loadingRecent ? (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
-            {[1, 2, 3].map((n) => (
-              <Skeleton key={n} className="ios-subcard h-28 w-full" />
-            ))}
-          </div>
-        ) : recentDropOffs.length === 0 ? (
-          <div className="ios-subcard border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
-            Belum ada pesanan setor mandiri yang diverifikasi. Pindai QR warga di atas untuk mulai menimbang.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-            {recentDropOffs.map((ord) => (
-              <div
-                key={ord.id}
-                className="ios-subcard flex flex-col justify-between gap-3 bg-background p-4"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1">
-                      <span className="code-mono rounded-full bg-card px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
-                        {ord.bookingCode}
+        {/* Right (7 cols): Locked-Height Workspace Card (Found Order OR Scrollable Recent History) */}
+        <Card className="overflow-hidden lg:relative lg:col-span-7">
+          <div className="flex flex-col lg:absolute lg:inset-0">
+            {foundOrder ? (
+              <>
+                <CardHeader className="shrink-0 pb-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="code-mono rounded-full bg-background px-3 py-1 text-xs font-semibold text-foreground">
+                        {foundOrder.bookingCode}
                       </span>
                       <button
                         type="button"
-                        onClick={() => handleCopyCode(ord.bookingCode)}
-                        aria-label={`Salin kode ${ord.bookingCode}`}
-                        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        onClick={() => handleCopyCode(foundOrder.bookingCode)}
+                        aria-label={`Salin kode ${foundOrder.bookingCode}`}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
                       >
-                        {copiedCode === ord.bookingCode ? (
+                        {copiedCode === foundOrder.bookingCode ? (
                           <Check className="h-3 w-3 text-[#155E63]" aria-hidden="true" />
                         ) : (
                           <Copy className="h-3 w-3" aria-hidden="true" />
                         )}
                       </button>
+                      <OrderStatusBadge status={foundOrder.status} />
                     </div>
-                    <span className="tabular-data font-display text-xs font-bold text-[#155E63]">
-                      +{formatPoints(ord.totalPointsEarned ?? 0)}
-                    </span>
-                  </div>
 
-                  <div>
-                    <button
+                    <Button
                       type="button"
-                      onClick={() => void openCitizenProfile(ord.user.id)}
-                      className="group inline-flex max-w-full items-center gap-1 text-left font-display text-sm font-bold text-foreground transition-colors hover:text-[#155E63]"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleClearSearch}
                     >
-                      <span className="truncate">{ord.user.fullName}</span>
-                      <ChevronRight
-                        className="h-3.5 w-3.5 shrink-0 text-muted-foreground group-hover:text-[#155E63]"
-                        aria-hidden="true"
-                      />
-                    </button>
-                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                      {ord.dropPoint?.name ?? 'Drop-Point Bandung'}
-                    </p>
+                      <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Kembali ke Riwayat</span>
+                    </Button>
                   </div>
-                </div>
+                </CardHeader>
 
-                <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-2.5 text-[11px] text-muted-foreground">
-                  <span className="tabular-data font-semibold text-foreground">
-                    {formatKg(ord.totalActualWeightKg ?? ord.totalEstimatedWeightKg, 1)}
-                  </span>
-                  <span className="tabular-data">
-                    {formatDateTime(ord.completedAt ?? ord.updatedAt)}
-                  </span>
-                </div>
-              </div>
-            ))}
+                <CardContent className="flex min-h-0 flex-1 flex-col justify-between gap-4 lg:overflow-y-auto lg:overscroll-contain">
+                  <div className="space-y-4">
+                    {/* Citizen & Drop-Point Info */}
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <button
+                        type="button"
+                        onClick={() => void openCitizenProfile(foundOrder.user.id)}
+                        className="ios-subcard group flex flex-col justify-start bg-background p-4 text-left transition-colors hover:bg-muted/80"
+                      >
+                        <div className="flex w-full items-center justify-between gap-2">
+                          <p className="text-xs text-muted-foreground">Warga penyetor</p>
+                          <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#155E63]">
+                            <span>Profil</span>
+                            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </span>
+                        </div>
+                        <p className="mt-1.5 truncate font-display text-sm font-bold text-foreground">
+                          {foundOrder.user.fullName}
+                        </p>
+                        <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+                          {foundOrder.user.phone}
+                        </p>
+                      </button>
+
+                      <div className="ios-subcard bg-background p-4">
+                        <p className="text-xs text-muted-foreground">Drop-point &amp; jadwal</p>
+                        <p className="mt-1.5 flex items-start gap-1.5 text-sm font-semibold text-foreground">
+                          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#155E63]" aria-hidden="true" />
+                          <span>{foundOrder.dropPoint?.name ?? '-'}</span>
+                        </p>
+                        <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span className="tabular-data">
+                            {new Date(foundOrder.scheduledDate).toLocaleDateString('id-ID', {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                            })}{' '}
+                            · {TIME_SLOT_LABELS[foundOrder.timeSlot]}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Waste Items Breakdown */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-muted-foreground">
+                          Rincian limbah ({foundOrder.items.length} kategori)
+                        </span>
+                        <span className="tabular-data font-semibold text-[#155E63]">
+                          Est. ~{formatPoints(foundEstimatedPoints)}
+                        </span>
+                      </div>
+                      <div className="ios-subcard divide-y divide-border border border-border bg-background">
+                        {foundOrder.items.map((item) => (
+                          <div
+                            key={item.id}
+                            className="flex items-center justify-between gap-2 px-4 py-3 text-sm"
+                          >
+                            <div>
+                              <p className="font-semibold text-foreground">{item.wasteCategory.name}</p>
+                              <p className="tabular-data text-[11px] text-muted-foreground">
+                                Tarif terkunci {item.pointsPerKgSnapshot} PTS/kg
+                              </p>
+                            </div>
+                            <span className="tabular-data text-xs font-semibold text-foreground">
+                              Est. {formatKg(item.estimatedWeightKg, 1)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {foundOrder.status === 'PENDING' ? (
+                    <div className="flex flex-col gap-2 border-t border-border/80 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="text-xs text-muted-foreground">
+                        Pastikan limbah sudah ditimbang sesuai kategori.
+                      </p>
+                      <Button
+                        type="button"
+                        size="default"
+                        onClick={() => setWeighOpen(true)}
+                        className="w-full shrink-0 sm:w-auto"
+                      >
+                        <Scale className="h-4 w-4" aria-hidden="true" />
+                        <span>Input Timbangan &amp; Selesaikan</span>
+                      </Button>
+                    </div>
+                  ) : (
+                    <p className="ios-subcard bg-background p-3.5 text-center text-xs text-muted-foreground">
+                      Order ini berstatus <strong className="text-foreground">{foundOrder.status}</strong> dan
+                      tidak dapat diverifikasi ulang.
+                    </p>
+                  )}
+                </CardContent>
+              </>
+            ) : (
+              <>
+                <CardHeader className="shrink-0 pb-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <CardTitle>Riwayat Verifikasi Setor Mandiri</CardTitle>
+                      <CardDescription>
+                        Daftar pesanan setor mandiri yang sudah Anda timbang di Drop-Point.
+                      </CardDescription>
+                    </div>
+                    {recentDropOffs.length > 0 && (
+                      <span className="tabular-data shrink-0 rounded-full bg-background px-3 py-1 text-xs font-semibold text-muted-foreground">
+                        {recentDropOffs.length} transaksi
+                      </span>
+                    )}
+                  </div>
+                </CardHeader>
+
+                <CardContent className="min-h-0 flex-1 lg:overflow-y-auto lg:overscroll-contain">
+                  {loadingRecent ? (
+                    <div className="space-y-2.5" aria-busy="true">
+                      <span className="sr-only">Memuat riwayat verifikasi setor mandiri...</span>
+                      {[1, 2, 3].map((n) => (
+                        <Skeleton key={n} className="ios-subcard h-24 w-full" />
+                      ))}
+                    </div>
+                  ) : recentDropOffs.length === 0 ? (
+                    <div className="ios-subcard border border-dashed border-border p-10 text-center">
+                      <p className="text-sm font-semibold text-foreground">
+                        Belum ada riwayat verifikasi setor mandiri
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Pindai QR atau masukkan kode ECO-XXXX di sebelah kiri untuk mulai menimbang.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {recentDropOffs.map((ord) => (
+                        <div
+                          key={ord.id}
+                          className="ios-subcard flex flex-col justify-between gap-2.5 bg-background p-4 sm:flex-row sm:items-center"
+                        >
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="code-mono rounded-full bg-card px-2.5 py-0.5 text-xs font-semibold text-foreground">
+                                {ord.bookingCode}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleCopyCode(ord.bookingCode)}
+                                aria-label={`Salin kode ${ord.bookingCode}`}
+                                className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
+                              >
+                                {copiedCode === ord.bookingCode ? (
+                                  <Check className="h-3 w-3 text-[#155E63]" aria-hidden="true" />
+                                ) : (
+                                  <Copy className="h-3 w-3" aria-hidden="true" />
+                                )}
+                              </button>
+                              <span className="tabular-data text-[11px] text-muted-foreground">
+                                {formatDateTime(ord.completedAt ?? ord.updatedAt)}
+                              </span>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                              <button
+                                type="button"
+                                onClick={() => void openCitizenProfile(ord.user.id)}
+                                className="group inline-flex items-center gap-0.5 font-display text-sm font-bold text-foreground transition-colors hover:text-[#155E63]"
+                              >
+                                <span>{ord.user.fullName}</span>
+                                <ChevronRight
+                                  className="h-3.5 w-3.5 text-muted-foreground group-hover:text-[#155E63]"
+                                  aria-hidden="true"
+                                />
+                              </button>
+                              <span className="text-muted-foreground">
+                                · {ord.dropPoint?.name ?? 'Drop-Point Bandung'}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border/70 pt-2 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
+                            <span className="tabular-data font-display text-sm font-bold text-[#155E63]">
+                              +{formatPoints(ord.totalPointsEarned ?? 0)}
+                            </span>
+                            <span className="tabular-data text-xs font-medium text-muted-foreground">
+                              {formatKg(ord.totalActualWeightKg ?? ord.totalEstimatedWeightKg, 1)}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </>
+            )}
           </div>
-        )}
-      </section>
+        </Card>
+      </div>
 
       {/* Weighing Verification Modal */}
       <WeighingVerificationModal
