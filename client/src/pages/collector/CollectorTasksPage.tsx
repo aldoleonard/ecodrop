@@ -110,13 +110,6 @@ function getCourierMonthlyMission(completedCount: number, totalWeighedKg: number
   };
 }
 
-function estimateOrderPoints(order: OrderDto): number {
-  return order.items.reduce(
-    (sum, item) => sum + Math.round(item.estimatedWeightKg * item.pointsPerKgSnapshot),
-    0
-  );
-}
-
 const routePinIcon = L.divIcon({
   className: 'custom-dp-marker',
   html: `<div style="width:28px;height:28px;border-radius:9999px;background:#18181B;border:3px solid #FFFFFF;box-shadow:0 4px 12px rgba(24,24,27,0.28);display:flex;align-items:center;justify-content:center;"><div style="width:8px;height:8px;border-radius:9999px;background:#FFFFFF;"></div></div>`,
@@ -350,6 +343,238 @@ export function CollectorTasksPage() {
     setSearchQuery('');
     setSlotFilter('ALL');
     setActiveTab('all');
+  }
+
+  function renderOrderCard(order: OrderDto, variant: 'active' | 'available' | 'completed') {
+    const isOnTheWay = variant === 'active' && order.status === 'ON_THE_WAY';
+    const mapsUrl =
+      order.pickupLat !== null && order.pickupLng !== null
+        ? `https://www.google.com/maps/search/?api=1&query=${order.pickupLat},${order.pickupLng}`
+        : null;
+    const addressText = order.pickupAddress ?? order.dropPoint?.name ?? 'Lokasi belum tersedia';
+    const scheduledText = `${new Date(order.scheduledDate).toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    })} · ${TIME_SLOT_LABELS[order.timeSlot]}`;
+
+    return (
+      <article
+        key={order.id}
+        className={cn(
+          'ios-card flex flex-col justify-between gap-4 border bg-card p-5 transition-colors sm:p-6',
+          isOnTheWay ? 'border-[1.5px] border-[#18181B]' : 'border-border'
+        )}
+      >
+        <div className="space-y-3.5">
+          {/* Row 1: Booking Code + Copy + Status (identical to UserOrdersPage) */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span className="code-mono rounded-full bg-background px-2.5 py-1 text-xs font-semibold text-foreground">
+                {order.bookingCode}
+              </span>
+              <button
+                type="button"
+                onClick={() => handleCopyCode(order.bookingCode)}
+                aria-label={`Salin kode ${order.bookingCode}`}
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border bg-card p-0 leading-none text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
+              >
+                {copiedCode === order.bookingCode ? (
+                  <Check className="block h-3 w-3 shrink-0 text-[#155E63]" aria-hidden="true" />
+                ) : (
+                  <Copy className="block h-3 w-3 shrink-0" aria-hidden="true" />
+                )}
+              </button>
+              <span className="hidden items-center gap-1 truncate text-xs text-muted-foreground sm:inline-flex">
+                <Truck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Jemput Rumah</span>
+              </span>
+            </div>
+            <OrderStatusBadge status={order.status} />
+          </div>
+
+          {/* Row 2: Citizen Name + Clean Airy Meta Lines (zero nested beige box, matching UserOrdersPage) */}
+          <div>
+            <button
+              type="button"
+              onClick={() => void openPublicProfile(order.user.id)}
+              className="group inline-flex max-w-full items-center gap-0.5 text-left font-display text-base font-bold text-foreground transition-colors hover:text-[#155E63]"
+              title="Lihat profil & Eco-Tier warga"
+            >
+              <span className="truncate">{order.user.fullName}</span>
+              <ChevronRight
+                className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-[#155E63]"
+                aria-hidden="true"
+              />
+            </button>
+
+            <div className="mt-1.5 space-y-1 text-xs text-muted-foreground">
+              <p className="flex items-center gap-1.5">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#155E63]" aria-hidden="true" />
+                <span className="truncate text-foreground/85">{addressText}</span>
+              </p>
+              <div className="flex items-center gap-2.5 overflow-hidden">
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="tabular-data truncate">{scheduledText}</span>
+                </span>
+                {variant === 'active' && (
+                  <a
+                    href={buildWhatsAppUrl(order.user.phone, order.user.fullName, order.bookingCode)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#155E63] hover:underline"
+                    title={`Hubungi ${order.user.fullName} via WhatsApp`}
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>WA</span>
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Row 3: Waste Category Pills (identical to UserOrdersPage) */}
+          <div className="flex items-center gap-1.5 overflow-hidden">
+            {order.items[0] && (
+              <span className="min-w-0 truncate rounded-full bg-background px-3 py-1 text-xs font-medium text-foreground/85">
+                {order.items[0].wasteCategory.name}{' '}
+                <span className="tabular-data text-muted-foreground">
+                  {formatKg(order.items[0].actualWeightKg ?? order.items[0].estimatedWeightKg, 1)}
+                </span>
+              </span>
+            )}
+            {order.items.length > 1 && (
+              <span className="tabular-data shrink-0 whitespace-nowrap rounded-full bg-[#E9F4F4] px-2.5 py-1 text-xs font-semibold text-[#155E63]">
+                +{order.items.length - 1} lainnya
+              </span>
+            )}
+            {variant !== 'completed' && order.userNotes && (
+              <span className="shrink-0 whitespace-nowrap rounded-full bg-[#FBF3E4] px-2.5 py-1 text-xs font-semibold text-[#8A5A12]">
+                Catatan
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Row 4: Bottom Metric + Tactile Action (identical to UserOrdersPage) */}
+        <div className="flex items-center justify-between gap-2.5 border-t border-border/80 pt-4">
+          <div className="min-w-0">
+            {variant === 'completed' ? (
+              <div>
+                <p className="tabular-data text-[11px] text-muted-foreground">
+                  Terverifikasi · {formatKg(order.totalActualWeightKg ?? order.totalEstimatedWeightKg, 1)}
+                </p>
+                <p className="tabular-data font-display text-base font-bold text-[#155E63]">
+                  +{formatPoints(order.totalPointsEarned ?? 0)}
+                </p>
+              </div>
+            ) : (
+              <div>
+                <p className="text-[11px] text-muted-foreground">Estimasi berat</p>
+                <p className="tabular-data font-display text-base font-bold text-foreground">
+                  {formatKg(order.totalEstimatedWeightKg, 1)}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            {variant === 'completed' && (
+              <Button
+                type="button"
+                variant="outline"
+                size="default"
+                onClick={() => setDetailTarget(order)}
+                className="px-4 text-xs sm:text-sm"
+              >
+                <span>Detail Pesanan</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            )}
+
+            {variant === 'available' && (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setDetailTarget(order)}
+                  aria-label={`Detail pesanan ${order.bookingCode}`}
+                  title="Lihat detail pesanan"
+                >
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                </Button>
+                <Button
+                  size="default"
+                  disabled={claimingId === order.id}
+                  onClick={() => void handleClaimOrder(order)}
+                  className="px-4 text-xs sm:text-sm"
+                >
+                  {claimingId === order.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Hand className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  <span>Ambil Tugas</span>
+                </Button>
+              </>
+            )}
+
+            {variant === 'active' && (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setDetailTarget(order)}
+                  aria-label={`Detail pesanan ${order.bookingCode}`}
+                  title="Lihat detail pesanan"
+                >
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                </Button>
+                {mapsUrl && (
+                  <Button asChild variant="outline" size="icon" title="Buka di Google Maps">
+                    <a
+                      href={mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Buka rute ${order.bookingCode} di Google Maps`}
+                    >
+                      <Navigation className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
+                    </a>
+                  </Button>
+                )}
+                {order.status === 'ASSIGNED' ? (
+                  <Button
+                    size="default"
+                    disabled={startingId === order.id}
+                    onClick={() => void handleStartTrip(order)}
+                    className="px-3.5 text-xs sm:text-sm"
+                  >
+                    {startingId === order.id ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Truck className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    <span>Mulai Jalan</span>
+                  </Button>
+                ) : (
+                  <Button
+                    size="default"
+                    onClick={() => setWeighTarget(order)}
+                    className="px-3.5 text-xs sm:text-sm"
+                  >
+                    <Scale className="h-4 w-4" aria-hidden="true" />
+                    <span>Timbang</span>
+                  </Button>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </article>
+    );
   }
 
   return (
@@ -661,22 +886,27 @@ export function CollectorTasksPage() {
       {loading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
           {[1, 2, 3, 4, 5, 6].map((n) => (
-            <div key={n} className="ios-card flex flex-col justify-between gap-4 border border-border bg-card p-5">
-              <div className="space-y-3">
+            <div key={n} className="ios-card flex flex-col justify-between gap-4 border border-border bg-card p-5 sm:p-6">
+              <div className="space-y-3.5">
                 <div className="flex items-center justify-between gap-2">
-                  <Skeleton className="h-6 w-28 rounded-full" />
+                  <Skeleton className="h-6 w-36 rounded-full" />
                   <Skeleton className="h-6 w-24 rounded-full" />
                 </div>
-                <div className="space-y-1.5">
-                  <Skeleton className="h-5 w-40 rounded-full" />
-                  <Skeleton className="h-3.5 w-48 rounded-full" />
+                <div className="space-y-2">
+                  <Skeleton className="h-5 w-4/5 rounded-full" />
+                  <Skeleton className="h-3.5 w-3/4 rounded-full" />
                 </div>
-                <Skeleton className="ios-subcard h-16 w-full" />
-                <Skeleton className="h-6 w-32 rounded-full" />
+                <div className="flex gap-1.5">
+                  <Skeleton className="h-6 w-32 rounded-full" />
+                  <Skeleton className="h-6 w-20 rounded-full" />
+                </div>
               </div>
-              <div className="flex gap-2 border-t border-border/80 pt-3.5">
-                <Skeleton className="h-10 w-24 rounded-full" />
-                <Skeleton className="h-10 flex-1 rounded-full" />
+              <div className="flex items-center justify-between border-t border-border/80 pt-4">
+                <div className="space-y-1.5">
+                  <Skeleton className="h-3 w-16 rounded-full" />
+                  <Skeleton className="h-4 w-20 rounded-full" />
+                </div>
+                <Skeleton className="h-10 w-32 rounded-full" />
               </div>
             </div>
           ))}
@@ -732,199 +962,7 @@ export function CollectorTasksPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {activeOrders.map((order) => {
-                  const isOnTheWay = order.status === 'ON_THE_WAY';
-                  const mapsUrl =
-                    order.pickupLat !== null && order.pickupLng !== null
-                      ? `https://www.google.com/maps/search/?api=1&query=${order.pickupLat},${order.pickupLng}`
-                      : null;
-                  const estPts = estimateOrderPoints(order);
-
-                  return (
-                    <article
-                      key={order.id}
-                      className={cn(
-                        'ios-card flex flex-col justify-between border bg-card p-5 transition-colors',
-                        isOnTheWay ? 'border-[1.5px] border-[#18181B]' : 'border-border'
-                      )}
-                    >
-                      <div className="space-y-3">
-                        {/* Row 1: Code + Copy + Status */}
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5">
-                            <span className="code-mono rounded-full bg-background px-2.5 py-1 text-xs font-semibold text-foreground">
-                              {order.bookingCode}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleCopyCode(order.bookingCode)}
-                              aria-label={`Salin kode ${order.bookingCode}`}
-                              className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card p-0 leading-none text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
-                            >
-                              {copiedCode === order.bookingCode ? (
-                                <Check className="block h-3 w-3 shrink-0 text-[#155E63]" aria-hidden="true" />
-                              ) : (
-                                <Copy className="block h-3 w-3 shrink-0" aria-hidden="true" />
-                              )}
-                            </button>
-                          </div>
-                          <OrderStatusBadge status={order.status} />
-                        </div>
-
-                        {/* Row 2: Citizen Name + Weight/Pts */}
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <button
-                              type="button"
-                              onClick={() => void openPublicProfile(order.user.id)}
-                              className="group inline-flex max-w-full items-center gap-0.5 text-left font-display text-base font-bold text-foreground transition-colors hover:text-[#155E63]"
-                              title="Lihat profil & Eco-Tier warga"
-                            >
-                              <span className="truncate">{order.user.fullName}</span>
-                              <ChevronRight
-                                className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-[#155E63]"
-                                aria-hidden="true"
-                              />
-                            </button>
-                            <div className="mt-0.5 flex items-center gap-2.5 text-xs">
-                              <a
-                                href={`tel:${order.user.phone}`}
-                                className="tabular-nums text-muted-foreground transition-colors hover:text-foreground"
-                              >
-                                {order.user.phone}
-                              </a>
-                              <a
-                                href={buildWhatsAppUrl(order.user.phone, order.user.fullName, order.bookingCode)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 font-semibold text-[#155E63] hover:underline"
-                              >
-                                <MessageCircle className="h-3 w-3" aria-hidden="true" />
-                                <span>WA</span>
-                              </a>
-                            </div>
-                          </div>
-                          <div className="shrink-0 text-right">
-                            <p className="tabular-data font-display text-sm font-bold text-foreground">
-                              {formatKg(order.totalEstimatedWeightKg, 1)}
-                            </p>
-                            <p className="tabular-data text-[11px] font-semibold text-[#155E63]">
-                              ~{formatPoints(estPts)}
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Row 3: Compact Fixed-Height Location & Schedule Subcard (always 2 lines, zero height drift) */}
-                        <div className="ios-subcard space-y-1 bg-background p-3 text-xs">
-                          <p className="flex items-center gap-1.5 font-medium text-foreground">
-                            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#155E63]" aria-hidden="true" />
-                            <span className="truncate">{order.pickupAddress}</span>
-                          </p>
-                          <p className="flex items-center gap-1.5 text-muted-foreground">
-                            <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            <span className="tabular-data truncate">
-                              {new Date(order.scheduledDate).toLocaleDateString('id-ID', {
-                                day: 'numeric',
-                                month: 'short',
-                                year: 'numeric',
-                              })}{' '}
-                              · {TIME_SLOT_LABELS[order.timeSlot]}
-                            </span>
-                          </p>
-                        </div>
-
-                        {/* Row 4: Single-row Waste Pill + Notes indicator */}
-                        <div className="flex items-center gap-1.5 overflow-hidden">
-                          {order.items[0] && (
-                            <span className="min-w-0 truncate rounded-full bg-background px-2.5 py-1 text-xs font-medium text-foreground/85">
-                              {order.items[0].wasteCategory.name}{' '}
-                              <span className="tabular-data text-muted-foreground">
-                                {formatKg(order.items[0].actualWeightKg ?? order.items[0].estimatedWeightKg, 1)}
-                              </span>
-                            </span>
-                          )}
-                          {order.items.length > 1 && (
-                            <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-[11px] font-semibold text-muted-foreground">
-                              +{order.items.length - 1}
-                            </span>
-                          )}
-                          {order.userNotes && (
-                            <span className="shrink-0 rounded-full bg-[#FBF3E4] px-2 py-1 text-[11px] font-semibold text-[#8A5A12]">
-                              Catatan
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Strictly 1-Row Unified Action Footer (zero height mismatch across cards) */}
-                      <div className="mt-4 flex items-center gap-2 border-t border-border/80 pt-3.5">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon"
-                          onClick={() => setDetailTarget(order)}
-                          aria-label={`Detail pesanan ${order.bookingCode}`}
-                          title="Lihat detail pesanan"
-                        >
-                          <Eye className="h-4 w-4" aria-hidden="true" />
-                        </Button>
-
-                        {mapsUrl && (
-                          <Button asChild variant="outline" size="icon" title="Buka di Google Maps">
-                            <a
-                              href={mapsUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={`Buka rute ${order.bookingCode} di Google Maps`}
-                            >
-                              <Navigation className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
-                            </a>
-                          </Button>
-                        )}
-
-                        {order.status === 'ASSIGNED' && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            onClick={() => {
-                              setDeclineTarget(order);
-                              setDeclineReason('');
-                            }}
-                            aria-label={`Tolak tugas ${order.bookingCode}`}
-                            title="Tolak & kembalikan ke antrean"
-                            className="text-muted-foreground hover:border-destructive/35 hover:bg-destructive-soft hover:text-destructive-ink"
-                          >
-                            <XCircle className="h-4 w-4" aria-hidden="true" />
-                          </Button>
-                        )}
-
-                        {order.status === 'ASSIGNED' && (
-                          <Button
-                            size="default"
-                            className="flex-1"
-                            disabled={startingId === order.id}
-                            onClick={() => void handleStartTrip(order)}
-                          >
-                            {startingId === order.id ? (
-                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                            ) : (
-                              <Truck className="h-4 w-4" aria-hidden="true" />
-                            )}
-                            <span>Mulai Jalan</span>
-                          </Button>
-                        )}
-
-                        {order.status === 'ON_THE_WAY' && (
-                          <Button size="default" className="flex-1" onClick={() => setWeighTarget(order)}>
-                            <Scale className="h-4 w-4" aria-hidden="true" />
-                            <span>Timbang</span>
-                          </Button>
-                        )}
-                      </div>
-                    </article>
-                  );
-                })}
+                {activeOrders.map((order) => renderOrderCard(order, 'active'))}
               </div>
             </section>
           )}
@@ -945,126 +983,7 @@ export function CollectorTasksPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {filteredAvailable.map((order) => {
-                  const estPts = estimateOrderPoints(order);
-                  return (
-                    <article
-                      key={order.id}
-                      className="ios-card flex flex-col justify-between border border-border bg-card p-5"
-                    >
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5">
-                            <span className="code-mono rounded-full bg-background px-2.5 py-1 text-xs font-semibold text-foreground">
-                              {order.bookingCode}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleCopyCode(order.bookingCode)}
-                              aria-label={`Salin kode ${order.bookingCode}`}
-                              className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card p-0 leading-none text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
-                            >
-                              {copiedCode === order.bookingCode ? (
-                                <Check className="block h-3 w-3 shrink-0 text-[#155E63]" aria-hidden="true" />
-                              ) : (
-                                <Copy className="block h-3 w-3 shrink-0" aria-hidden="true" />
-                              )}
-                            </button>
-                          </div>
-                          <OrderStatusBadge status={order.status} />
-                        </div>
-
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <button
-                              type="button"
-                              onClick={() => void openPublicProfile(order.user.id)}
-                              className="group inline-flex max-w-full items-center gap-0.5 text-left font-display text-base font-bold text-foreground transition-colors hover:text-[#155E63]"
-                              title="Lihat profil & Eco-Tier warga"
-                            >
-                              <span className="truncate">{order.user.fullName}</span>
-                              <ChevronRight
-                                className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-[#155E63]"
-                                aria-hidden="true"
-                              />
-                            </button>
-                            <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
-                              {order.user.phone}
-                            </p>
-                          </div>
-                          <div className="shrink-0 text-right">
-                            <p className="tabular-data font-display text-sm font-bold text-foreground">
-                              {formatKg(order.totalEstimatedWeightKg, 1)}
-                            </p>
-                            <p className="tabular-data text-[11px] font-semibold text-[#155E63]">
-                              ~{formatPoints(estPts)}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="ios-subcard space-y-1 bg-background p-3 text-xs">
-                          <p className="flex items-center gap-1.5 font-medium text-foreground">
-                            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#155E63]" aria-hidden="true" />
-                            <span className="truncate">{order.pickupAddress}</span>
-                          </p>
-                          <p className="flex items-center gap-1.5 text-muted-foreground">
-                            <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            <span className="tabular-data truncate">
-                              {new Date(order.scheduledDate).toLocaleDateString('id-ID', {
-                                day: 'numeric',
-                                month: 'short',
-                                year: 'numeric',
-                              })}{' '}
-                              · {TIME_SLOT_LABELS[order.timeSlot]}
-                            </span>
-                          </p>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 overflow-hidden">
-                          {order.items[0] && (
-                            <span className="min-w-0 truncate rounded-full bg-background px-2.5 py-1 text-xs font-medium text-foreground/85">
-                              {order.items[0].wasteCategory.name}{' '}
-                              <span className="tabular-data text-muted-foreground">
-                                {formatKg(order.items[0].estimatedWeightKg, 1)}
-                              </span>
-                            </span>
-                          )}
-                          {order.items.length > 1 && (
-                            <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-[11px] font-semibold text-muted-foreground">
-                              +{order.items.length - 1}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="mt-4 flex items-center gap-2 border-t border-border/80 pt-3.5">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon"
-                          onClick={() => setDetailTarget(order)}
-                          aria-label={`Detail pesanan ${order.bookingCode}`}
-                          title="Lihat detail pesanan"
-                        >
-                          <Eye className="h-4 w-4" aria-hidden="true" />
-                        </Button>
-                        <Button
-                          size="default"
-                          className="flex-1"
-                          disabled={claimingId === order.id}
-                          onClick={() => void handleClaimOrder(order)}
-                        >
-                          {claimingId === order.id ? (
-                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                          ) : (
-                            <Hand className="h-4 w-4" aria-hidden="true" />
-                          )}
-                          <span>Ambil Tugas</span>
-                        </Button>
-                      </div>
-                    </article>
-                  );
-                })}
+                {filteredAvailable.map((order) => renderOrderCard(order, 'available'))}
               </div>
             </section>
           )}
@@ -1082,110 +1001,7 @@ export function CollectorTasksPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {paginatedCompleted.map((order) => (
-                  <article
-                    key={order.id}
-                    className="ios-card flex flex-col justify-between border border-border bg-card p-5"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <span className="code-mono rounded-full bg-background px-2.5 py-1 text-xs font-semibold text-foreground">
-                            {order.bookingCode}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopyCode(order.bookingCode)}
-                            aria-label={`Salin kode ${order.bookingCode}`}
-                            className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card p-0 leading-none text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
-                          >
-                            {copiedCode === order.bookingCode ? (
-                              <Check className="block h-3 w-3 shrink-0 text-[#155E63]" aria-hidden="true" />
-                            ) : (
-                              <Copy className="block h-3 w-3 shrink-0" aria-hidden="true" />
-                            )}
-                          </button>
-                        </div>
-                        <OrderStatusBadge status={order.status} />
-                      </div>
-
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <button
-                            type="button"
-                            onClick={() => void openPublicProfile(order.user.id)}
-                            className="group inline-flex max-w-full items-center gap-0.5 text-left font-display text-base font-bold text-foreground transition-colors hover:text-[#155E63]"
-                            title="Lihat profil & Eco-Tier warga"
-                          >
-                            <span className="truncate">{order.user.fullName}</span>
-                            <ChevronRight
-                              className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-[#155E63]"
-                              aria-hidden="true"
-                            />
-                          </button>
-                          <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
-                            {order.user.phone}
-                          </p>
-                        </div>
-                        <div className="shrink-0 text-right">
-                          <p className="tabular-data font-display text-sm font-bold text-foreground">
-                            {formatKg(order.totalActualWeightKg ?? order.totalEstimatedWeightKg, 1)}
-                          </p>
-                          <p className="tabular-data text-[11px] font-semibold text-[#155E63]">
-                            +{formatPoints(order.totalPointsEarned ?? 0)}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="ios-subcard space-y-1 bg-background p-3 text-xs">
-                        <p className="flex items-center gap-1.5 font-medium text-foreground">
-                          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#155E63]" aria-hidden="true" />
-                          <span className="truncate">{order.pickupAddress ?? order.dropPoint?.name ?? '-'}</span>
-                        </p>
-                        <p className="flex items-center gap-1.5 text-muted-foreground">
-                          <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          <span className="tabular-data truncate">
-                            {new Date(order.scheduledDate).toLocaleDateString('id-ID', {
-                              day: 'numeric',
-                              month: 'short',
-                              year: 'numeric',
-                            })}{' '}
-                            · {TIME_SLOT_LABELS[order.timeSlot]}
-                          </span>
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 overflow-hidden">
-                        {order.items[0] && (
-                          <span className="min-w-0 truncate rounded-full bg-background px-2.5 py-1 text-xs font-medium text-foreground/85">
-                            {order.items[0].wasteCategory.name}{' '}
-                            <span className="tabular-data text-muted-foreground">
-                              {formatKg(order.items[0].actualWeightKg ?? order.items[0].estimatedWeightKg, 1)}
-                            </span>
-                          </span>
-                        )}
-                        {order.items.length > 1 && (
-                          <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-[11px] font-semibold text-muted-foreground">
-                            +{order.items.length - 1}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="mt-4 flex items-center gap-2 border-t border-border/80 pt-3.5">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="default"
-                        className="flex-1"
-                        onClick={() => setDetailTarget(order)}
-                      >
-                        <Eye className="h-4 w-4" aria-hidden="true" />
-                        <span>Lihat Detail</span>
-                      </Button>
-                    </div>
-                  </article>
-                ))}
+                {paginatedCompleted.map((order) => renderOrderCard(order, 'completed'))}
               </div>
 
               {totalCompletedPages > 1 && (
