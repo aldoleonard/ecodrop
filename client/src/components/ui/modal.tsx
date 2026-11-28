@@ -4,6 +4,35 @@ import { cn } from '@/lib/utils';
 
 const EXIT_DURATION_MS = 150;
 
+// Module-level ref count so stacked modals (e.g. Ticket + Weighing/Profile) keep scroll locked cleanly
+let openModalLockCount = 0;
+let savedHtmlOverflow = '';
+let savedBodyPaddingRight = '';
+
+function acquireScrollLock() {
+  if (openModalLockCount === 0) {
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    savedHtmlOverflow = document.documentElement.style.overflow;
+    savedBodyPaddingRight = document.body.style.paddingRight;
+
+    document.documentElement.style.overflow = 'hidden';
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
+      document.documentElement.style.setProperty('--modal-scrollbar-comp', `${scrollbarWidth}px`);
+    }
+  }
+  openModalLockCount += 1;
+}
+
+function releaseScrollLock() {
+  openModalLockCount = Math.max(0, openModalLockCount - 1);
+  if (openModalLockCount === 0) {
+    document.documentElement.style.overflow = savedHtmlOverflow;
+    document.body.style.paddingRight = savedBodyPaddingRight;
+    document.documentElement.style.removeProperty('--modal-scrollbar-comp');
+  }
+}
+
 /**
  * Reusable portaled Modal with 0px-shift scroll lock and composite-only enter/exit transitions.
  * Never dismisses on backdrop click per EcoDrop UX contract (close via X, Cancel, or Escape).
@@ -41,24 +70,12 @@ export function Modal({
     return () => window.clearTimeout(timer);
   }, [open, rendered]);
 
-  // 0px-shift scroll lock while mounted (respects scrollbar-gutter: stable without double-padding)
+  // Ref-counted 0px-shift scroll lock while mounted (including stacked modals & exit fade)
   useEffect(() => {
     if (!rendered) return;
-    const widthBefore = document.documentElement.clientWidth;
-    const prevHtmlOverflow = document.documentElement.style.overflow;
-    const prevBodyPaddingRight = document.body.style.paddingRight;
-
-    document.documentElement.style.overflow = 'hidden';
-    const widthDelta = document.documentElement.clientWidth - widthBefore;
-    if (widthDelta > 0) {
-      document.body.style.paddingRight = `${widthDelta}px`;
-      document.documentElement.style.setProperty('--modal-scrollbar-comp', `${widthDelta}px`);
-    }
-
+    acquireScrollLock();
     return () => {
-      document.documentElement.style.overflow = prevHtmlOverflow;
-      document.body.style.paddingRight = prevBodyPaddingRight;
-      document.documentElement.style.removeProperty('--modal-scrollbar-comp');
+      releaseScrollLock();
     };
   }, [rendered]);
 
