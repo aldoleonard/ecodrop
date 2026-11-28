@@ -21,7 +21,6 @@ import {
   RotateCcw,
   Scale,
   Search,
-  Star,
   Truck,
   X,
   XCircle,
@@ -30,7 +29,6 @@ import L from 'leaflet';
 import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CollectorRankEmblem } from '@/components/gamification/GamificationArtwork';
 import { PublicProfileModal } from '@/components/gamification/PublicProfileModal';
 import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
 import { WeighingVerificationModal } from '@/components/shared/WeighingVerificationModal';
@@ -40,7 +38,6 @@ import { Modal } from '@/components/ui/modal';
 import { SelectDropdown } from '@/components/ui/select-dropdown';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
-import { COLLECTOR_RANKS, getCollectorShiftProgress } from '@/lib/gamification';
 import { cn, formatKg, formatPoints } from '@/lib/utils';
 import { useRealtimeStore } from '@/stores/realtime.store';
 import { ApiSuccessResponse } from '@/types/auth';
@@ -71,10 +68,6 @@ function buildWhatsAppUrl(phone: string, fullName: string, bookingCode: string):
     `Halo Kak ${fullName}, saya kurir EcoDrop Bandung untuk penjemputan pesanan ${bookingCode}. Apakah lokasi sudah siap dijemput?`
   );
   return `https://wa.me/${intl}?text=${text}`;
-}
-
-function formatRating(rating: number): string {
-  return Number.isInteger(rating) ? String(rating) : rating.toFixed(1);
 }
 
 function getCourierMonthlyMission(completedCount: number, totalWeighedKg: number, onTimeRate: number) {
@@ -271,29 +264,12 @@ export function CollectorTasksPage() {
     return { activeCount, activeLoadKg, completedCount, totalWeighedKg };
   }, [orders]);
 
-  // Priority #1 next stop for the Dark Focus Card (ON_THE_WAY first, then earliest ASSIGNED)
-  const priorityOrder = useMemo(() => {
-    const onTheWay = orders.find((o) => o.status === 'ON_THE_WAY');
-    if (onTheWay) return onTheWay;
-    return orders.find((o) => o.status === 'ASSIGNED') ?? null;
-  }, [orders]);
-
   function handleCopyCode(code: string) {
     void navigator.clipboard?.writeText(code);
     setCopiedCode(code);
     toast.success(`Kode ${code} disalin`);
     window.setTimeout(() => setCopiedCode((prev) => (prev === code ? null : prev)), 1800);
   }
-
-  const shiftStats = useMemo(
-    () => getCollectorShiftProgress(metrics.completedCount, metrics.totalWeighedKg),
-    [metrics.completedCount, metrics.totalWeighedKg]
-  );
-
-  const rankLevel = useMemo(
-    () => Math.max(1, COLLECTOR_RANKS.findIndex((r) => r.name === shiftStats.rankName) + 1),
-    [shiftStats.rankName]
-  );
 
   const monthlyMission = useMemo(
     () =>
@@ -376,11 +352,6 @@ export function CollectorTasksPage() {
     setActiveTab('all');
   }
 
-  const priorityMapsUrl =
-    priorityOrder && priorityOrder.pickupLat !== null && priorityOrder.pickupLng !== null
-      ? `https://www.google.com/maps/search/?api=1&query=${priorityOrder.pickupLat},${priorityOrder.pickupLng}`
-      : null;
-
   return (
     <div className="space-y-6">
       {/* Editorial Shift Header + Inline KPIs + Drop-Off CTA */}
@@ -425,314 +396,139 @@ export function CollectorTasksPage() {
         </div>
       </div>
 
-      {/* Top 5/7 Operational Command Bento Row (Left: Next Priority Stop Anchor | Right: Shift Load & Hub Telemetry) */}
+      {/* Single Flat Operational Summary Strip (no redundant 1-order spotlight, no cards-inside-a-card) */}
       {loading ? (
-        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12" aria-busy="true">
+        <div
+          className="ios-card overflow-hidden border border-border bg-card"
+          aria-busy="true"
+        >
           <span className="sr-only">Memuat ringkasan manifest kurir...</span>
-          <div className="ios-card flex flex-col justify-between gap-4 border border-border bg-card p-5 sm:p-6 lg:col-span-5">
-            <div className="space-y-2">
-              <Skeleton className="h-3.5 w-32 rounded-full" />
-              <Skeleton className="h-6 w-48 rounded-full" />
-              <Skeleton className="h-4 w-full rounded-full" />
-            </div>
-            <Skeleton className="ios-subcard h-16 w-full" />
-            <div className="grid grid-cols-2 gap-2.5">
-              <Skeleton className="h-10 rounded-full" />
-              <Skeleton className="h-10 rounded-full" />
-            </div>
-          </div>
-          <div className="ios-card flex flex-col justify-between gap-4 border border-border bg-card p-5 sm:p-6 lg:col-span-7">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <Skeleton className="h-11 w-11 rounded-2xl" />
-                <div className="space-y-1.5">
-                  <Skeleton className="h-4 w-40 rounded-full" />
-                  <Skeleton className="h-3 w-28 rounded-full" />
-                </div>
+          <div className="grid grid-cols-2 divide-y divide-border/70 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+            {[1, 2, 3, 4].map((n) => (
+              <div key={n} className="space-y-2 p-5">
+                <Skeleton className="h-3 w-24 rounded-full" />
+                <Skeleton className="h-6 w-20 rounded-full" />
+                <Skeleton className="h-3 w-28 rounded-full" />
               </div>
+            ))}
+          </div>
+          <div className="flex items-center justify-between gap-3 border-t border-border/70 bg-background/40 px-5 py-3">
+            <Skeleton className="h-4 w-56 rounded-full" />
+            <div className="flex gap-2">
+              <Skeleton className="h-9 w-28 rounded-full" />
               <Skeleton className="h-9 w-36 rounded-full" />
             </div>
-            <div className="grid grid-cols-3 gap-2.5">
-              <Skeleton className="ios-subcard h-20" />
-              <Skeleton className="ios-subcard h-20" />
-              <Skeleton className="ios-subcard h-20" />
-            </div>
-            <Skeleton className="ios-subcard h-12 w-full" />
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
-          {/* Left (5 cols): Matte Deep Charcoal Next-Stop Focus Card */}
-          <div className="ios-card flex flex-col justify-between gap-4 border border-[#27272A] bg-primary p-5 text-white selection:bg-white selection:text-foreground sm:p-6 lg:col-span-5">
-            {priorityOrder ? (
-              <>
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#94D2D6]">
-                      {priorityOrder.status === 'ON_THE_WAY' ? 'Sedang Menuju Lokasi' : 'Prioritas Berikutnya'}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="code-mono rounded-full border border-[#2E2E33] bg-[#202024] px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                        {priorityOrder.bookingCode}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleCopyCode(priorityOrder.bookingCode)}
-                        aria-label={`Salin kode ${priorityOrder.bookingCode}`}
-                        className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[#2E2E33] bg-[#202024] p-0 leading-none text-[#D4D4D8] transition-colors hover:border-white/40 hover:text-white"
-                      >
-                        {copiedCode === priorityOrder.bookingCode ? (
-                          <Check className="block h-3 w-3 shrink-0 text-[#94D2D6]" aria-hidden="true" />
-                        ) : (
-                          <Copy className="block h-3 w-3 shrink-0" aria-hidden="true" />
-                        )}
-                      </button>
-                    </div>
-                  </div>
+        <div className="ios-card overflow-hidden border border-border bg-card">
+          <div className="grid grid-cols-2 lg:grid-cols-4">
+            {/* Metric 1: Active Load */}
+            <div className="min-w-0 border-b border-r border-border/70 p-5 lg:border-b-0">
+              <p className="text-xs font-medium text-muted-foreground">Beban muatan aktif</p>
+              <p className="tabular-data mt-1 font-display text-xl font-bold text-foreground">
+                {formatKg(metrics.activeLoadKg, 1)}
+              </p>
+              <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                dari {metrics.activeCount} titik jemput
+              </p>
+            </div>
 
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => void openPublicProfile(priorityOrder.user.id)}
-                      className="group inline-flex max-w-full items-center gap-1 text-left font-display text-lg font-bold text-white transition-colors hover:text-[#94D2D6]"
-                    >
-                      <span className="truncate">{priorityOrder.user.fullName}</span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-[#A1A1AA] group-hover:text-[#94D2D6]" aria-hidden="true" />
-                    </button>
-                    <p className="mt-1 flex items-start gap-2 text-xs leading-relaxed text-[#D4D4D8]">
-                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#94D2D6]" aria-hidden="true" />
-                      <span className="line-clamp-2">{priorityOrder.pickupAddress}</span>
-                    </p>
-                  </div>
-                </div>
-
-                <div className="ios-subcard flex items-center justify-between gap-3 border border-[#27272A] bg-[#202024] px-4 py-3 text-xs">
-                  <span className="tabular-data text-[#D4D4D8]">
-                    {TIME_SLOT_LABELS[priorityOrder.timeSlot]}
-                  </span>
-                  <span className="tabular-data font-bold text-[#94D2D6]">
-                    Est. {formatKg(priorityOrder.totalEstimatedWeightKg, 1)}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  {priorityMapsUrl ? (
-                    <Button
-                      asChild
-                      variant="ghost"
-                      size="default"
-                      className="border border-[#2E2E33] bg-[#202024] text-white hover:bg-[#2A2A2F] hover:text-white"
-                    >
-                      <a href={priorityMapsUrl} target="_blank" rel="noopener noreferrer">
-                        <Navigation className="h-4 w-4 text-[#94D2D6]" aria-hidden="true" />
-                        <span>Rute Maps</span>
-                      </a>
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="default"
-                      onClick={() => setDetailTarget(priorityOrder)}
-                      className="border border-[#2E2E33] bg-[#202024] text-white hover:bg-[#2A2A2F] hover:text-white"
-                    >
-                      <Eye className="h-4 w-4 text-[#94D2D6]" aria-hidden="true" />
-                      <span>Detail</span>
-                    </Button>
-                  )}
-
-                  {priorityOrder.status === 'ON_THE_WAY' ? (
-                    <Button
-                      type="button"
-                      variant="inverse"
-                      size="default"
-                      onClick={() => setWeighTarget(priorityOrder)}
-                    >
-                      <Scale className="h-4 w-4" aria-hidden="true" />
-                      <span>Timbang</span>
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="inverse"
-                      size="default"
-                      disabled={startingId === priorityOrder.id}
-                      onClick={() => void handleStartTrip(priorityOrder)}
-                    >
-                      {startingId === priorityOrder.id ? (
-                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <Truck className="h-4 w-4" aria-hidden="true" />
-                      )}
-                      <span>Mulai Jalan</span>
-                    </Button>
-                  )}
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-medium text-[#94D2D6]">Status Manifest</p>
-                    <h2 className="mt-1 font-display text-xl font-bold text-white">
-                      Rute Aktif Kosong
-                    </h2>
-                    <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
-                      {availableOrders.length > 0
-                        ? `Ada ${availableOrders.length} pesanan Jemput Rumah warga siap Anda ambil ke manifest.`
-                        : 'Belum ada penjemputan aktif. Pesanan baru dari warga atau Admin akan muncul otomatis.'}
-                    </p>
-                  </div>
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#2E2E33] bg-[#222226] text-[#94D2D6]">
-                    <Truck className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  <Button
+            {/* Metric 2: Open Pool */}
+            <div className="min-w-0 border-b border-border/70 p-5 lg:border-b-0 lg:border-r">
+              <p className="text-xs font-medium text-muted-foreground">Antrean tersedia</p>
+              <p className="tabular-data mt-1 font-display text-xl font-bold text-foreground">
+                {availableOrders.length} pesanan
+              </p>
+              <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                {availableOrders.length > 0 ? (
+                  <button
                     type="button"
-                    variant="inverse"
-                    size="default"
-                    disabled={availableOrders.length === 0}
                     onClick={() => setActiveTab('available')}
+                    className="font-semibold text-[#155E63] hover:underline"
                   >
-                    <Hand className="h-4 w-4" aria-hidden="true" />
-                    <span>Tersedia ({availableOrders.length})</span>
-                  </Button>
-                  <Button
-                    asChild
-                    variant="ghost"
-                    size="default"
-                    className="border border-[#2E2E33] bg-[#202024] text-white hover:bg-[#2A2A2F] hover:text-white"
-                  >
-                    <Link to="/collector/dropoff">
-                      <QrCode className="h-4 w-4 text-[#94D2D6]" aria-hidden="true" />
-                      <span>Loket QR</span>
-                    </Link>
-                  </Button>
-                </div>
-              </>
-            )}
+                    Lihat antrean siap ambil
+                  </button>
+                ) : (
+                  'Belum ada pesanan baru'
+                )}
+              </p>
+            </div>
+
+            {/* Metric 3: Monthly Mission */}
+            <div className="min-w-0 border-r border-border/70 p-5">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="truncate font-medium text-muted-foreground">Misi bulan ini</span>
+                <span className="tabular-data shrink-0 font-bold text-[#155E63]">
+                  {monthlyMission.percent}%
+                </span>
+              </div>
+              <p className="tabular-data mt-1 truncate font-display text-xl font-bold text-foreground">
+                {monthlyMission.progressText}
+              </p>
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
+                  style={{ width: `${monthlyMission.percent}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Metric 4: Schedule Reliability */}
+            <div className="min-w-0 p-5">
+              <p className="text-xs font-medium text-muted-foreground">Ketepatan jadwal</p>
+              <p className="tabular-data mt-1 font-display text-xl font-bold text-[#155E63]">
+                {reputation?.onTimeRate ?? 100}%
+              </p>
+              <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                Penyelesaian {reputation?.completionRate ?? 100}%
+              </p>
+            </div>
           </div>
 
-          {/* Right (7 cols): Shift Load, Monthly Mission & Hub Capacity Telemetry (strict overflow guard) */}
-          <div className="ios-card flex min-w-0 flex-col justify-between gap-4 overflow-hidden border border-border bg-card p-5 sm:p-6 lg:col-span-7">
-            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-              <div className="flex min-w-0 items-center gap-3">
-                <CollectorRankEmblem totalKg={metrics.totalWeighedKg} size={44} />
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate font-display text-sm font-bold text-foreground">
-                      Lv.{rankLevel} · {shiftStats.rankName}
-                    </p>
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-background px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-foreground">
-                      <Star className="h-3 w-3 fill-[#8A5A12] text-[#8A5A12]" aria-hidden="true" />
-                      <span>
-                        {reputation?.averageRating !== null && reputation?.averageRating !== undefined
-                          ? `${formatRating(reputation.averageRating)} / 5`
-                          : 'Kurir Baru'}
-                      </span>
-                    </span>
-                  </div>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                    Kapasitas muatan, misi bulanan, dan status hub Bandung.
-                  </p>
-                </div>
-              </div>
-
-              <Button asChild variant="outline" size="sm" className="w-full shrink-0 sm:w-auto">
-                <Link to="/collector/performance">
-                  <span>Pencapaian &amp; Performa</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
+          {/* Aligned Operational Footer Bar: Hub Status + Uniform size="sm" Controls */}
+          <div className="flex flex-col justify-between gap-3 border-t border-border/70 bg-background/50 px-5 py-3 sm:flex-row sm:items-center">
+            {busiestCrowdedHub ? (
+              <div className="flex min-w-0 items-center gap-2 text-xs text-[#8A5A12]">
+                <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="truncate">
+                  <strong>{crowdedDropPoints.length} hub padat</strong> · tertinggi {busiestCrowdedHub.name} (
+                  {Math.round(busiestCrowdedHub.occupancyPercent)}%)
+                </span>
+                <Link
+                  to="/collector/drop-points"
+                  className="shrink-0 font-semibold underline hover:text-foreground"
+                >
+                  Cek Peta Hub
                 </Link>
-              </Button>
-            </div>
-
-            {/* 3 Telemetry Subcards (uniform height & min-w-0) */}
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              <div className="ios-subcard min-w-0 bg-background p-3.5">
-                <p className="text-[11px] font-medium text-muted-foreground">Beban muatan aktif</p>
-                <p className="tabular-data mt-1 font-display text-lg font-bold text-foreground">
-                  {formatKg(metrics.activeLoadKg, 1)}
-                </p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  dari {metrics.activeCount} titik jemput
-                </p>
               </div>
-
-              <div className="ios-subcard flex min-w-0 flex-col justify-between bg-background p-3.5">
-                <div className="flex items-center justify-between gap-1 text-[11px]">
-                  <span className="truncate font-medium text-muted-foreground">Misi bulan ini</span>
-                  <span className="tabular-data shrink-0 font-bold text-[#155E63]">
-                    {monthlyMission.percent}%
-                  </span>
-                </div>
-                <p className="tabular-data mt-1 truncate font-display text-sm font-bold text-foreground">
-                  {monthlyMission.progressText}
-                </p>
-                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                  <div
-                    className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
-                    style={{ width: `${monthlyMission.percent}%` }}
-                  />
-                </div>
+            ) : (
+              <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#155E63]" aria-hidden="true" />
+                <span className="truncate">
+                  Seluruh <strong className="text-foreground">{dropPoints.length} hub Bandung</strong> kapasitas normal
+                </span>
               </div>
+            )}
 
-              <div className="ios-subcard min-w-0 bg-background p-3.5">
-                <p className="text-[11px] font-medium text-muted-foreground">Ketepatan jadwal</p>
-                <p className="tabular-data mt-1 font-display text-lg font-bold text-[#155E63]">
-                  {reputation?.onTimeRate ?? 100}%
-                </p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  Penyelesaian {reputation?.completionRate ?? 100}%
-                </p>
-              </div>
-            </div>
-
-            {/* Bottom Hub Status + Route Map Toggle (strict min-w-0 so zero horizontal overflow) */}
-            <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              {busiestCrowdedHub ? (
-                <div className="ios-subcard flex min-w-0 flex-1 items-center justify-between gap-2.5 border border-[#8A5A12]/25 bg-[#FBF3E4] px-3.5 py-2 text-xs text-[#8A5A12]">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span className="truncate">
-                      <strong>{crowdedDropPoints.length} hub padat</strong> · tertinggi {busiestCrowdedHub.name} (
-                      {Math.round(busiestCrowdedHub.occupancyPercent)}%)
-                    </span>
-                  </span>
-                  <Link to="/collector/drop-points" className="shrink-0 font-semibold underline">
-                    Peta Hub
-                  </Link>
-                </div>
-              ) : (
-                <div className="ios-subcard flex min-w-0 flex-1 items-center justify-between gap-2.5 bg-background px-3.5 py-2 text-xs text-muted-foreground">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#155E63]" aria-hidden="true" />
-                    <span className="truncate">
-                      Seluruh <strong className="text-foreground">{dropPoints.length} hub Bandung</strong> kapasitas normal
-                    </span>
-                  </span>
-                  <Link
-                    to="/collector/drop-points"
-                    className="shrink-0 font-semibold text-[#155E63] hover:underline"
-                  >
-                    Peta Hub
-                  </Link>
-                </div>
-              )}
-
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
               {activePins.length > 0 && (
                 <Button
                   type="button"
                   variant={showRouteMap ? 'default' : 'outline'}
                   size="sm"
                   onClick={() => setShowRouteMap((prev) => !prev)}
-                  className="w-full shrink-0 sm:w-auto"
                 >
                   <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{showRouteMap ? 'Tutup Peta' : `Peta Rute (${activePins.length})`}</span>
                 </Button>
               )}
+              <Button asChild variant="outline" size="sm">
+                <Link to="/collector/performance">
+                  <span>Pencapaian &amp; Performa</span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
+                </Link>
+              </Button>
             </div>
           </div>
         </div>
@@ -1289,12 +1085,12 @@ export function CollectorTasksPage() {
                 {paginatedCompleted.map((order) => (
                   <article
                     key={order.id}
-                    className="ios-card flex flex-col justify-between border border-border bg-card p-5 sm:p-6"
+                    className="ios-card flex flex-col justify-between border border-border bg-card p-5"
                   >
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="code-mono rounded-full bg-background px-3 py-1 text-xs font-semibold text-foreground">
+                        <div className="flex items-center gap-1.5">
+                          <span className="code-mono rounded-full bg-background px-2.5 py-1 text-xs font-semibold text-foreground">
                             {order.bookingCode}
                           </span>
                           <button
@@ -1313,37 +1109,55 @@ export function CollectorTasksPage() {
                         <OrderStatusBadge status={order.status} />
                       </div>
 
-                      <div>
-                        <button
-                          type="button"
-                          onClick={() => void openPublicProfile(order.user.id)}
-                          className="group inline-flex max-w-full items-center gap-1 text-left font-display text-base font-bold text-foreground transition-colors hover:text-[#155E63]"
-                          title="Lihat profil & Eco-Tier warga"
-                        >
-                          <span className="truncate">{order.user.fullName}</span>
-                          <ChevronRight
-                            className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-[#155E63]"
-                            aria-hidden="true"
-                          />
-                        </button>
-                        <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
-                          {new Date(order.scheduledDate).toLocaleDateString('id-ID', {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                          })}{' '}
-                          · {TIME_SLOT_LABELS[order.timeSlot]}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => void openPublicProfile(order.user.id)}
+                            className="group inline-flex max-w-full items-center gap-0.5 text-left font-display text-base font-bold text-foreground transition-colors hover:text-[#155E63]"
+                            title="Lihat profil & Eco-Tier warga"
+                          >
+                            <span className="truncate">{order.user.fullName}</span>
+                            <ChevronRight
+                              className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-[#155E63]"
+                              aria-hidden="true"
+                            />
+                          </button>
+                          <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+                            {order.user.phone}
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="tabular-data font-display text-sm font-bold text-foreground">
+                            {formatKg(order.totalActualWeightKg ?? order.totalEstimatedWeightKg, 1)}
+                          </p>
+                          <p className="tabular-data text-[11px] font-semibold text-[#155E63]">
+                            +{formatPoints(order.totalPointsEarned ?? 0)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="ios-subcard space-y-1 bg-background p-3 text-xs">
+                        <p className="flex items-center gap-1.5 font-medium text-foreground">
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#155E63]" aria-hidden="true" />
+                          <span className="truncate">{order.pickupAddress ?? order.dropPoint?.name ?? '-'}</span>
+                        </p>
+                        <p className="flex items-center gap-1.5 text-muted-foreground">
+                          <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span className="tabular-data truncate">
+                            {new Date(order.scheduledDate).toLocaleDateString('id-ID', {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                            })}{' '}
+                            · {TIME_SLOT_LABELS[order.timeSlot]}
+                          </span>
                         </p>
                       </div>
 
-                      <p className="flex items-start gap-2 text-xs text-foreground/85">
-                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#67676F]" aria-hidden="true" />
-                        <span className="line-clamp-1">{order.pickupAddress ?? order.dropPoint?.name ?? '-'}</span>
-                      </p>
-
                       <div className="flex items-center gap-1.5 overflow-hidden">
                         {order.items[0] && (
-                          <span className="min-w-0 truncate rounded-full bg-background px-3 py-1 text-xs font-medium text-foreground/85">
+                          <span className="min-w-0 truncate rounded-full bg-background px-2.5 py-1 text-xs font-medium text-foreground/85">
                             {order.items[0].wasteCategory.name}{' '}
                             <span className="tabular-data text-muted-foreground">
                               {formatKg(order.items[0].actualWeightKg ?? order.items[0].estimatedWeightKg, 1)}
@@ -1351,23 +1165,24 @@ export function CollectorTasksPage() {
                           </span>
                         )}
                         {order.items.length > 1 && (
-                          <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
-                            +{order.items.length - 1} lainnya
+                          <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-[11px] font-semibold text-muted-foreground">
+                            +{order.items.length - 1}
                           </span>
                         )}
                       </div>
                     </div>
 
-                    <div className="ios-subcard mt-4 flex items-center justify-between gap-2 bg-background px-3.5 py-2.5 text-xs">
-                      <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
-                        <span className="tabular-data">
-                          {formatKg(order.totalActualWeightKg ?? order.totalEstimatedWeightKg, 1)}
-                        </span>
-                      </span>
-                      <span className="font-display font-bold tabular-nums text-[#155E63]">
-                        +{formatPoints(order.totalPointsEarned ?? 0)}
-                      </span>
+                    <div className="mt-4 flex items-center gap-2 border-t border-border/80 pt-3.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="default"
+                        className="flex-1"
+                        onClick={() => setDetailTarget(order)}
+                      >
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                        <span>Lihat Detail</span>
+                      </Button>
                     </div>
                   </article>
                 ))}
