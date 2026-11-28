@@ -419,8 +419,73 @@ export function CollectorPerformancePage() {
           </Card>
         </div>
       ) : activeTab === 'badges' ? (
-        /* TAB 2: 9 Illustrated Courier Badges (100% consistent with AchievementsPage) + Citizen Review History */
+        /* TAB 2: Monthly Courier Mission + 9 Illustrated Courier Badges + Citizen Review History */
         <div className="space-y-4">
+          {/* Monthly Rotating Courier Mission Banner (matches Citizen Monthly Challenge in AchievementsPage) */}
+          {(() => {
+            const monthIdx = new Date().getMonth();
+            const monthLabel = new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+            const cycle = monthIdx % 3;
+            const mission =
+              cycle === 0
+                ? {
+                    title: 'Tuntaskan 10 Penjemputan & Verifikasi',
+                    description: 'Selesaikan minimal 10 tugas penjemputan atau setor mandiri selama bulan ini untuk menjaga performa armada Bandung.',
+                    progressText: `${Math.min(completedOrders, 10)} / 10 tugas`,
+                    pct: Math.min(100, Math.round((completedOrders / 10) * 100)),
+                    done: completedOrders >= 10,
+                  }
+                : cycle === 1
+                  ? {
+                      title: 'Angkut 50 kg Limbah Terpilah',
+                      description: 'Capai akumulasi minimal 50 kg berat aktual terverifikasi untuk membantu mengurangi beban TPA Kota Bandung.',
+                      progressText: `${formatKg(Math.min(totalKg, 50), 1)} / 50 kg`,
+                      pct: Math.min(100, Math.round((totalKg / 50) * 100)),
+                      done: totalKg >= 50,
+                    }
+                  : {
+                      title: 'Jaga Ketepatan Jadwal 90%+',
+                      description: 'Pertahankan tingkat ketepatan jadwal minimal 90% dari minimal 3 tugas selesai bulan ini.',
+                      progressText: `${onTimeRate}% / 90%`,
+                      pct: Math.min(100, Math.round((onTimeRate / 90) * 100)),
+                      done: onTimeRate >= 90 && completedOrders >= 3,
+                    };
+
+            return (
+              <div className="ios-card flex flex-col justify-between gap-4 border border-[#27272A] bg-primary p-5 text-white sm:p-6 lg:flex-row lg:items-center">
+                <div className="min-w-0 flex-1 space-y-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-[#155E63] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                      Misi Bulanan Kurir · {monthLabel}
+                    </span>
+                    {mission.done && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#94D2D6]">
+                        <Check className="h-3 w-3" aria-hidden="true" />
+                        <span>Target Tercapai</span>
+                      </span>
+                    )}
+                  </div>
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-white">{mission.title}</h2>
+                    <p className="mt-0.5 text-xs leading-relaxed text-[#A1A1AA]">{mission.description}</p>
+                  </div>
+                  <div className="max-w-md space-y-1.5 pt-0.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="tabular-data font-medium text-[#D4D4D8]">{mission.progressText}</span>
+                      <span className="tabular-data font-bold text-[#94D2D6]">{mission.pct}%</span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-white/15">
+                      <div
+                        className="h-full rounded-full bg-[#94D2D6] transition-[width] duration-300"
+                        style={{ width: `${mission.pct}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           <Card>
             <CardHeader className="space-y-3 pb-4">
               <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
