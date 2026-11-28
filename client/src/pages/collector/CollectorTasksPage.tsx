@@ -77,6 +77,46 @@ function formatRating(rating: number): string {
   return Number.isInteger(rating) ? String(rating) : rating.toFixed(1);
 }
 
+function getCourierMonthlyMission(completedCount: number, totalWeighedKg: number, onTimeRate: number) {
+  const monthIdx = new Date().getMonth();
+  const monthLabel = new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+  const cycle = monthIdx % 3;
+
+  if (cycle === 0) {
+    const target = 10;
+    const current = Math.min(completedCount, target);
+    const pct = Math.min(100, Math.round((completedCount / target) * 100));
+    return {
+      monthLabel,
+      title: 'Tuntaskan 10 Penjemputan',
+      progressText: `${current}/${target} tugas`,
+      percent: pct,
+      completed: completedCount >= target,
+    };
+  }
+  if (cycle === 1) {
+    const target = 50;
+    const current = Math.min(totalWeighedKg, target);
+    const pct = Math.min(100, Math.round((totalWeighedKg / target) * 100));
+    return {
+      monthLabel,
+      title: 'Angkut 50 kg Limbah Terpilah',
+      progressText: `${current.toFixed(1)}/${target} kg`,
+      percent: pct,
+      completed: totalWeighedKg >= target,
+    };
+  }
+  const target = 90;
+  const pct = Math.min(100, Math.round((onTimeRate / target) * 100));
+  return {
+    monthLabel,
+    title: 'Ketepatan Jadwal 90%+',
+    progressText: `${onTimeRate}% / ${target}%`,
+    percent: pct,
+    completed: onTimeRate >= target && completedCount >= 3,
+  };
+}
+
 function estimateOrderPoints(order: OrderDto): number {
   return order.items.reduce(
     (sum, item) => sum + Math.round(item.estimatedWeightKg * item.pointsPerKgSnapshot),
@@ -255,6 +295,16 @@ export function CollectorTasksPage() {
     [shiftStats.rankName]
   );
 
+  const monthlyMission = useMemo(
+    () =>
+      getCourierMonthlyMission(
+        metrics.completedCount,
+        metrics.totalWeighedKg,
+        reputation?.onTimeRate ?? 100
+      ),
+    [metrics.completedCount, metrics.totalWeighedKg, reputation?.onTimeRate]
+  );
+
   const matchesSearchAndSlot = useCallback(
     (order: OrderDto) => {
       if (slotFilter !== 'ALL' && order.timeSlot !== slotFilter) return false;
@@ -303,6 +353,11 @@ export function CollectorTasksPage() {
     () => dropPoints.filter((dp) => dp.capacityStatus === 'FULL' || dp.capacityStatus === 'NEAR_FULL'),
     [dropPoints]
   );
+
+  const busiestCrowdedHub = useMemo(() => {
+    if (crowdedDropPoints.length === 0) return null;
+    return [...crowdedDropPoints].sort((a, b) => b.occupancyPercent - a.occupancyPercent)[0];
+  }, [crowdedDropPoints]);
 
   const showActiveSection = activeTab === 'all' || activeTab === 'active';
   const showAvailableSection = activeTab === 'all' || activeTab === 'available';
@@ -560,17 +615,17 @@ export function CollectorTasksPage() {
             )}
           </div>
 
-          {/* Right (7 cols): Shift Load, Target & Hub Capacity Telemetry */}
-          <div className="ios-card flex flex-col justify-between gap-4 border border-border bg-card p-5 sm:p-6 lg:col-span-7">
+          {/* Right (7 cols): Shift Load, Monthly Mission & Hub Capacity Telemetry (strict overflow guard) */}
+          <div className="ios-card flex min-w-0 flex-col justify-between gap-4 overflow-hidden border border-border bg-card p-5 sm:p-6 lg:col-span-7">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-              <div className="flex items-center gap-3">
+              <div className="flex min-w-0 items-center gap-3">
                 <CollectorRankEmblem totalKg={metrics.totalWeighedKg} size={44} />
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-display text-sm font-bold text-foreground">
+                    <p className="truncate font-display text-sm font-bold text-foreground">
                       Lv.{rankLevel} · {shiftStats.rankName}
                     </p>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-background px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-foreground">
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-background px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-foreground">
                       <Star className="h-3 w-3 fill-[#8A5A12] text-[#8A5A12]" aria-hidden="true" />
                       <span>
                         {reputation?.averageRating !== null && reputation?.averageRating !== undefined
@@ -579,8 +634,8 @@ export function CollectorTasksPage() {
                       </span>
                     </span>
                   </div>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Ringkasan kapasitas muatan, target shift, dan kondisi hub Bandung.
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                    Kapasitas muatan, misi bulanan, dan status hub Bandung.
                   </p>
                 </div>
               </div>
@@ -593,9 +648,9 @@ export function CollectorTasksPage() {
               </Button>
             </div>
 
-            {/* 3 Telemetry Subcards */}
+            {/* 3 Telemetry Subcards (uniform height & min-w-0) */}
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              <div className="ios-subcard bg-background p-3.5">
+              <div className="ios-subcard min-w-0 bg-background p-3.5">
                 <p className="text-[11px] font-medium text-muted-foreground">Beban muatan aktif</p>
                 <p className="tabular-data mt-1 font-display text-lg font-bold text-foreground">
                   {formatKg(metrics.activeLoadKg, 1)}
@@ -605,23 +660,25 @@ export function CollectorTasksPage() {
                 </p>
               </div>
 
-              <div className="ios-subcard flex flex-col justify-between bg-background p-3.5">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-medium text-muted-foreground">Target shift</span>
-                  <span className="tabular-data font-bold text-[#155E63]">{shiftStats.shiftPercent}%</span>
+              <div className="ios-subcard flex min-w-0 flex-col justify-between bg-background p-3.5">
+                <div className="flex items-center justify-between gap-1 text-[11px]">
+                  <span className="truncate font-medium text-muted-foreground">Misi bulan ini</span>
+                  <span className="tabular-data shrink-0 font-bold text-[#155E63]">
+                    {monthlyMission.percent}%
+                  </span>
                 </div>
-                <p className="tabular-data mt-1 font-display text-lg font-bold text-foreground">
-                  {shiftStats.completedCount}/{shiftStats.shiftTarget}
+                <p className="tabular-data mt-1 truncate font-display text-sm font-bold text-foreground">
+                  {monthlyMission.progressText}
                 </p>
                 <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
                   <div
                     className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
-                    style={{ width: `${shiftStats.shiftPercent}%` }}
+                    style={{ width: `${monthlyMission.percent}%` }}
                   />
                 </div>
               </div>
 
-              <div className="ios-subcard bg-background p-3.5">
+              <div className="ios-subcard min-w-0 bg-background p-3.5">
                 <p className="text-[11px] font-medium text-muted-foreground">Ketepatan jadwal</p>
                 <p className="tabular-data mt-1 font-display text-lg font-bold text-[#155E63]">
                   {reputation?.onTimeRate ?? 100}%
@@ -632,24 +689,24 @@ export function CollectorTasksPage() {
               </div>
             </div>
 
-            {/* Bottom Hub Status + Route Map Toggle */}
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              {crowdedDropPoints.length > 0 ? (
-                <div className="ios-subcard flex flex-1 items-center justify-between gap-2 border border-[#8A5A12]/25 bg-[#FBF3E4] px-3.5 py-2.5 text-xs text-[#8A5A12]">
-                  <span className="flex items-center gap-2 truncate">
+            {/* Bottom Hub Status + Route Map Toggle (strict min-w-0 so zero horizontal overflow) */}
+            <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              {busiestCrowdedHub ? (
+                <div className="ios-subcard flex min-w-0 flex-1 items-center justify-between gap-2.5 border border-[#8A5A12]/25 bg-[#FBF3E4] px-3.5 py-2 text-xs text-[#8A5A12]">
+                  <span className="flex min-w-0 items-center gap-2">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">
-                      <strong>Hub padat:</strong>{' '}
-                      {crowdedDropPoints.map((dp) => `${dp.name} (${Math.round(dp.occupancyPercent)}%)`).join(', ')}
+                      <strong>{crowdedDropPoints.length} hub padat</strong> · tertinggi {busiestCrowdedHub.name} (
+                      {Math.round(busiestCrowdedHub.occupancyPercent)}%)
                     </span>
                   </span>
                   <Link to="/collector/drop-points" className="shrink-0 font-semibold underline">
-                    Peta
+                    Peta Hub
                   </Link>
                 </div>
               ) : (
-                <div className="ios-subcard flex flex-1 items-center justify-between gap-2 bg-background px-3.5 py-2.5 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-2 truncate">
+                <div className="ios-subcard flex min-w-0 flex-1 items-center justify-between gap-2.5 bg-background px-3.5 py-2 text-xs text-muted-foreground">
+                  <span className="flex min-w-0 items-center gap-2">
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#155E63]" aria-hidden="true" />
                     <span className="truncate">
                       Seluruh <strong className="text-foreground">{dropPoints.length} hub Bandung</strong> kapasitas normal
@@ -673,7 +730,7 @@ export function CollectorTasksPage() {
                   className="w-full shrink-0 sm:w-auto"
                 >
                   <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{showRouteMap ? 'Tutup Peta Rute' : `Peta Rute (${activePins.length})`}</span>
+                  <span>{showRouteMap ? 'Tutup Peta' : `Peta Rute (${activePins.length})`}</span>
                 </Button>
               )}
             </div>
@@ -806,27 +863,24 @@ export function CollectorTasksPage() {
 
       {/* Manifest Content */}
       {loading ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-busy="true">
-          {[1, 2, 3, 4].map((n) => (
-            <div key={n} className="ios-card flex flex-col justify-between gap-4 border border-border bg-card p-5 sm:p-6">
-              <div className="space-y-3.5">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+          {[1, 2, 3, 4, 5, 6].map((n) => (
+            <div key={n} className="ios-card flex flex-col justify-between gap-4 border border-border bg-card p-5">
+              <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <Skeleton className="h-6 w-28 rounded-full" />
-                  <Skeleton className="h-6 w-28 rounded-full" />
+                  <Skeleton className="h-6 w-24 rounded-full" />
                 </div>
-                <div className="space-y-2">
-                  <Skeleton className="h-5 w-44 rounded-full" />
-                  <Skeleton className="h-3.5 w-56 rounded-full" />
+                <div className="space-y-1.5">
+                  <Skeleton className="h-5 w-40 rounded-full" />
+                  <Skeleton className="h-3.5 w-48 rounded-full" />
                 </div>
-                <Skeleton className="ios-subcard h-20 w-full" />
-                <div className="flex gap-1.5">
-                  <Skeleton className="h-6 w-32 rounded-full" />
-                  <Skeleton className="h-6 w-20 rounded-full" />
-                </div>
+                <Skeleton className="ios-subcard h-16 w-full" />
+                <Skeleton className="h-6 w-32 rounded-full" />
               </div>
-              <div className="grid grid-cols-2 gap-2 border-t border-border/80 pt-4">
-                <Skeleton className="h-10 w-full rounded-full" />
-                <Skeleton className="h-10 w-full rounded-full" />
+              <div className="flex gap-2 border-t border-border/80 pt-3.5">
+                <Skeleton className="h-10 w-24 rounded-full" />
+                <Skeleton className="h-10 flex-1 rounded-full" />
               </div>
             </div>
           ))}
@@ -881,7 +935,7 @@ export function CollectorTasksPage() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {activeOrders.map((order) => {
                   const isOnTheWay = order.status === 'ON_THE_WAY';
                   const mapsUrl =
@@ -894,14 +948,15 @@ export function CollectorTasksPage() {
                     <article
                       key={order.id}
                       className={cn(
-                        'ios-card flex flex-col justify-between border bg-card p-5 transition-colors sm:p-6',
+                        'ios-card flex flex-col justify-between border bg-card p-5 transition-colors',
                         isOnTheWay ? 'border-[1.5px] border-[#18181B]' : 'border-border'
                       )}
                     >
-                      <div className="space-y-3.5">
+                      <div className="space-y-3">
+                        {/* Row 1: Code + Copy + Status */}
                         <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="code-mono rounded-full bg-background px-3 py-1 text-xs font-semibold text-foreground">
+                          <div className="flex items-center gap-1.5">
+                            <span className="code-mono rounded-full bg-background px-2.5 py-1 text-xs font-semibold text-foreground">
                               {order.bookingCode}
                             </span>
                             <button
@@ -920,12 +975,13 @@ export function CollectorTasksPage() {
                           <OrderStatusBadge status={order.status} />
                         </div>
 
-                        <div className="flex items-start justify-between gap-3">
+                        {/* Row 2: Citizen Name + Weight/Pts */}
+                        <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <button
                               type="button"
                               onClick={() => void openPublicProfile(order.user.id)}
-                              className="group inline-flex max-w-full items-center gap-1 text-left font-display text-base font-bold text-foreground transition-colors hover:text-[#155E63]"
+                              className="group inline-flex max-w-full items-center gap-0.5 text-left font-display text-base font-bold text-foreground transition-colors hover:text-[#155E63]"
                               title="Lihat profil & Eco-Tier warga"
                             >
                               <span className="truncate">{order.user.fullName}</span>
@@ -934,22 +990,21 @@ export function CollectorTasksPage() {
                                 aria-hidden="true"
                               />
                             </button>
-                            <div className="mt-1 flex flex-wrap items-center gap-3">
+                            <div className="mt-0.5 flex items-center gap-2.5 text-xs">
                               <a
                                 href={`tel:${order.user.phone}`}
-                                className="inline-flex items-center gap-1.5 text-xs font-medium tabular-nums text-muted-foreground transition-colors hover:text-foreground"
+                                className="tabular-nums text-muted-foreground transition-colors hover:text-foreground"
                               >
-                                <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>{order.user.phone}</span>
+                                {order.user.phone}
                               </a>
                               <a
                                 href={buildWhatsAppUrl(order.user.phone, order.user.fullName, order.bookingCode)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-xs font-semibold text-[#155E63] hover:underline"
+                                className="inline-flex items-center gap-1 font-semibold text-[#155E63] hover:underline"
                               >
-                                <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>WhatsApp</span>
+                                <MessageCircle className="h-3 w-3" aria-hidden="true" />
+                                <span>WA</span>
                               </a>
                             </div>
                           </div>
@@ -963,15 +1018,15 @@ export function CollectorTasksPage() {
                           </div>
                         </div>
 
-                        {/* Structured Location & Schedule Subcard */}
-                        <div className="ios-subcard space-y-1.5 bg-background p-3.5 text-xs">
-                          <p className="flex items-start gap-2 text-sm font-medium text-foreground">
-                            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#155E63]" aria-hidden="true" />
-                            <span className="line-clamp-2 leading-snug">{order.pickupAddress}</span>
+                        {/* Row 3: Compact Fixed-Height Location & Schedule Subcard (always 2 lines, zero height drift) */}
+                        <div className="ios-subcard space-y-1 bg-background p-3 text-xs">
+                          <p className="flex items-center gap-1.5 font-medium text-foreground">
+                            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#155E63]" aria-hidden="true" />
+                            <span className="truncate">{order.pickupAddress}</span>
                           </p>
-                          <p className="flex items-center gap-2 text-muted-foreground">
+                          <p className="flex items-center gap-1.5 text-muted-foreground">
                             <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            <span className="tabular-data">
+                            <span className="tabular-data truncate">
                               {new Date(order.scheduledDate).toLocaleDateString('id-ID', {
                                 day: 'numeric',
                                 month: 'short',
@@ -980,17 +1035,12 @@ export function CollectorTasksPage() {
                               · {TIME_SLOT_LABELS[order.timeSlot]}
                             </span>
                           </p>
-                          {order.userNotes && (
-                            <p className="line-clamp-2 border-t border-border/70 pt-1.5 text-foreground/85">
-                              <span className="font-semibold">Catatan:</span> {order.userNotes}
-                            </p>
-                          )}
                         </div>
 
-                        {/* Uniform 1-row waste pill + "+N lainnya" */}
+                        {/* Row 4: Single-row Waste Pill + Notes indicator */}
                         <div className="flex items-center gap-1.5 overflow-hidden">
                           {order.items[0] && (
-                            <span className="min-w-0 truncate rounded-full bg-background px-3 py-1 text-xs font-medium text-foreground/85">
+                            <span className="min-w-0 truncate rounded-full bg-background px-2.5 py-1 text-xs font-medium text-foreground/85">
                               {order.items[0].wasteCategory.name}{' '}
                               <span className="tabular-data text-muted-foreground">
                                 {formatKg(order.items[0].actualWeightKg ?? order.items[0].estimatedWeightKg, 1)}
@@ -998,72 +1048,81 @@ export function CollectorTasksPage() {
                             </span>
                           )}
                           {order.items.length > 1 && (
-                            <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
-                              +{order.items.length - 1} lainnya
+                            <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-[11px] font-semibold text-muted-foreground">
+                              +{order.items.length - 1}
+                            </span>
+                          )}
+                          {order.userNotes && (
+                            <span className="shrink-0 rounded-full bg-[#FBF3E4] px-2 py-1 text-[11px] font-semibold text-[#8A5A12]">
+                              Catatan
                             </span>
                           )}
                         </div>
                       </div>
 
-                      {/* Standardized size="default" (40px) Action Bar */}
-                      <div className="mt-4 flex flex-col gap-2 border-t border-border/80 pt-4">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="default"
-                            onClick={() => setDetailTarget(order)}
-                          >
-                            <Eye className="h-4 w-4" aria-hidden="true" />
-                            <span>Detail</span>
-                          </Button>
+                      {/* Strictly 1-Row Unified Action Footer (zero height mismatch across cards) */}
+                      <div className="mt-4 flex items-center gap-2 border-t border-border/80 pt-3.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          onClick={() => setDetailTarget(order)}
+                          aria-label={`Detail pesanan ${order.bookingCode}`}
+                          title="Lihat detail pesanan"
+                        >
+                          <Eye className="h-4 w-4" aria-hidden="true" />
+                        </Button>
 
-                          {mapsUrl && (
-                            <Button asChild variant="outline" size="default">
-                              <a href={mapsUrl} target="_blank" rel="noopener noreferrer">
-                                <Navigation className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
-                                <span>Maps</span>
-                              </a>
-                            </Button>
-                          )}
-
-                          {order.status === 'ASSIGNED' && (
-                            <Button
-                              size="default"
-                              className="flex-1"
-                              disabled={startingId === order.id}
-                              onClick={() => void handleStartTrip(order)}
+                        {mapsUrl && (
+                          <Button asChild variant="outline" size="icon" title="Buka di Google Maps">
+                            <a
+                              href={mapsUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Buka rute ${order.bookingCode} di Google Maps`}
                             >
-                              {startingId === order.id ? (
-                                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                              ) : (
-                                <Truck className="h-4 w-4" aria-hidden="true" />
-                              )}
-                              <span>Mulai Jalan</span>
-                            </Button>
-                          )}
-
-                          {order.status === 'ON_THE_WAY' && (
-                            <Button size="default" className="flex-1" onClick={() => setWeighTarget(order)}>
-                              <Scale className="h-4 w-4" aria-hidden="true" />
-                              <span>Timbang &amp; Selesaikan</span>
-                            </Button>
-                          )}
-                        </div>
+                              <Navigation className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
+                            </a>
+                          </Button>
+                        )}
 
                         {order.status === 'ASSIGNED' && (
                           <Button
                             type="button"
-                            variant="ghost"
-                            size="sm"
+                            variant="outline"
+                            size="icon"
                             onClick={() => {
                               setDeclineTarget(order);
                               setDeclineReason('');
                             }}
-                            className="w-full text-muted-foreground hover:bg-destructive-soft hover:text-destructive-ink"
+                            aria-label={`Tolak tugas ${order.bookingCode}`}
+                            title="Tolak & kembalikan ke antrean"
+                            className="text-muted-foreground hover:border-destructive/35 hover:bg-destructive-soft hover:text-destructive-ink"
                           >
-                            <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Tolak &amp; Kembalikan ke Antrean</span>
+                            <XCircle className="h-4 w-4" aria-hidden="true" />
+                          </Button>
+                        )}
+
+                        {order.status === 'ASSIGNED' && (
+                          <Button
+                            size="default"
+                            className="flex-1"
+                            disabled={startingId === order.id}
+                            onClick={() => void handleStartTrip(order)}
+                          >
+                            {startingId === order.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                            ) : (
+                              <Truck className="h-4 w-4" aria-hidden="true" />
+                            )}
+                            <span>Mulai Jalan</span>
+                          </Button>
+                        )}
+
+                        {order.status === 'ON_THE_WAY' && (
+                          <Button size="default" className="flex-1" onClick={() => setWeighTarget(order)}>
+                            <Scale className="h-4 w-4" aria-hidden="true" />
+                            <span>Timbang</span>
                           </Button>
                         )}
                       </div>
@@ -1089,18 +1148,18 @@ export function CollectorTasksPage() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {filteredAvailable.map((order) => {
                   const estPts = estimateOrderPoints(order);
                   return (
                     <article
                       key={order.id}
-                      className="ios-card flex flex-col justify-between border border-border bg-card p-5 sm:p-6"
+                      className="ios-card flex flex-col justify-between border border-border bg-card p-5"
                     >
-                      <div className="space-y-3.5">
+                      <div className="space-y-3">
                         <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="code-mono rounded-full bg-background px-3 py-1 text-xs font-semibold text-foreground">
+                          <div className="flex items-center gap-1.5">
+                            <span className="code-mono rounded-full bg-background px-2.5 py-1 text-xs font-semibold text-foreground">
                               {order.bookingCode}
                             </span>
                             <button
@@ -1119,12 +1178,12 @@ export function CollectorTasksPage() {
                           <OrderStatusBadge status={order.status} />
                         </div>
 
-                        <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <button
                               type="button"
                               onClick={() => void openPublicProfile(order.user.id)}
-                              className="group inline-flex max-w-full items-center gap-1 text-left font-display text-base font-bold text-foreground transition-colors hover:text-[#155E63]"
+                              className="group inline-flex max-w-full items-center gap-0.5 text-left font-display text-base font-bold text-foreground transition-colors hover:text-[#155E63]"
                               title="Lihat profil & Eco-Tier warga"
                             >
                               <span className="truncate">{order.user.fullName}</span>
@@ -1147,14 +1206,14 @@ export function CollectorTasksPage() {
                           </div>
                         </div>
 
-                        <div className="ios-subcard space-y-1.5 bg-background p-3.5 text-xs">
-                          <p className="flex items-start gap-2 text-sm font-medium text-foreground">
-                            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#155E63]" aria-hidden="true" />
-                            <span className="line-clamp-2 leading-snug">{order.pickupAddress}</span>
+                        <div className="ios-subcard space-y-1 bg-background p-3 text-xs">
+                          <p className="flex items-center gap-1.5 font-medium text-foreground">
+                            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#155E63]" aria-hidden="true" />
+                            <span className="truncate">{order.pickupAddress}</span>
                           </p>
-                          <p className="flex items-center gap-2 text-muted-foreground">
+                          <p className="flex items-center gap-1.5 text-muted-foreground">
                             <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            <span className="tabular-data">
+                            <span className="tabular-data truncate">
                               {new Date(order.scheduledDate).toLocaleDateString('id-ID', {
                                 day: 'numeric',
                                 month: 'short',
@@ -1167,7 +1226,7 @@ export function CollectorTasksPage() {
 
                         <div className="flex items-center gap-1.5 overflow-hidden">
                           {order.items[0] && (
-                            <span className="min-w-0 truncate rounded-full bg-background px-3 py-1 text-xs font-medium text-foreground/85">
+                            <span className="min-w-0 truncate rounded-full bg-background px-2.5 py-1 text-xs font-medium text-foreground/85">
                               {order.items[0].wasteCategory.name}{' '}
                               <span className="tabular-data text-muted-foreground">
                                 {formatKg(order.items[0].estimatedWeightKg, 1)}
@@ -1175,23 +1234,23 @@ export function CollectorTasksPage() {
                             </span>
                           )}
                           {order.items.length > 1 && (
-                            <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
-                              +{order.items.length - 1} lainnya
+                            <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-[11px] font-semibold text-muted-foreground">
+                              +{order.items.length - 1}
                             </span>
                           )}
                         </div>
                       </div>
 
-                      <div className="mt-4 flex flex-col gap-2 border-t border-border/80 pt-4 sm:flex-row">
+                      <div className="mt-4 flex items-center gap-2 border-t border-border/80 pt-3.5">
                         <Button
                           type="button"
                           variant="outline"
-                          size="default"
-                          className="sm:w-auto"
+                          size="icon"
                           onClick={() => setDetailTarget(order)}
+                          aria-label={`Detail pesanan ${order.bookingCode}`}
+                          title="Lihat detail pesanan"
                         >
                           <Eye className="h-4 w-4" aria-hidden="true" />
-                          <span>Detail</span>
                         </Button>
                         <Button
                           size="default"
@@ -1204,7 +1263,7 @@ export function CollectorTasksPage() {
                           ) : (
                             <Hand className="h-4 w-4" aria-hidden="true" />
                           )}
-                          <span>Terima &amp; Ambil Tugas</span>
+                          <span>Ambil Tugas</span>
                         </Button>
                       </div>
                     </article>
@@ -1597,20 +1656,37 @@ export function CollectorTasksPage() {
                 </Button>
               )}
               {detailTarget.status === 'ASSIGNED' && (
-                <Button
-                  type="button"
-                  size="default"
-                  disabled={startingId === detailTarget.id}
-                  onClick={() => {
-                    const target = detailTarget;
-                    setDetailTarget(null);
-                    void handleStartTrip(target);
-                  }}
-                  className="w-full sm:w-auto"
-                >
-                  <Truck className="h-4 w-4" aria-hidden="true" />
-                  <span>Mulai Jalan</span>
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="default"
+                    onClick={() => {
+                      const target = detailTarget;
+                      setDetailTarget(null);
+                      setDeclineTarget(target);
+                      setDeclineReason('');
+                    }}
+                    className="w-full border-destructive/30 text-destructive-ink hover:bg-destructive-soft hover:text-destructive-ink sm:w-auto"
+                  >
+                    <XCircle className="h-4 w-4" aria-hidden="true" />
+                    <span>Tolak Tugas</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    size="default"
+                    disabled={startingId === detailTarget.id}
+                    onClick={() => {
+                      const target = detailTarget;
+                      setDetailTarget(null);
+                      void handleStartTrip(target);
+                    }}
+                    className="w-full sm:w-auto"
+                  >
+                    <Truck className="h-4 w-4" aria-hidden="true" />
+                    <span>Mulai Jalan</span>
+                  </Button>
+                </>
               )}
               {detailTarget.status === 'ON_THE_WAY' && (
                 <Button
