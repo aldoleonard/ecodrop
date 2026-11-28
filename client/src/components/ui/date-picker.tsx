@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -18,6 +19,8 @@ const MONTH_NAMES = [
 ];
 
 const DAY_HEADERS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const POPOVER_WIDTH = 300;
+const POPOVER_HEIGHT_EST = 352;
 
 function parseIsoDate(iso: string): Date | null {
   if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
@@ -65,8 +68,9 @@ export function DatePicker({
   className,
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
-  const [openUpward, setOpenUpward] = useState(false);
+  const [coords, setCoords] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
   const rootRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const popoverId = useId();
 
   const selectedDate = useMemo(() => parseIsoDate(value), [value]);
@@ -81,37 +85,56 @@ export function DatePicker({
     }
   }, [selectedDate]);
 
+  const updatePosition = useCallback(() => {
+    const rect = rootRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUpward = spaceBelow < POPOVER_HEIGHT_EST && rect.top > spaceBelow;
+    const top = openUpward
+      ? Math.max(12, rect.top - POPOVER_HEIGHT_EST - 8)
+      : Math.min(window.innerHeight - POPOVER_HEIGHT_EST - 12, rect.bottom + 8);
+    const maxLeft = Math.max(12, window.innerWidth - POPOVER_WIDTH - 12);
+    const left = Math.max(12, Math.min(rect.left, maxLeft));
+    setCoords({ top, left });
+  }, []);
+
   useEffect(() => {
     if (!open) return;
+    updatePosition();
+
     function handleOutside(e: MouseEvent | TouchEvent) {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (rootRef.current?.contains(target) || popoverRef.current?.contains(target)) {
+        return;
+      }
+      setOpen(false);
+    }
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
         setOpen(false);
       }
     }
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false);
-    }
+
     document.addEventListener('mousedown', handleOutside);
     document.addEventListener('touchstart', handleOutside);
-    window.addEventListener('keydown', handleKey);
+    window.addEventListener('keydown', handleKey, true);
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
     return () => {
       document.removeEventListener('mousedown', handleOutside);
       document.removeEventListener('touchstart', handleOutside);
-      window.removeEventListener('keydown', handleKey);
+      window.removeEventListener('keydown', handleKey, true);
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
     };
-  }, [open]);
+  }, [open, updatePosition]);
 
   function toggleOpen() {
     if (disabled) return;
     setOpen((prev) => {
       const next = !prev;
-      if (next) {
-        const rect = rootRef.current?.getBoundingClientRect();
-        if (rect) {
-          const spaceBelow = window.innerHeight - rect.bottom;
-          setOpenUpward(spaceBelow < 340 && rect.top > spaceBelow);
-        }
-      }
+      if (next) updatePosition();
       return next;
     });
   }
@@ -157,7 +180,7 @@ export function DatePicker({
         aria-controls={popoverId}
         onClick={toggleOpen}
         className={cn(
-          'flex h-11 w-full items-center justify-between gap-2.5 rounded-full border bg-card px-4 text-left text-sm transition-colors duration-150 focus-visible:border-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50',
+          'flex h-10 w-full items-center justify-between gap-2.5 rounded-full border bg-card px-4 text-left text-sm transition-colors duration-150 focus-visible:border-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50',
           open ? 'border-[1.5px] border-primary' : 'border-border hover:border-foreground/30'
         )}
       >
@@ -167,108 +190,109 @@ export function DatePicker({
         <CalendarIcon className="h-4 w-4 shrink-0 text-[#67676F]" aria-hidden="true" />
       </button>
 
-      {open && (
-        <div
-          id={popoverId}
-          role="dialog"
-          aria-label="Pilih tanggal"
-          className={cn(
-            'animate-popover-in absolute left-0 z-[700] w-[300px] rounded-[24px] border border-border bg-card p-4 shadow-[0_16px_40px_rgba(24,24,27,0.14)]',
-            openUpward ? 'bottom-full mb-2' : 'top-full mt-2'
-          )}
-        >
-          {/* Month Header */}
-          <div className="mb-3 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => setViewMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))}
-              aria-label="Bulan sebelumnya"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted"
-            >
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <span className="font-display text-sm font-bold text-foreground">
-              {MONTH_NAMES[viewMonth.getMonth()]} {viewMonth.getFullYear()}
-            </span>
-            <button
-              type="button"
-              onClick={() => setViewMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))}
-              aria-label="Bulan berikutnya"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted"
-            >
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-
-          {/* Weekday Headers */}
-          <div className="mb-1.5 grid grid-cols-7 text-center text-[11px] font-medium text-muted-foreground">
-            {DAY_HEADERS.map((d) => (
-              <span key={d} className="py-1">
-                {d}
+      {open &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            id={popoverId}
+            role="dialog"
+            aria-label="Pilih tanggal"
+            style={{ top: coords.top, left: coords.left, width: POPOVER_WIDTH }}
+            className="animate-popover-in fixed z-[700] rounded-[24px] border border-border bg-card p-4 shadow-[0_16px_40px_rgba(24,24,27,0.16)]"
+          >
+            {/* Month Header */}
+            <div className="mb-3 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setViewMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))}
+                aria-label="Bulan sebelumnya"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <span className="font-display text-sm font-bold text-foreground">
+                {MONTH_NAMES[viewMonth.getMonth()]} {viewMonth.getFullYear()}
               </span>
-            ))}
-          </div>
+              <button
+                type="button"
+                onClick={() => setViewMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))}
+                aria-label="Bulan berikutnya"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted"
+              >
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
 
-          {/* Days Grid */}
-          <div className="grid grid-cols-7 gap-0.5">
-            {calendarDays.map((cell) => {
-              const isSelected = cell.iso === value;
-              const isToday = cell.iso === todayIso;
-              const isDisabled = isDisabledDate(cell.date);
-              return (
-                <button
-                  key={cell.iso}
-                  type="button"
-                  disabled={isDisabled}
-                  onClick={() => {
-                    onChange(cell.iso);
-                    setOpen(false);
-                  }}
-                  className={cn(
-                    'tabular-data flex h-9 w-9 items-center justify-center rounded-full text-xs font-medium transition-colors',
-                    isSelected
-                      ? 'bg-primary font-semibold text-primary-foreground'
-                      : isToday
-                        ? 'border border-primary font-semibold text-foreground hover:bg-muted'
-                        : cell.inMonth
-                          ? 'text-foreground hover:bg-muted'
-                          : 'text-muted-foreground/45 hover:bg-muted/50',
-                    isDisabled && 'cursor-not-allowed opacity-30 hover:bg-transparent'
-                  )}
-                >
-                  {cell.date.getDate()}
-                </button>
-              );
-            })}
-          </div>
+            {/* Weekday Headers */}
+            <div className="mb-1.5 grid grid-cols-7 text-center text-[11px] font-medium text-muted-foreground">
+              {DAY_HEADERS.map((d) => (
+                <span key={d} className="py-1">
+                  {d}
+                </span>
+              ))}
+            </div>
 
-          {/* Quick Footer */}
-          <div className="mt-3 flex items-center justify-between border-t border-border/80 pt-2.5 text-xs">
-            <button
-              type="button"
-              onClick={() => {
-                onChange(todayIso);
-                setOpen(false);
-              }}
-              className="rounded-full px-3 py-1 font-semibold text-foreground transition-colors hover:bg-muted"
-            >
-              Hari Ini
-            </button>
-            {clearable && value && (
+            {/* Days Grid */}
+            <div className="grid grid-cols-7 gap-0.5">
+              {calendarDays.map((cell) => {
+                const isSelected = cell.iso === value;
+                const isToday = cell.iso === todayIso;
+                const isDisabled = isDisabledDate(cell.date);
+                return (
+                  <button
+                    key={cell.iso}
+                    type="button"
+                    disabled={isDisabled}
+                    onClick={() => {
+                      onChange(cell.iso);
+                      setOpen(false);
+                    }}
+                    className={cn(
+                      'tabular-data flex h-9 w-9 items-center justify-center rounded-full text-xs font-medium transition-colors',
+                      isSelected
+                        ? 'bg-primary font-semibold text-primary-foreground'
+                        : isToday
+                          ? 'border border-primary font-semibold text-foreground hover:bg-muted'
+                          : cell.inMonth
+                            ? 'text-foreground hover:bg-muted'
+                            : 'text-muted-foreground/45 hover:bg-muted/50',
+                      isDisabled && 'cursor-not-allowed opacity-30 hover:bg-transparent'
+                    )}
+                  >
+                    {cell.date.getDate()}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Quick Footer */}
+            <div className="mt-3 flex items-center justify-between border-t border-border/80 pt-2.5 text-xs">
               <button
                 type="button"
                 onClick={() => {
-                  onChange('');
+                  onChange(todayIso);
                   setOpen(false);
                 }}
-                className="rounded-full px-3 py-1 font-medium text-muted-foreground transition-colors hover:bg-destructive-soft hover:text-destructive-ink"
+                className="rounded-full px-3 py-1 font-semibold text-foreground transition-colors hover:bg-muted"
               >
-                Hapus
+                Hari Ini
               </button>
-            )}
-          </div>
-        </div>
-      )}
+              {clearable && value && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange('');
+                    setOpen(false);
+                  }}
+                  className="rounded-full px-3 py-1 font-medium text-muted-foreground transition-colors hover:bg-destructive-soft hover:text-destructive-ink"
+                >
+                  Hapus
+                </button>
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

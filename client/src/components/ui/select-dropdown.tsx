@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -35,9 +36,14 @@ export function SelectDropdown({
   menuAlign = 'left',
 }: SelectDropdownProps) {
   const [open, setOpen] = useState(false);
-  const [openUpward, setOpenUpward] = useState(false);
+  const [coords, setCoords] = useState<{ top: number; left: number; width: number }>({
+    top: 0,
+    left: 0,
+    width: 200,
+  });
   const [activeIndex, setActiveIndex] = useState(-1);
   const rootRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const listboxId = useId();
 
   const selectedOption = options.find((opt) => opt.value === value);
@@ -47,36 +53,63 @@ export function SelectDropdown({
   // Exact height (border-box): items + 2px gaps + 12px padding + 2px border
   const exactMaxHeight = hasDescriptions ? 3 * 56 + 4 + 12 + 2 : 5 * 44 + 8 + 12 + 2;
 
-  function computeDirection() {
+  const updatePosition = useCallback(() => {
     const rect = rootRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const menuHeight = exactMaxHeight + 16;
+    const itemCount = Math.min(options.length || 1, visibleLimit);
+    const estMenuHeight = needsScroll
+      ? exactMaxHeight
+      : itemCount * (hasDescriptions ? 56 : 44) + Math.max(0, itemCount - 1) * 2 + 14;
+    const width = Math.max(200, rect.width);
     const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
-    setOpenUpward(spaceBelow < menuHeight && spaceAbove > spaceBelow);
-  }
+    const openUpward = spaceBelow < estMenuHeight + 16 && rect.top > spaceBelow;
+    const top = openUpward
+      ? Math.max(12, rect.top - estMenuHeight - 8)
+      : Math.min(window.innerHeight - estMenuHeight - 12, rect.bottom + 8);
+    const rawLeft = menuAlign === 'right' ? rect.right - width : rect.left;
+    const maxLeft = Math.max(12, window.innerWidth - width - 12);
+    const left = Math.max(12, Math.min(rawLeft, maxLeft));
+    setCoords({ top, left, width });
+  }, [exactMaxHeight, hasDescriptions, menuAlign, needsScroll, options.length, visibleLimit]);
 
   useEffect(() => {
     if (!open) return;
+    updatePosition();
+
     function handleOutside(event: MouseEvent | TouchEvent) {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (rootRef.current?.contains(target) || menuRef.current?.contains(target)) {
+        return;
+      }
+      setOpen(false);
+    }
+    function handleEsc(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
         setOpen(false);
       }
     }
+
     document.addEventListener('mousedown', handleOutside);
     document.addEventListener('touchstart', handleOutside);
+    window.addEventListener('keydown', handleEsc, true);
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
     return () => {
       document.removeEventListener('mousedown', handleOutside);
       document.removeEventListener('touchstart', handleOutside);
+      window.removeEventListener('keydown', handleEsc, true);
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
     };
-  }, [open]);
+  }, [open, updatePosition]);
 
   function toggleOpen() {
     if (disabled) return;
     setOpen((prev) => {
       const next = !prev;
       if (next) {
-        computeDirection();
+        updatePosition();
         const idx = options.findIndex((o) => o.value === value);
         setActiveIndex(idx >= 0 ? idx : 0);
       }
@@ -87,43 +120,45 @@ export function SelectDropdown({
   function handleKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
     if (disabled) return;
     if (e.key === 'Escape') {
-      setOpen(false);
+      if (open) {
+        e.stopPropagation();
+        setOpen(false);
+      }
       return;
     }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       if (!open) {
-        computeDirection();
+        updatePosition();
         setOpen(true);
         setActiveIndex(Math.max(0, options.findIndex((o) => o.value === value)));
       } else {
-        setActiveIndex((prev) => (prev + 1) % Math.max(options.length, 1));
+        setActiveIndex((prev) => (prev + 1) % options.length);
       }
       return;
     }
     if (e.key === 'ArrowUp') {
       e.preventDefault();
       if (!open) {
-        computeDirection();
+        updatePosition();
         setOpen(true);
         setActiveIndex(Math.max(0, options.findIndex((o) => o.value === value)));
       } else {
-        setActiveIndex((prev) => (prev - 1 + options.length) % Math.max(options.length, 1));
+        setActiveIndex((prev) => (prev - 1 + options.length) % options.length);
       }
       return;
     }
-    if ((e.key === 'Enter' || e.key === ' ') && open) {
-      e.preventDefault();
-      const target = options[activeIndex];
-      if (target) {
-        onChange(target.value);
+    if (e.key === 'Enter' || e.key === ' ') {
+      if (open && activeIndex >= 0 && options[activeIndex]) {
+        e.preventDefault();
+        onChange(options[activeIndex].value);
         setOpen(false);
       }
     }
   }
 
   return (
-    <div ref={rootRef} className={cn('relative inline-block min-w-0', className)}>
+    <div ref={rootRef} className={cn('relative inline-block w-full min-w-0', className)}>
       <button
         id={id}
         type="button"
@@ -151,65 +186,71 @@ export function SelectDropdown({
         />
       </button>
 
-      {open && (
-        <div
-          id={listboxId}
-          role="listbox"
-          style={needsScroll ? { maxHeight: `${exactMaxHeight}px` } : undefined}
-          className={cn(
-            'animate-popover-in absolute z-[700] min-w-[200px] w-full space-y-0.5 rounded-[20px] border border-border bg-card p-1.5 shadow-[0_14px_36px_rgba(24,24,27,0.12)]',
-            needsScroll ? 'overflow-y-auto' : 'overflow-hidden',
-            openUpward ? 'bottom-full mb-2' : 'top-full mt-2',
-            menuAlign === 'right' ? 'right-0' : 'left-0'
-          )}
-        >
-          {options.length === 0 ? (
-            <div className="px-3.5 py-2.5 text-xs text-muted-foreground">Tidak ada opsi</div>
-          ) : (
-            options.map((opt, idx) => {
-              const isSelected = opt.value === value;
-              const isHighlighted = idx === activeIndex;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  onMouseEnter={() => setActiveIndex(idx)}
-                  onClick={() => {
-                    onChange(opt.value);
-                    setOpen(false);
-                  }}
-                  className={cn(
-                    'flex w-full items-center justify-between gap-2 rounded-[14px] px-3.5 text-left text-sm transition-colors',
-                    hasDescriptions ? 'h-[56px]' : 'h-[44px]',
-                    isSelected
-                      ? 'bg-secondary font-medium text-secondary-foreground'
-                      : isHighlighted
-                        ? 'bg-muted text-foreground'
-                        : 'text-foreground hover:bg-muted/70'
-                  )}
-                >
-                  <span className="min-w-0 flex-1 truncate">
-                    <span className="block truncate">{opt.label}</span>
-                    {opt.description && (
-                      <span
-                        className={cn(
-                          'block truncate text-[11px]',
-                          isSelected ? 'text-white/70' : 'text-muted-foreground'
-                        )}
-                      >
-                        {opt.description}
-                      </span>
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            id={listboxId}
+            role="listbox"
+            style={{
+              top: coords.top,
+              left: coords.left,
+              width: coords.width,
+              ...(needsScroll ? { maxHeight: `${exactMaxHeight}px` } : {}),
+            }}
+            className={cn(
+              'animate-popover-in fixed z-[700] space-y-0.5 rounded-[20px] border border-border bg-card p-1.5 shadow-[0_14px_36px_rgba(24,24,27,0.14)]',
+              needsScroll ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden'
+            )}
+          >
+            {options.length === 0 ? (
+              <div className="px-3.5 py-2.5 text-xs text-muted-foreground">Tidak ada opsi</div>
+            ) : (
+              options.map((opt, idx) => {
+                const isSelected = opt.value === value;
+                const isHighlighted = idx === activeIndex;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onMouseEnter={() => setActiveIndex(idx)}
+                    onClick={() => {
+                      onChange(opt.value);
+                      setOpen(false);
+                    }}
+                    className={cn(
+                      'flex w-full items-center justify-between gap-2 rounded-[14px] px-3.5 text-left text-sm transition-colors',
+                      hasDescriptions ? 'h-[56px]' : 'h-[44px]',
+                      isSelected
+                        ? 'bg-secondary font-medium text-secondary-foreground'
+                        : isHighlighted
+                          ? 'bg-muted text-foreground'
+                          : 'text-foreground hover:bg-muted/70'
                     )}
-                  </span>
-                  {isSelected && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
-                </button>
-              );
-            })
-          )}
-        </div>
-      )}
+                  >
+                    <span className="min-w-0 flex-1 truncate">
+                      <span className="block truncate">{opt.label}</span>
+                      {opt.description && (
+                        <span
+                          className={cn(
+                            'block truncate text-[11px]',
+                            isSelected ? 'text-white/70' : 'text-muted-foreground'
+                          )}
+                        >
+                          {opt.description}
+                        </span>
+                      )}
+                    </span>
+                    {isSelected && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                  </button>
+                );
+              })
+            )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
