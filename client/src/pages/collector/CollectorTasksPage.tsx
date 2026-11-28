@@ -5,6 +5,7 @@ import {
   Calendar,
   Check,
   CheckCircle2,
+  ChevronLeft,
   ChevronRight,
   Copy,
   Eye,
@@ -54,6 +55,8 @@ import { DropPoint } from '@/types/spatial';
 
 type ManifestTab = 'all' | 'active' | 'available' | 'completed';
 
+const COMPLETED_PAGE_SIZE = 9;
+
 const SLOT_FILTER_OPTIONS = [
   { value: 'ALL', label: 'Semua Slot' },
   { value: 'MORNING', label: 'Pagi (08:00-12:00)' },
@@ -72,6 +75,13 @@ function buildWhatsAppUrl(phone: string, fullName: string, bookingCode: string):
 
 function formatRating(rating: number): string {
   return Number.isInteger(rating) ? String(rating) : rating.toFixed(1);
+}
+
+function estimateOrderPoints(order: OrderDto): number {
+  return order.items.reduce(
+    (sum, item) => sum + Math.round(item.estimatedWeightKg * item.pointsPerKgSnapshot),
+    0
+  );
 }
 
 const routePinIcon = L.divIcon({
@@ -97,14 +107,15 @@ export function CollectorTasksPage() {
   const [showRouteMap, setShowRouteMap] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
-  // Public Profile Modal (inspect citizen tier/badges OR own courier radar/badges)
+  // Public Profile Modal (inspect citizen tier/badges)
   const [selectedProfile, setSelectedProfile] = useState<PublicUserProfileDto | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
 
-  // Filter state
+  // Filter & pagination state
   const [activeTab, setActiveTab] = useState<ManifestTab>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [slotFilter, setSlotFilter] = useState<'ALL' | TimeSlot>('ALL');
+  const [completedPage, setCompletedPage] = useState(1);
   const lastOrderEventAt = useRealtimeStore((s) => s.lastOrderEventAt);
 
   const loadTasks = useCallback(async () => {
@@ -130,6 +141,10 @@ export function CollectorTasksPage() {
   useEffect(() => {
     void loadTasks();
   }, [loadTasks, lastOrderEventAt]);
+
+  useEffect(() => {
+    setCompletedPage(1);
+  }, [searchQuery, slotFilter, activeTab]);
 
   async function openPublicProfile(userId: string) {
     setProfileLoading(true);
@@ -216,6 +231,13 @@ export function CollectorTasksPage() {
     return { activeCount, activeLoadKg, completedCount, totalWeighedKg };
   }, [orders]);
 
+  // Priority #1 next stop for the Dark Focus Card (ON_THE_WAY first, then earliest ASSIGNED)
+  const priorityOrder = useMemo(() => {
+    const onTheWay = orders.find((o) => o.status === 'ON_THE_WAY');
+    if (onTheWay) return onTheWay;
+    return orders.find((o) => o.status === 'ASSIGNED') ?? null;
+  }, [orders]);
+
   function handleCopyCode(code: string) {
     void navigator.clipboard?.writeText(code);
     setCopiedCode(code);
@@ -265,6 +287,13 @@ export function CollectorTasksPage() {
     [orders, matchesSearchAndSlot]
   );
 
+  const totalCompletedPages = Math.max(1, Math.ceil(completedOrders.length / COMPLETED_PAGE_SIZE));
+  const safeCompletedPage = Math.min(completedPage, totalCompletedPages);
+  const paginatedCompleted = useMemo(() => {
+    const start = (safeCompletedPage - 1) * COMPLETED_PAGE_SIZE;
+    return completedOrders.slice(start, start + COMPLETED_PAGE_SIZE);
+  }, [completedOrders, safeCompletedPage]);
+
   const activePins = useMemo(
     () => activeOrders.filter((o) => o.pickupLat !== null && o.pickupLng !== null),
     [activeOrders]
@@ -292,10 +321,15 @@ export function CollectorTasksPage() {
     setActiveTab('all');
   }
 
+  const priorityMapsUrl =
+    priorityOrder && priorityOrder.pickupLat !== null && priorityOrder.pickupLng !== null
+      ? `https://www.google.com/maps/search/?api=1&query=${priorityOrder.pickupLat},${priorityOrder.pickupLng}`
+      : null;
+
   return (
     <div className="space-y-6">
       {/* Editorial Shift Header + Inline KPIs + Drop-Off CTA */}
-      <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
           <p className="text-sm font-medium text-muted-foreground">
             Manifest lapangan · Kota Bandung
@@ -336,103 +370,360 @@ export function CollectorTasksPage() {
         </div>
       </div>
 
-      {/* Compact Operational Shift Strip (keeps Active Pickups high on mobile; full gamification lives in /collector/performance) */}
+      {/* Top 5/7 Operational Command Bento Row (Left: Next Priority Stop Anchor | Right: Shift Load & Hub Telemetry) */}
       {loading ? (
-        <div className="ios-card flex flex-col gap-3 border border-border bg-card p-5 lg:flex-row lg:items-center lg:justify-between" aria-busy="true">
-          <span className="sr-only">Memuat ringkasan shift kurir...</span>
-          <div className="flex items-center gap-3.5">
-            <Skeleton className="h-11 w-11 shrink-0 rounded-2xl" />
+        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12" aria-busy="true">
+          <span className="sr-only">Memuat ringkasan manifest kurir...</span>
+          <div className="ios-card flex flex-col justify-between gap-4 border border-border bg-card p-5 sm:p-6 lg:col-span-5">
             <div className="space-y-2">
-              <Skeleton className="h-4 w-40 rounded-full" />
-              <Skeleton className="h-3.5 w-60 max-w-full rounded-full" />
+              <Skeleton className="h-3.5 w-32 rounded-full" />
+              <Skeleton className="h-6 w-48 rounded-full" />
+              <Skeleton className="h-4 w-full rounded-full" />
+            </div>
+            <Skeleton className="ios-subcard h-16 w-full" />
+            <div className="grid grid-cols-2 gap-2.5">
+              <Skeleton className="h-10 rounded-full" />
+              <Skeleton className="h-10 rounded-full" />
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <Skeleton className="h-9 w-44 rounded-full" />
-            <Skeleton className="h-10 w-40 rounded-full" />
+          <div className="ios-card flex flex-col justify-between gap-4 border border-border bg-card p-5 sm:p-6 lg:col-span-7">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-11 w-11 rounded-2xl" />
+                <div className="space-y-1.5">
+                  <Skeleton className="h-4 w-40 rounded-full" />
+                  <Skeleton className="h-3 w-28 rounded-full" />
+                </div>
+              </div>
+              <Skeleton className="h-9 w-36 rounded-full" />
+            </div>
+            <div className="grid grid-cols-3 gap-2.5">
+              <Skeleton className="ios-subcard h-20" />
+              <Skeleton className="ios-subcard h-20" />
+              <Skeleton className="ios-subcard h-20" />
+            </div>
+            <Skeleton className="ios-subcard h-12 w-full" />
           </div>
         </div>
       ) : (
-        <div className="space-y-3">
-          <div className="ios-card flex flex-col gap-4 border border-border bg-card p-5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex items-center gap-3.5">
-              <CollectorRankEmblem totalKg={metrics.totalWeighedKg} size={44} />
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-display text-sm font-bold text-foreground">
-                    Lv.{rankLevel} · {shiftStats.rankName}
-                  </p>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-background px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-foreground">
-                    <Star className="h-3 w-3 fill-[#8A5A12] text-[#8A5A12]" aria-hidden="true" />
-                    <span>
-                      {reputation?.averageRating !== null && reputation?.averageRating !== undefined
-                        ? `${formatRating(reputation.averageRating)} / 5 (${reputation.totalReviews})`
-                        : 'Kurir Baru'}
+        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+          {/* Left (5 cols): Matte Deep Charcoal Next-Stop Focus Card */}
+          <div className="ios-card flex flex-col justify-between gap-4 border border-[#27272A] bg-primary p-5 text-white selection:bg-white selection:text-foreground sm:p-6 lg:col-span-5">
+            {priorityOrder ? (
+              <>
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#94D2D6]">
+                      {priorityOrder.status === 'ON_THE_WAY' ? 'Sedang Menuju Lokasi' : 'Prioritas Berikutnya'}
                     </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="code-mono rounded-full border border-[#2E2E33] bg-[#202024] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                        {priorityOrder.bookingCode}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyCode(priorityOrder.bookingCode)}
+                        aria-label={`Salin kode ${priorityOrder.bookingCode}`}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[#2E2E33] bg-[#202024] p-0 leading-none text-[#D4D4D8] transition-colors hover:border-white/40 hover:text-white"
+                      >
+                        {copiedCode === priorityOrder.bookingCode ? (
+                          <Check className="block h-3 w-3 shrink-0 text-[#94D2D6]" aria-hidden="true" />
+                        ) : (
+                          <Copy className="block h-3 w-3 shrink-0" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => void openPublicProfile(priorityOrder.user.id)}
+                      className="group inline-flex max-w-full items-center gap-1 text-left font-display text-lg font-bold text-white transition-colors hover:text-[#94D2D6]"
+                    >
+                      <span className="truncate">{priorityOrder.user.fullName}</span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-[#A1A1AA] group-hover:text-[#94D2D6]" aria-hidden="true" />
+                    </button>
+                    <p className="mt-1 flex items-start gap-2 text-xs leading-relaxed text-[#D4D4D8]">
+                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#94D2D6]" aria-hidden="true" />
+                      <span className="line-clamp-2">{priorityOrder.pickupAddress}</span>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="ios-subcard flex items-center justify-between gap-3 border border-[#27272A] bg-[#202024] px-4 py-3 text-xs">
+                  <span className="tabular-data text-[#D4D4D8]">
+                    {TIME_SLOT_LABELS[priorityOrder.timeSlot]}
+                  </span>
+                  <span className="tabular-data font-bold text-[#94D2D6]">
+                    Est. {formatKg(priorityOrder.totalEstimatedWeightKg, 1)}
                   </span>
                 </div>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Beban rute aktif{' '}
-                  <strong className="tabular-data text-foreground">
-                    {formatKg(metrics.activeLoadKg, 1)}
-                  </strong>
-                  {' · '}Tepat waktu{' '}
-                  <strong className="tabular-data text-[#155E63]">{reputation?.onTimeRate ?? 100}%</strong>
-                </p>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  {priorityMapsUrl ? (
+                    <Button
+                      asChild
+                      variant="ghost"
+                      size="default"
+                      className="border border-[#2E2E33] bg-[#202024] text-white hover:bg-[#2A2A2F] hover:text-white"
+                    >
+                      <a href={priorityMapsUrl} target="_blank" rel="noopener noreferrer">
+                        <Navigation className="h-4 w-4 text-[#94D2D6]" aria-hidden="true" />
+                        <span>Rute Maps</span>
+                      </a>
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="default"
+                      onClick={() => setDetailTarget(priorityOrder)}
+                      className="border border-[#2E2E33] bg-[#202024] text-white hover:bg-[#2A2A2F] hover:text-white"
+                    >
+                      <Eye className="h-4 w-4 text-[#94D2D6]" aria-hidden="true" />
+                      <span>Detail</span>
+                    </Button>
+                  )}
+
+                  {priorityOrder.status === 'ON_THE_WAY' ? (
+                    <Button
+                      type="button"
+                      variant="inverse"
+                      size="default"
+                      onClick={() => setWeighTarget(priorityOrder)}
+                    >
+                      <Scale className="h-4 w-4" aria-hidden="true" />
+                      <span>Timbang</span>
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="inverse"
+                      size="default"
+                      disabled={startingId === priorityOrder.id}
+                      onClick={() => void handleStartTrip(priorityOrder)}
+                    >
+                      {startingId === priorityOrder.id ? (
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Truck className="h-4 w-4" aria-hidden="true" />
+                      )}
+                      <span>Mulai Jalan</span>
+                    </Button>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-medium text-[#94D2D6]">Status Manifest</p>
+                    <h2 className="mt-1 font-display text-xl font-bold text-white">
+                      Rute Aktif Kosong
+                    </h2>
+                    <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
+                      {availableOrders.length > 0
+                        ? `Ada ${availableOrders.length} pesanan Jemput Rumah warga siap Anda ambil ke manifest.`
+                        : 'Belum ada penjemputan aktif. Pesanan baru dari warga atau Admin akan muncul otomatis.'}
+                    </p>
+                  </div>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#2E2E33] bg-[#222226] text-[#94D2D6]">
+                    <Truck className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Button
+                    type="button"
+                    variant="inverse"
+                    size="default"
+                    disabled={availableOrders.length === 0}
+                    onClick={() => setActiveTab('available')}
+                  >
+                    <Hand className="h-4 w-4" aria-hidden="true" />
+                    <span>Tersedia ({availableOrders.length})</span>
+                  </Button>
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="default"
+                    className="border border-[#2E2E33] bg-[#202024] text-white hover:bg-[#2A2A2F] hover:text-white"
+                  >
+                    <Link to="/collector/dropoff">
+                      <QrCode className="h-4 w-4 text-[#94D2D6]" aria-hidden="true" />
+                      <span>Loket QR</span>
+                    </Link>
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Right (7 cols): Shift Load, Target & Hub Capacity Telemetry */}
+          <div className="ios-card flex flex-col justify-between gap-4 border border-border bg-card p-5 sm:p-6 lg:col-span-7">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-3">
+                <CollectorRankEmblem totalKg={metrics.totalWeighedKg} size={44} />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-display text-sm font-bold text-foreground">
+                      Lv.{rankLevel} · {shiftStats.rankName}
+                    </p>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-background px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-foreground">
+                      <Star className="h-3 w-3 fill-[#8A5A12] text-[#8A5A12]" aria-hidden="true" />
+                      <span>
+                        {reputation?.averageRating !== null && reputation?.averageRating !== undefined
+                          ? `${formatRating(reputation.averageRating)} / 5`
+                          : 'Kurir Baru'}
+                      </span>
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Ringkasan kapasitas muatan, target shift, dan kondisi hub Bandung.
+                  </p>
+                </div>
               </div>
+
+              <Button asChild variant="outline" size="sm" className="w-full shrink-0 sm:w-auto">
+                <Link to="/collector/performance">
+                  <span>Pencapaian &amp; Performa</span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
+                </Link>
+              </Button>
             </div>
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-              <div className="w-full space-y-1.5 sm:w-52">
-                <div className="flex items-center justify-between text-xs">
+            {/* 3 Telemetry Subcards */}
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <div className="ios-subcard bg-background p-3.5">
+                <p className="text-[11px] font-medium text-muted-foreground">Beban muatan aktif</p>
+                <p className="tabular-data mt-1 font-display text-lg font-bold text-foreground">
+                  {formatKg(metrics.activeLoadKg, 1)}
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  dari {metrics.activeCount} titik jemput
+                </p>
+              </div>
+
+              <div className="ios-subcard flex flex-col justify-between bg-background p-3.5">
+                <div className="flex items-center justify-between text-[11px]">
                   <span className="font-medium text-muted-foreground">Target shift</span>
-                  <span className="tabular-data font-bold text-foreground">
-                    {shiftStats.completedCount}/{shiftStats.shiftTarget} selesai
-                  </span>
+                  <span className="tabular-data font-bold text-[#155E63]">{shiftStats.shiftPercent}%</span>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                <p className="tabular-data mt-1 font-display text-lg font-bold text-foreground">
+                  {shiftStats.completedCount}/{shiftStats.shiftTarget}
+                </p>
+                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
                   <div
-                    className="h-full rounded-full bg-[#155E63] transition-all duration-300"
+                    className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
                     style={{ width: `${shiftStats.shiftPercent}%` }}
                   />
                 </div>
               </div>
 
-              <Button asChild variant="outline" size="default" className="w-full shrink-0 sm:w-auto">
-                <Link to="/collector/performance">
-                  <span>Pencapaian &amp; Performa</span>
-                  <ArrowUpRight className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
-                </Link>
-              </Button>
+              <div className="ios-subcard bg-background p-3.5">
+                <p className="text-[11px] font-medium text-muted-foreground">Ketepatan jadwal</p>
+                <p className="tabular-data mt-1 font-display text-lg font-bold text-[#155E63]">
+                  {reputation?.onTimeRate ?? 100}%
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  Penyelesaian {reputation?.completionRate ?? 100}%
+                </p>
+              </div>
+            </div>
+
+            {/* Bottom Hub Status + Route Map Toggle */}
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              {crowdedDropPoints.length > 0 ? (
+                <div className="ios-subcard flex flex-1 items-center justify-between gap-2 border border-[#8A5A12]/25 bg-[#FBF3E4] px-3.5 py-2.5 text-xs text-[#8A5A12]">
+                  <span className="flex items-center gap-2 truncate">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">
+                      <strong>Hub padat:</strong>{' '}
+                      {crowdedDropPoints.map((dp) => `${dp.name} (${Math.round(dp.occupancyPercent)}%)`).join(', ')}
+                    </span>
+                  </span>
+                  <Link to="/collector/drop-points" className="shrink-0 font-semibold underline">
+                    Peta
+                  </Link>
+                </div>
+              ) : (
+                <div className="ios-subcard flex flex-1 items-center justify-between gap-2 bg-background px-3.5 py-2.5 text-xs text-muted-foreground">
+                  <span className="flex items-center gap-2 truncate">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#155E63]" aria-hidden="true" />
+                    <span className="truncate">
+                      Seluruh <strong className="text-foreground">{dropPoints.length} hub Bandung</strong> kapasitas normal
+                    </span>
+                  </span>
+                  <Link
+                    to="/collector/drop-points"
+                    className="shrink-0 font-semibold text-[#155E63] hover:underline"
+                  >
+                    Peta Hub
+                  </Link>
+                </div>
+              )}
+
+              {activePins.length > 0 && (
+                <Button
+                  type="button"
+                  variant={showRouteMap ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setShowRouteMap((prev) => !prev)}
+                  className="w-full shrink-0 sm:w-auto"
+                >
+                  <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{showRouteMap ? 'Tutup Peta Rute' : `Peta Rute (${activePins.length})`}</span>
+                </Button>
+              )}
             </div>
           </div>
-
-          {crowdedDropPoints.length > 0 && (
-            <div className="ios-subcard flex flex-col gap-2 border border-[#8A5A12]/25 bg-[#FBF3E4] px-4 py-3 text-xs text-[#8A5A12] sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-2.5 sm:items-center">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 sm:mt-0" aria-hidden="true" />
-                <span>
-                  <strong>Perhatian kapasitas hub:</strong>{' '}
-                  {crowdedDropPoints
-                    .map((dp) => `${dp.name} (${Math.round(dp.occupancyPercent)}%)`)
-                    .join(', ')}{' '}
-                  sedang padat.
-                </span>
-              </div>
-              <Link
-                to="/collector/drop-points"
-                className="inline-flex shrink-0 items-center gap-1 font-semibold underline underline-offset-2 hover:text-foreground"
-              >
-                <span>Cek Peta Hub</span>
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-          )}
         </div>
       )}
 
-      {/* Concentric Quick Tabs + Search + Slot Filter Toolbar (mirrors UserOrdersPage) */}
-      <div className="relative z-20 flex flex-col justify-between gap-2.5 rounded-[26px] border border-border bg-card p-2 lg:flex-row lg:items-center lg:rounded-full">
+      {/* Collapsible Route Map (only when toggled) */}
+      {showRouteMap && activePins.length > 0 && (
+        <div className="ios-card overflow-hidden border border-border bg-card p-2">
+          <div className="h-72 w-full overflow-hidden rounded-[22px]">
+            <MapContainer
+              center={[activePins[0].pickupLat!, activePins[0].pickupLng!]}
+              zoom={13}
+              className="h-full w-full"
+            >
+              <TileLayer
+                attribution="&copy; OpenStreetMap contributors"
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              />
+              {activePins.map((ord) => (
+                <Marker
+                  key={ord.id}
+                  position={[ord.pickupLat!, ord.pickupLng!]}
+                  icon={routePinIcon}
+                >
+                  <Popup>
+                    <div className="space-y-1 text-xs">
+                      <p className="code-mono font-bold text-foreground">{ord.bookingCode}</p>
+                      <p className="font-semibold text-foreground">{ord.user.fullName}</p>
+                      <p className="text-muted-foreground">{ord.pickupAddress}</p>
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${ord.pickupLat},${ord.pickupLng}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-block pt-1 font-semibold text-[#155E63] underline"
+                      >
+                        Buka Google Maps
+                      </a>
+                    </div>
+                  </Popup>
+                </Marker>
+              ))}
+            </MapContainer>
+          </div>
+        </div>
+      )}
+
+      {/* Clean .ios-card Quick Tabs + Search + Slot Filter Toolbar (consistent squircle corners, never full-pill) */}
+      <div className="ios-card flex flex-col justify-between gap-2.5 border border-border bg-card p-2.5 lg:flex-row lg:items-center">
         <div className="grid shrink-0 grid-cols-2 gap-1 sm:grid-cols-4 lg:inline-flex lg:gap-1">
           {[
             {
@@ -448,7 +739,7 @@ export function CollectorTasksPage() {
               type="button"
               onClick={() => setActiveTab(tabItem.key)}
               className={cn(
-                'tabular-data inline-flex h-10 items-center justify-center rounded-full px-3.5 text-xs font-semibold transition-colors sm:text-sm',
+                'tabular-data inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full px-3.5 text-xs font-semibold transition-colors sm:text-sm',
                 activeTab === tabItem.key
                   ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -478,9 +769,9 @@ export function CollectorTasksPage() {
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="Hapus pencarian"
-                className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+                className="absolute right-2 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-muted p-0 leading-none text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
               >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <X className="block h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -527,15 +818,15 @@ export function CollectorTasksPage() {
                   <Skeleton className="h-5 w-44 rounded-full" />
                   <Skeleton className="h-3.5 w-56 rounded-full" />
                 </div>
-                <Skeleton className="h-10 w-full rounded-2xl" />
+                <Skeleton className="ios-subcard h-20 w-full" />
                 <div className="flex gap-1.5">
                   <Skeleton className="h-6 w-32 rounded-full" />
                   <Skeleton className="h-6 w-20 rounded-full" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2 border-t border-border/80 pt-4">
-                <Skeleton className="h-11 w-full rounded-full" />
-                <Skeleton className="h-11 w-full rounded-full" />
+                <Skeleton className="h-10 w-full rounded-full" />
+                <Skeleton className="h-10 w-full rounded-full" />
               </div>
             </div>
           ))}
@@ -576,78 +867,19 @@ export function CollectorTasksPage() {
       ) : (
         <div className="space-y-7">
           {/* Active Pickup Queue */}
-          {showActiveSection && (activeOrders.length > 0 || activeTab === 'active') && (
+          {showActiveSection && activeOrders.length > 0 && (
             <section className="space-y-3.5">
-              <div className="flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap items-center gap-3">
-                  <h2 className="font-display text-base font-bold text-foreground">
-                    Tugas Jemput Aktif{' '}
-                    <span className="tabular-data ml-1 text-sm font-medium text-muted-foreground">
-                      ({activeOrders.length})
-                    </span>
-                  </h2>
-                  {activePins.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowRouteMap((prev) => !prev)}
-                      className={cn(
-                        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
-                        showRouteMap
-                          ? 'border-[#18181B] bg-[#18181B] text-white'
-                          : 'border-border bg-card text-foreground hover:border-primary'
-                      )}
-                    >
-                      <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>
-                        {showRouteMap ? 'Sembunyikan Peta Rute' : `Peta Rute (${activePins.length})`}
-                      </span>
-                    </button>
-                  )}
-                </div>
+              <div className="flex flex-col gap-0.5 px-1 sm:flex-row sm:items-center sm:justify-between">
+                <h2 className="font-display text-base font-bold text-foreground">
+                  Tugas Jemput Aktif{' '}
+                  <span className="tabular-data ml-1 text-sm font-medium text-muted-foreground">
+                    ({activeOrders.length})
+                  </span>
+                </h2>
                 <span className="text-xs text-muted-foreground">
-                  Prioritaskan order berstatus Menuju Lokasi · klik nama warga untuk cek tier &amp; lencana
+                  Klik nama warga untuk cek Eco-Tier &amp; lencana publik
                 </span>
               </div>
-
-              {showRouteMap && activePins.length > 0 && (
-                <div className="ios-card overflow-hidden border border-border bg-card p-2">
-                  <div className="h-72 w-full overflow-hidden rounded-[22px]">
-                    <MapContainer
-                      center={[activePins[0].pickupLat!, activePins[0].pickupLng!]}
-                      zoom={13}
-                      className="h-full w-full"
-                    >
-                      <TileLayer
-                        attribution="&copy; OpenStreetMap contributors"
-                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                      />
-                      {activePins.map((ord) => (
-                        <Marker
-                          key={ord.id}
-                          position={[ord.pickupLat!, ord.pickupLng!]}
-                          icon={routePinIcon}
-                        >
-                          <Popup>
-                            <div className="space-y-1 text-xs">
-                              <p className="code-mono font-bold text-foreground">{ord.bookingCode}</p>
-                              <p className="font-semibold text-foreground">{ord.user.fullName}</p>
-                              <p className="text-muted-foreground">{ord.pickupAddress}</p>
-                              <a
-                                href={`https://www.google.com/maps/search/?api=1&query=${ord.pickupLat},${ord.pickupLng}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-block pt-1 font-semibold text-[#155E63] underline"
-                              >
-                                Buka Google Maps
-                              </a>
-                            </div>
-                          </Popup>
-                        </Marker>
-                      ))}
-                    </MapContainer>
-                  </div>
-                </div>
-              )}
 
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 {activeOrders.map((order) => {
@@ -656,6 +888,7 @@ export function CollectorTasksPage() {
                     order.pickupLat !== null && order.pickupLng !== null
                       ? `https://www.google.com/maps/search/?api=1&query=${order.pickupLat},${order.pickupLng}`
                       : null;
+                  const estPts = estimateOrderPoints(order);
 
                   return (
                     <article
@@ -667,34 +900,24 @@ export function CollectorTasksPage() {
                     >
                       <div className="space-y-3.5">
                         <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5">
-                            <span className="code-mono rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
+                          <div className="flex items-center gap-2">
+                            <span className="code-mono rounded-full bg-background px-3 py-1 text-xs font-semibold text-foreground">
                               {order.bookingCode}
                             </span>
                             <button
                               type="button"
                               onClick={() => handleCopyCode(order.bookingCode)}
                               aria-label={`Salin kode ${order.bookingCode}`}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                              className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card p-0 leading-none text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
                             >
                               {copiedCode === order.bookingCode ? (
-                                <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
+                                <Check className="block h-3 w-3 shrink-0 text-[#155E63]" aria-hidden="true" />
                               ) : (
-                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                <Copy className="block h-3 w-3 shrink-0" aria-hidden="true" />
                               )}
                             </button>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setDetailTarget(order)}
-                              className="inline-flex h-7 items-center gap-1 rounded-full border border-border bg-card px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-primary"
-                            >
-                              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Detail</span>
-                            </button>
-                            <OrderStatusBadge status={order.status} />
-                          </div>
+                          <OrderStatusBadge status={order.status} />
                         </div>
 
                         <div className="flex items-start justify-between gap-3">
@@ -731,19 +954,22 @@ export function CollectorTasksPage() {
                             </div>
                           </div>
                           <div className="shrink-0 text-right">
-                            <p className="text-[11px] text-muted-foreground">Estimasi</p>
-                            <p className="font-display text-sm font-bold tabular-nums text-foreground">
+                            <p className="tabular-data font-display text-sm font-bold text-foreground">
                               {formatKg(order.totalEstimatedWeightKg, 1)}
+                            </p>
+                            <p className="tabular-data text-[11px] font-semibold text-[#155E63]">
+                              ~{formatPoints(estPts)}
                             </p>
                           </div>
                         </div>
 
-                        <div className="space-y-1.5 text-sm text-foreground/85">
-                          <p className="flex items-start gap-2">
+                        {/* Structured Location & Schedule Subcard */}
+                        <div className="ios-subcard space-y-1.5 bg-background p-3.5 text-xs">
+                          <p className="flex items-start gap-2 text-sm font-medium text-foreground">
                             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#155E63]" aria-hidden="true" />
                             <span className="line-clamp-2 leading-snug">{order.pickupAddress}</span>
                           </p>
-                          <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <p className="flex items-center gap-2 text-muted-foreground">
                             <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                             <span className="tabular-data">
                               {new Date(order.scheduledDate).toLocaleDateString('id-ID', {
@@ -755,7 +981,7 @@ export function CollectorTasksPage() {
                             </span>
                           </p>
                           {order.userNotes && (
-                            <p className="ios-subcard line-clamp-2 bg-background px-3.5 py-2 text-xs text-foreground">
+                            <p className="line-clamp-2 border-t border-border/70 pt-1.5 text-foreground/85">
                               <span className="font-semibold">Catatan:</span> {order.userNotes}
                             </p>
                           )}
@@ -779,15 +1005,24 @@ export function CollectorTasksPage() {
                         </div>
                       </div>
 
-                      {/* Field Action Buttons */}
-                      <div className="mt-5 flex flex-col gap-2 border-t border-border/80 pt-4">
-                        <div className="flex flex-col gap-2 sm:flex-row">
+                      {/* Standardized size="default" (40px) Action Bar */}
+                      <div className="mt-4 flex flex-col gap-2 border-t border-border/80 pt-4">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="default"
+                            onClick={() => setDetailTarget(order)}
+                          >
+                            <Eye className="h-4 w-4" aria-hidden="true" />
+                            <span>Detail</span>
+                          </Button>
+
                           {mapsUrl && (
-                            <Button asChild variant="outline" size="default" className="flex-1">
+                            <Button asChild variant="outline" size="default">
                               <a href={mapsUrl} target="_blank" rel="noopener noreferrer">
                                 <Navigation className="h-4 w-4 text-[#155E63]" aria-hidden="true" />
-                                <span>Google Maps</span>
-                                <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                                <span>Maps</span>
                               </a>
                             </Button>
                           )}
@@ -817,17 +1052,19 @@ export function CollectorTasksPage() {
                         </div>
 
                         {order.status === 'ASSIGNED' && (
-                          <button
+                          <Button
                             type="button"
+                            variant="ghost"
+                            size="sm"
                             onClick={() => {
                               setDeclineTarget(order);
                               setDeclineReason('');
                             }}
-                            className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-full text-xs font-semibold text-muted-foreground transition-colors hover:bg-destructive-soft hover:text-destructive-ink"
+                            className="w-full text-muted-foreground hover:bg-destructive-soft hover:text-destructive-ink"
                           >
                             <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Tolak &amp; Kembalikan ke Antrean</span>
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </article>
@@ -853,126 +1090,131 @@ export function CollectorTasksPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                {filteredAvailable.map((order) => (
-                  <article
-                    key={order.id}
-                    className="ios-card flex flex-col justify-between border border-border bg-card p-5 sm:p-6"
-                  >
-                    <div className="space-y-3.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <span className="code-mono rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
-                            {order.bookingCode}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopyCode(order.bookingCode)}
-                            aria-label={`Salin kode ${order.bookingCode}`}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                          >
-                            {copiedCode === order.bookingCode ? (
-                              <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
-                            ) : (
-                              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                            )}
-                          </button>
-                        </div>
-                        <OrderStatusBadge status={order.status} />
-                      </div>
-
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <button
-                            type="button"
-                            onClick={() => void openPublicProfile(order.user.id)}
-                            className="group inline-flex max-w-full items-center gap-1 text-left font-display text-base font-bold text-foreground transition-colors hover:text-[#155E63]"
-                            title="Lihat profil & Eco-Tier warga"
-                          >
-                            <span className="truncate">{order.user.fullName}</span>
-                            <ChevronRight
-                              className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-[#155E63]"
-                              aria-hidden="true"
-                            />
-                          </button>
-                          <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
-                            {order.user.phone}
-                          </p>
-                        </div>
-                        <div className="shrink-0 text-right">
-                          <p className="text-[11px] text-muted-foreground">Estimasi</p>
-                          <p className="font-display text-sm font-bold tabular-nums text-foreground">
-                            {formatKg(order.totalEstimatedWeightKg, 1)}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5 text-sm text-foreground/85">
-                        <p className="flex items-start gap-2">
-                          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#155E63]" aria-hidden="true" />
-                          <span className="line-clamp-2 leading-snug">{order.pickupAddress}</span>
-                        </p>
-                        <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <Calendar className="h-3.5 w-3.5 shrink-0 text-[#67676F]" aria-hidden="true" />
-                          <span className="tabular-data">
-                            {new Date(order.scheduledDate).toLocaleDateString('id-ID', {
-                              day: 'numeric',
-                              month: 'short',
-                              year: 'numeric',
-                            })}{' '}
-                            · {TIME_SLOT_LABELS[order.timeSlot]}
-                          </span>
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 overflow-hidden">
-                        {order.items[0] && (
-                          <span className="min-w-0 truncate rounded-full bg-background px-3 py-1 text-xs font-medium text-foreground/85">
-                            {order.items[0].wasteCategory.name}{' '}
-                            <span className="tabular-data text-muted-foreground">
-                              {formatKg(order.items[0].estimatedWeightKg, 1)}
+                {filteredAvailable.map((order) => {
+                  const estPts = estimateOrderPoints(order);
+                  return (
+                    <article
+                      key={order.id}
+                      className="ios-card flex flex-col justify-between border border-border bg-card p-5 sm:p-6"
+                    >
+                      <div className="space-y-3.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="code-mono rounded-full bg-background px-3 py-1 text-xs font-semibold text-foreground">
+                              {order.bookingCode}
                             </span>
-                          </span>
-                        )}
-                        {order.items.length > 1 && (
-                          <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
-                            +{order.items.length - 1} lainnya
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyCode(order.bookingCode)}
+                              aria-label={`Salin kode ${order.bookingCode}`}
+                              className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card p-0 leading-none text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
+                            >
+                              {copiedCode === order.bookingCode ? (
+                                <Check className="block h-3 w-3 shrink-0 text-[#155E63]" aria-hidden="true" />
+                              ) : (
+                                <Copy className="block h-3 w-3 shrink-0" aria-hidden="true" />
+                              )}
+                            </button>
+                          </div>
+                          <OrderStatusBadge status={order.status} />
+                        </div>
 
-                    <div className="mt-5 flex flex-col gap-2 border-t border-border/80 pt-4 sm:flex-row">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="default"
-                        className="sm:w-auto"
-                        onClick={() => setDetailTarget(order)}
-                      >
-                        <Eye className="h-4 w-4" aria-hidden="true" />
-                        <span>Detail</span>
-                      </Button>
-                      <Button
-                        size="default"
-                        className="flex-1"
-                        disabled={claimingId === order.id}
-                        onClick={() => void handleClaimOrder(order)}
-                      >
-                        {claimingId === order.id ? (
-                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                        ) : (
-                          <Hand className="h-4 w-4" aria-hidden="true" />
-                        )}
-                        <span>Terima &amp; Ambil Tugas</span>
-                      </Button>
-                    </div>
-                  </article>
-                ))}
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <button
+                              type="button"
+                              onClick={() => void openPublicProfile(order.user.id)}
+                              className="group inline-flex max-w-full items-center gap-1 text-left font-display text-base font-bold text-foreground transition-colors hover:text-[#155E63]"
+                              title="Lihat profil & Eco-Tier warga"
+                            >
+                              <span className="truncate">{order.user.fullName}</span>
+                              <ChevronRight
+                                className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-[#155E63]"
+                                aria-hidden="true"
+                              />
+                            </button>
+                            <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+                              {order.user.phone}
+                            </p>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <p className="tabular-data font-display text-sm font-bold text-foreground">
+                              {formatKg(order.totalEstimatedWeightKg, 1)}
+                            </p>
+                            <p className="tabular-data text-[11px] font-semibold text-[#155E63]">
+                              ~{formatPoints(estPts)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="ios-subcard space-y-1.5 bg-background p-3.5 text-xs">
+                          <p className="flex items-start gap-2 text-sm font-medium text-foreground">
+                            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#155E63]" aria-hidden="true" />
+                            <span className="line-clamp-2 leading-snug">{order.pickupAddress}</span>
+                          </p>
+                          <p className="flex items-center gap-2 text-muted-foreground">
+                            <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span className="tabular-data">
+                              {new Date(order.scheduledDate).toLocaleDateString('id-ID', {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                              })}{' '}
+                              · {TIME_SLOT_LABELS[order.timeSlot]}
+                            </span>
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 overflow-hidden">
+                          {order.items[0] && (
+                            <span className="min-w-0 truncate rounded-full bg-background px-3 py-1 text-xs font-medium text-foreground/85">
+                              {order.items[0].wasteCategory.name}{' '}
+                              <span className="tabular-data text-muted-foreground">
+                                {formatKg(order.items[0].estimatedWeightKg, 1)}
+                              </span>
+                            </span>
+                          )}
+                          {order.items.length > 1 && (
+                            <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
+                              +{order.items.length - 1} lainnya
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="mt-4 flex flex-col gap-2 border-t border-border/80 pt-4 sm:flex-row">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="default"
+                          className="sm:w-auto"
+                          onClick={() => setDetailTarget(order)}
+                        >
+                          <Eye className="h-4 w-4" aria-hidden="true" />
+                          <span>Detail</span>
+                        </Button>
+                        <Button
+                          size="default"
+                          className="flex-1"
+                          disabled={claimingId === order.id}
+                          onClick={() => void handleClaimOrder(order)}
+                        >
+                          {claimingId === order.id ? (
+                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                          ) : (
+                            <Hand className="h-4 w-4" aria-hidden="true" />
+                          )}
+                          <span>Terima &amp; Ambil Tugas</span>
+                        </Button>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             </section>
           )}
 
-          {/* Completed Manifest History */}
+          {/* Completed Manifest History (paginated 9 per page) */}
           {showCompletedSection && completedOrders.length > 0 && (
             <section className="space-y-3.5">
               <div className="flex items-center justify-between px-1">
@@ -985,27 +1227,27 @@ export function CollectorTasksPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {completedOrders.map((order) => (
+                {paginatedCompleted.map((order) => (
                   <article
                     key={order.id}
                     className="ios-card flex flex-col justify-between border border-border bg-card p-5 sm:p-6"
                   >
-                    <div className="space-y-3.5">
+                    <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <span className="code-mono rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
+                        <div className="flex items-center gap-2">
+                          <span className="code-mono rounded-full bg-background px-3 py-1 text-xs font-semibold text-foreground">
                             {order.bookingCode}
                           </span>
                           <button
                             type="button"
                             onClick={() => handleCopyCode(order.bookingCode)}
                             aria-label={`Salin kode ${order.bookingCode}`}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                            className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card p-0 leading-none text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
                           >
                             {copiedCode === order.bookingCode ? (
-                              <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
+                              <Check className="block h-3 w-3 shrink-0 text-[#155E63]" aria-hidden="true" />
                             ) : (
-                              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                              <Copy className="block h-3 w-3 shrink-0" aria-hidden="true" />
                             )}
                           </button>
                         </div>
@@ -1071,6 +1313,41 @@ export function CollectorTasksPage() {
                   </article>
                 ))}
               </div>
+
+              {totalCompletedPages > 1 && (
+                <div className="flex flex-col items-center justify-between gap-3 pt-2 sm:flex-row">
+                  <p className="tabular-data text-xs text-muted-foreground">
+                    Menampilkan {(safeCompletedPage - 1) * COMPLETED_PAGE_SIZE + 1}–
+                    {Math.min(safeCompletedPage * COMPLETED_PAGE_SIZE, completedOrders.length)} dari{' '}
+                    {completedOrders.length} riwayat
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={safeCompletedPage <= 1}
+                      onClick={() => setCompletedPage((p) => Math.max(1, p - 1))}
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Sebelumnya</span>
+                    </Button>
+                    <span className="tabular-data px-2 text-xs font-semibold text-foreground">
+                      {safeCompletedPage} / {totalCompletedPages}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={safeCompletedPage >= totalCompletedPages}
+                      onClick={() => setCompletedPage((p) => Math.min(totalCompletedPages, p + 1))}
+                    >
+                      <span>Berikutnya</span>
+                      <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Button>
+                  </div>
+                </div>
+              )}
             </section>
           )}
         </div>
@@ -1082,6 +1359,7 @@ export function CollectorTasksPage() {
         onClose={() => setWeighTarget(null)}
         onCompleted={() => {
           setWeighTarget(null);
+          setDetailTarget(null);
           void loadTasks();
         }}
       />
@@ -1110,9 +1388,9 @@ export function CollectorTasksPage() {
                   }
                 }}
                 aria-label="Tutup"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full p-0 leading-none text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
-                <X className="h-4 w-4" aria-hidden="true" />
+                <X className="block h-4 w-4 shrink-0" aria-hidden="true" />
               </button>
             </div>
             <p className="mt-1.5 text-sm text-muted-foreground">
@@ -1163,41 +1441,38 @@ export function CollectorTasksPage() {
         )}
       </Modal>
 
-      {/* Collector Order Detail Modal */}
+      {/* Collector Order Detail Modal (stays mounted calmly behind Citizen Profile / Weighing sub-modals) */}
       <Modal
         open={Boolean(detailTarget)}
         onClose={() => setDetailTarget(null)}
+        canClose={!weighTarget && !selectedProfile && !profileLoading}
         ariaLabel={`Detail Pesanan ${detailTarget?.bookingCode ?? ''}`}
       >
         {detailTarget && (
           <>
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="code-mono rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="code-mono rounded-full bg-background px-3 py-1 text-xs font-semibold text-foreground">
                     {detailTarget.bookingCode}
                   </span>
                   <button
                     type="button"
                     onClick={() => handleCopyCode(detailTarget.bookingCode)}
                     aria-label={`Salin kode ${detailTarget.bookingCode}`}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card p-0 leading-none text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
                   >
                     {copiedCode === detailTarget.bookingCode ? (
-                      <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
+                      <Check className="block h-3 w-3 shrink-0 text-[#155E63]" aria-hidden="true" />
                     ) : (
-                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Copy className="block h-3 w-3 shrink-0" aria-hidden="true" />
                     )}
                   </button>
                   <OrderStatusBadge status={detailTarget.status} />
                 </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    const citizenId = detailTarget.user.id;
-                    setDetailTarget(null);
-                    void openPublicProfile(citizenId);
-                  }}
+                  onClick={() => void openPublicProfile(detailTarget.user.id)}
                   className="group inline-flex items-center gap-1 pt-0.5 text-left font-display text-lg font-bold text-foreground transition-colors hover:text-[#155E63]"
                 >
                   <span>{detailTarget.user.fullName}</span>
@@ -1230,9 +1505,9 @@ export function CollectorTasksPage() {
                 type="button"
                 onClick={() => setDetailTarget(null)}
                 aria-label="Tutup detail pesanan"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full p-0 leading-none text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
-                <X className="h-4 w-4" aria-hidden="true" />
+                <X className="block h-4 w-4 shrink-0" aria-hidden="true" />
               </button>
             </div>
 
@@ -1341,11 +1616,7 @@ export function CollectorTasksPage() {
                 <Button
                   type="button"
                   size="default"
-                  onClick={() => {
-                    const target = detailTarget;
-                    setDetailTarget(null);
-                    setWeighTarget(target);
-                  }}
+                  onClick={() => setWeighTarget(detailTarget)}
                   className="w-full sm:w-auto"
                 >
                   <Scale className="h-4 w-4" aria-hidden="true" />
@@ -1357,7 +1628,7 @@ export function CollectorTasksPage() {
         )}
       </Modal>
 
-      {/* Public Profile Modal (inspect citizen Eco-Tier/badges OR own courier radar/badges) */}
+      {/* Public Profile Modal (stacks over Detail Modal with zero re-animation) */}
       <PublicProfileModal
         profile={selectedProfile}
         loading={profileLoading}
