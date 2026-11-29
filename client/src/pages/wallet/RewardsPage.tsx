@@ -35,6 +35,9 @@ const CATEGORY_META: Record<
     label: string;
     icon: typeof Ticket;
     bannerBg: string;
+    arcFill: string;
+    pillBg: string;
+    pillIcon: string;
     iconBg: string;
     steps: string[];
     claimHintPending: string;
@@ -44,41 +47,50 @@ const CATEGORY_META: Record<
   VOUCHER: {
     label: 'Voucher',
     icon: Ticket,
-    bannerBg: 'bg-[#E9F4F4]',
-    iconBg: 'bg-card text-[#155E63]',
+    bannerBg: 'bg-card',
+    arcFill: '#EAF7F0',
+    pillBg: 'bg-primary-soft text-tertiary',
+    pillIcon: 'text-primary',
+    iconBg: 'bg-primary-soft text-primary',
     steps: [
-      'Tentukan jumlah voucher lalu klik Tukar Poin untuk mendapatkan kode klaim (RWD-XXXX).',
-      'Tunggu verifikasi admin hingga status klaim berubah menjadi Terpenuhi.',
-      'Tunjukkan atau masukkan kode klaim di kasir maupun aplikasi mitra resmi.',
+      'Pilih jumlah voucher lalu klik Tukar Poin untuk menerbitkan kode klaim (RWD-XXXX).',
+      'Tunggu verifikasi admin hingga status berubah menjadi Terpenuhi.',
+      'Tunjukkan kode klaim di kasir atau aplikasi mitra resmi.',
     ],
-    claimHintPending: 'Menunggu verifikasi admin sebelum kode voucher aktif digunakan.',
-    claimHintFulfilled: 'Kode voucher aktif. Tunjukkan ke mitra resmi saat bertransaksi.',
+    claimHintPending: 'Menunggu verifikasi admin sebelum kode voucher aktif.',
+    claimHintFulfilled: 'Voucher aktif. Tunjukkan kode di mitra resmi saat transaksi.',
   },
   DONATION: {
     label: 'Donasi',
     icon: Sprout,
-    bannerBg: 'bg-[#EFECE7]',
-    iconBg: 'bg-card text-[#155E63]',
+    bannerBg: 'bg-secondary',
+    arcFill: '#BBE5D0',
+    pillBg: 'bg-card text-foreground',
+    pillIcon: 'text-primary',
+    iconBg: 'bg-card text-primary',
     steps: [
-      'Tentukan jumlah paket donasi yang ingin Anda salurkan dari saldo Eco-Points.',
-      'Admin meneruskan alokasi donasi ke komunitas lingkungan mitra atas nama Anda.',
-      'Status berubah menjadi Terpenuhi setelah penyaluran atau penanaman tercatat.',
+      'Pilih jumlah paket donasi yang ingin disalurkan dari Eco-Points.',
+      'Admin meneruskan donasi ke komunitas lingkungan mitra atas nama Anda.',
+      'Status berubah menjadi Terpenuhi setelah penyaluran tercatat.',
     ],
-    claimHintPending: 'Alokasi donasi Anda sedang diproses bersama komunitas mitra.',
-    claimHintFulfilled: 'Donasi telah disalurkan atas nama Anda. Terima kasih atas kontribusinya.',
+    claimHintPending: 'Donasi sedang diproses bersama komunitas mitra.',
+    claimHintFulfilled: 'Donasi telah disalurkan atas nama Anda. Terima kasih.',
   },
   MERCHANDISE: {
     label: 'Merchandise',
     icon: Package,
-    bannerBg: 'bg-[#18181B]',
-    iconBg: 'bg-white/10 text-[#94D2D6]',
+    bannerBg: 'bg-primary',
+    arcFill: '#0F5E43',
+    pillBg: 'bg-secondary text-tertiary',
+    pillIcon: 'text-tertiary',
+    iconBg: 'bg-secondary text-tertiary',
     steps: [
       'Tukar poin untuk memesan merchandise dan simpan kode klaim (RWD-XXXX).',
-      'Admin memverifikasi ketersediaan barang dan menyiapkan paket Anda.',
-      'Ambil merchandise di Drop-Point Bandung dengan menunjukkan kode klaim.',
+      'Admin mengecek stok dan menyiapkan paket Anda.',
+      'Ambil paket di Drop-Point Bandung dengan menunjukkan kode klaim.',
     ],
-    claimHintPending: 'Menunggu konfirmasi ketersediaan barang dari admin EcoDrop.',
-    claimHintFulfilled: 'Siap diambil. Tunjukkan kode klaim saat pengambilan di Drop-Point.',
+    claimHintPending: 'Menunggu konfirmasi stok dari admin EcoDrop.',
+    claimHintFulfilled: 'Siap diambil di Drop-Point dengan menunjukkan kode klaim.',
   },
 };
 
@@ -87,15 +99,18 @@ function getCategoryMeta(category: string) {
     CATEGORY_META[category] ?? {
       label: category,
       icon: Gift,
-      bannerBg: 'bg-background',
-      iconBg: 'bg-card text-[#155E63]',
+      bannerBg: 'bg-card',
+      arcFill: '#EAF7F0',
+      pillBg: 'bg-primary-soft text-tertiary',
+      pillIcon: 'text-primary',
+      iconBg: 'bg-primary-soft text-primary',
       steps: [
-        'Tentukan jumlah hadiah lalu klik Tukar Poin untuk membuat kode klaim.',
+        'Pilih jumlah hadiah lalu klik Tukar Poin untuk membuat kode klaim.',
         'Tunggu konfirmasi pemenuhan dari admin EcoDrop.',
-        'Gunakan kode klaim sesuai instruksi hadiah yang dipilih.',
+        'Gunakan kode klaim sesuai instruksi hadiah.',
       ],
-      claimHintPending: 'Menunggu verifikasi pemenuhan dari admin EcoDrop.',
-      claimHintFulfilled: 'Hadiah telah terpenuhi dan siap digunakan.',
+      claimHintPending: 'Menunggu verifikasi dari admin EcoDrop.',
+      claimHintFulfilled: 'Hadiah terpenuhi dan siap digunakan.',
     }
   );
 }
@@ -239,60 +254,68 @@ export function RewardsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Editorial Header + Full-Width Mobile 3-Column Metrics */}
+      {/* Editorial Header + Full-Width Mobile 3-Column Metrics (Pixel-matched with Beranda & Wallet) */}
       <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
         <div>
-          <p className="text-sm font-medium text-muted-foreground">Katalog Hadiah · Kota Bandung</p>
-          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[32px]">
+          <p className="text-xs font-bold text-primary">Katalog Hadiah · Kota Bandung</p>
+          <h1 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-foreground sm:text-[32px]">
             Tukar Eco-Points
           </h1>
         </div>
 
-        <div className="grid w-full grid-cols-3 gap-4 border-t border-border/80 pt-4 sm:flex sm:w-auto sm:items-center sm:gap-9 lg:border-t-0 lg:pt-0">
+        <div className="grid w-full grid-cols-3 gap-4 border-t border-border/70 pt-4 sm:flex sm:w-auto sm:items-center sm:gap-9 lg:border-t-0 lg:pt-0">
           <div>
             <p className="text-xs font-medium text-muted-foreground">Saldo tersedia</p>
-            <p className="tabular-data mt-0.5 font-display text-xl font-bold text-foreground sm:text-2xl">
+            <p className="tabular-data mt-1 font-display text-xl font-extrabold text-foreground sm:text-2xl">
               {formatPoints(currentBalance)}
             </p>
           </div>
           <div>
             <p className="text-xs font-medium text-muted-foreground">Siap ditukar</p>
-            <p className="tabular-data mt-0.5 font-display text-xl font-bold text-[#155E63] sm:text-2xl">
+            <p className="tabular-data mt-1 font-display text-xl font-extrabold text-primary sm:text-2xl">
               {affordableCount} item
             </p>
           </div>
           <div>
             <p className="text-xs font-medium text-muted-foreground">Klaim saya</p>
-            <p className="tabular-data mt-0.5 font-display text-xl font-bold text-foreground sm:text-2xl">
+            <p className="tabular-data mt-1 font-display text-xl font-extrabold text-foreground sm:text-2xl">
               {claims.length}
             </p>
           </div>
         </div>
       </div>
 
-      {/* Concentric Pill Tab + Search/Filter Toolbar */}
-      <div className="ios-card relative z-20 flex flex-col gap-3 border border-border bg-card p-3 lg:flex-row lg:items-center lg:justify-between lg:rounded-full">
-        <div className="grid shrink-0 grid-cols-2 gap-1.5 sm:inline-flex">
+      {/* Clean Borderless Material You Toolbar (No giant wrapper pill!) */}
+      <div className="relative z-20 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div
+          role="tablist"
+          aria-label="Menu Reward"
+          className="grid h-10 shrink-0 grid-cols-2 gap-1 rounded-full bg-surface-low p-1 sm:inline-flex"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={tab === 'catalog'}
             onClick={() => setTab('catalog')}
             className={cn(
-              'rounded-full px-5 py-2.5 text-xs font-semibold transition-colors sm:text-sm',
+              'inline-flex h-8 select-none touch-manipulation items-center justify-center rounded-full px-4 text-xs font-bold transition-colors sm:px-5 sm:text-sm',
               tab === 'catalog'
                 ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                : 'text-foreground hover:bg-muted'
             )}
           >
             Katalog Hadiah ({rewards.length})
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={tab === 'claims'}
             onClick={() => setTab('claims')}
             className={cn(
-              'rounded-full px-5 py-2.5 text-xs font-semibold transition-colors sm:text-sm',
+              'inline-flex h-8 select-none touch-manipulation items-center justify-center rounded-full px-4 text-xs font-bold transition-colors sm:px-5 sm:text-sm',
               tab === 'claims'
                 ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                : 'text-foreground hover:bg-muted'
             )}
           >
             Riwayat Klaim ({claims.length})
@@ -300,7 +323,7 @@ export function RewardsPage() {
         </div>
 
         {tab === 'catalog' ? (
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
             <div className="relative flex-1 sm:w-52 lg:w-56">
               <Search
                 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
@@ -312,21 +335,21 @@ export function RewardsPage() {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari hadiah..."
                 aria-label="Cari hadiah"
-                className="flex h-10 w-full rounded-full border border-border bg-background/70 pl-10 pr-8 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus-visible:border-[1.5px] focus-visible:border-primary focus-visible:bg-card focus-visible:outline-none"
+                className="flex h-10 w-full rounded-full border border-border bg-card pl-10 pr-8 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus-visible:border-[1.5px] focus-visible:border-primary focus-visible:outline-none"
               />
               {search && (
                 <button
                   type="button"
                   onClick={() => setSearch('')}
                   aria-label="Hapus pencarian"
-                  className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-primary hover:text-primary-foreground"
+                  className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-surface-low text-muted-foreground hover:bg-primary hover:text-primary-foreground"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
               {categories.length > 0 && (
                 <SelectDropdown
                   value={categoryFilter}
@@ -362,14 +385,14 @@ export function RewardsPage() {
               {(search.trim() || categoryFilter || sortBy !== 'cheapest') && (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="tonal"
                   size="default"
                   onClick={() => {
                     setSearch('');
                     setCategoryFilter('');
                     setSortBy('cheapest');
                   }}
-                  className="col-span-2 shrink-0 text-muted-foreground hover:border-destructive/35 hover:bg-destructive-soft hover:text-destructive-ink sm:col-span-1"
+                  className="col-span-2 shrink-0 text-muted-foreground hover:bg-destructive-soft hover:text-destructive-ink sm:col-span-1"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Reset</span>
@@ -396,10 +419,10 @@ export function RewardsPage() {
 
       {/* Content */}
       {loading ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
           <span className="sr-only">Memuat katalog reward...</span>
           {[1, 2, 3, 4, 5, 6].map((n) => (
-            <div key={n} className="ios-card flex flex-col justify-between gap-4 border border-border bg-card p-5 sm:p-6">
+            <div key={n} className="ios-card flex flex-col justify-between gap-4 bg-surface-low p-5 sm:p-6">
               <div className="space-y-4">
                 <Skeleton className="ios-subcard h-32 w-full" />
                 <div className="space-y-2">
@@ -420,8 +443,8 @@ export function RewardsPage() {
         </div>
       ) : tab === 'catalog' ? (
         visibleRewards.length === 0 ? (
-          <div className="ios-card flex flex-col items-center border border-border bg-card px-6 py-14 text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-background text-muted-foreground">
+          <div className="ios-card flex flex-col items-center bg-surface-low px-6 py-14 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-card text-primary">
               <Gift className="h-5 w-5" aria-hidden="true" />
             </span>
             <h2 className="mt-4 font-display text-lg font-bold text-foreground">
@@ -431,7 +454,7 @@ export function RewardsPage() {
               Ubah kata kunci, kategori, atau filter untuk melihat seluruh hadiah yang tersedia.
             </p>
             <Button
-              variant="outline"
+              variant="inverse"
               className="mt-5"
               onClick={() => {
                 setSearch('');
@@ -443,7 +466,7 @@ export function RewardsPage() {
             </Button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {visibleRewards.map((reward) => {
               const outOfStock = reward.stock <= 0;
               const insufficient = currentBalance < reward.pointsCost;
@@ -459,14 +482,14 @@ export function RewardsPage() {
               return (
                 <article
                   key={reward.id}
-                  className="ios-card flex flex-col justify-between gap-5 border border-border bg-card p-5 sm:p-6"
+                  className="ios-card flex flex-col justify-between gap-5 bg-surface-low p-5 sm:p-6"
                 >
                   <div className="space-y-4">
-                    {/* Visual Thumbnail Banner (real imageUrl or clean Swiss category visual) */}
+                    {/* Solid Material You Category Thumbnail Banner (High-Contrast AAA/AA) */}
                     <div
                       className={cn(
                         'ios-subcard relative flex h-32 items-center justify-between overflow-hidden px-5',
-                        reward.imageUrl ? 'bg-background p-0' : catMeta.bannerBg
+                        reward.imageUrl ? 'bg-card p-0' : catMeta.bannerBg
                       )}
                     >
                       {reward.imageUrl ? (
@@ -477,28 +500,31 @@ export function RewardsPage() {
                         />
                       ) : (
                         <>
-                          <div className="space-y-1.5">
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 180 140"
+                            fill="none"
+                            className="pointer-events-none absolute -right-8 -top-8 h-36 w-44 select-none"
+                          >
+                            <circle cx="130" cy="40" r="88" fill={catMeta.arcFill} />
+                          </svg>
+                          <div className="relative z-10 space-y-2">
                             <span
                               className={cn(
-                                'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-semibold',
-                                isDarkBanner
-                                  ? 'bg-white/10 text-white'
-                                  : 'bg-card text-foreground'
+                                'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold',
+                                catMeta.pillBg
                               )}
                             >
                               <CatIcon
-                                className={cn(
-                                  'h-3.5 w-3.5 shrink-0',
-                                  isDarkBanner ? 'text-[#94D2D6]' : 'text-[#155E63]'
-                                )}
+                                className={cn('h-3.5 w-3.5 shrink-0', catMeta.pillIcon)}
                                 aria-hidden="true"
                               />
                               <span>{catMeta.label}</span>
                             </span>
                             <p
                               className={cn(
-                                'tabular-data text-xs font-medium',
-                                isDarkBanner ? 'text-zinc-400' : 'text-muted-foreground'
+                                'tabular-data text-xs font-semibold',
+                                isDarkBanner ? 'text-white/90' : 'text-muted-foreground'
                               )}
                             >
                               Stok tersisa{' '}
@@ -509,7 +535,7 @@ export function RewardsPage() {
                           </div>
                           <span
                             className={cn(
-                              'flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px]',
+                              'ios-subcard relative z-10 flex h-14 w-14 shrink-0 items-center justify-center',
                               catMeta.iconBg
                             )}
                           >
@@ -523,46 +549,46 @@ export function RewardsPage() {
                       <h2 className="font-display text-base font-bold leading-snug text-foreground sm:text-lg">
                         {reward.name}
                       </h2>
-                      <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                      <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                         {reward.description}
                       </p>
                     </div>
                   </div>
 
                   <div className="space-y-3">
-                    {/* Price Row + Progress when insufficient */}
-                    <div className="ios-subcard bg-background p-4">
+                    {/* Crisp Pure White Price Row */}
+                    <div className="ios-subcard bg-card p-4">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs text-muted-foreground">Harga tukar</span>
-                        <span className="tabular-data font-display text-base font-bold text-[#155E63]">
+                        <span className="text-sm font-medium text-muted-foreground">Harga tukar</span>
+                        <span className="tabular-data font-display text-base font-extrabold text-primary">
                           {formatPoints(reward.pointsCost)}
                         </span>
                       </div>
                       {insufficient && !outOfStock && (
                         <div className="mt-2.5 space-y-1.5">
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-border/90">
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-low">
                             <div
-                              className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
+                              className="h-full rounded-full bg-primary transition-[width] duration-300"
                               style={{ width: `${progressPct}%` }}
                             />
                           </div>
-                          <p className="tabular-data text-[11px] text-muted-foreground">
+                          <p className="tabular-data text-xs font-medium text-muted-foreground">
                             Terkumpul {progressPct}% · Kurang {formatPoints(shortfall)}
                           </p>
                         </div>
                       )}
                     </div>
 
-                    <div className="grid grid-cols-12 gap-2">
+                    <div className="grid grid-cols-12 gap-2.5">
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="inverse"
                         size="default"
                         onClick={() => openRewardModal(reward, 'detail')}
                         aria-label={`Detail dan cara pakai ${reward.name}`}
                         className="col-span-5 px-3"
                       >
-                        <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <Info className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                         <span>Detail</span>
                       </Button>
 
@@ -570,7 +596,7 @@ export function RewardsPage() {
                         type="button"
                         className="col-span-7 px-3"
                         size="default"
-                        variant={outOfStock || insufficient ? 'secondary' : 'default'}
+                        variant={outOfStock || insufficient ? 'inverse' : 'default'}
                         disabled={outOfStock || insufficient}
                         onClick={() => openRewardModal(reward, 'redeem')}
                       >
@@ -591,8 +617,8 @@ export function RewardsPage() {
           </div>
         )
       ) : visibleClaims.length === 0 ? (
-        <div className="ios-card flex flex-col items-center border border-border bg-card px-6 py-14 text-center">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-background text-muted-foreground">
+        <div className="ios-card flex flex-col items-center bg-surface-low px-6 py-14 text-center">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-card text-primary">
             <Ticket className="h-5 w-5" aria-hidden="true" />
           </span>
           <h2 className="mt-4 font-display text-lg font-bold text-foreground">
@@ -604,7 +630,7 @@ export function RewardsPage() {
               : 'Ubah filter status untuk melihat riwayat klaim hadiah Anda yang lain.'}
           </p>
           <Button
-            variant="outline"
+            variant="inverse"
             className="mt-5"
             onClick={() => (claims.length === 0 ? setTab('catalog') : setClaimStatusFilter('ALL'))}
           >
@@ -612,7 +638,7 @@ export function RewardsPage() {
           </Button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           {visibleClaims.map((claim) => {
             const catMeta = getCategoryMeta(claim.reward.category);
             return (
@@ -641,29 +667,29 @@ export function RewardsPage() {
                     <h2 className="font-display text-base font-bold text-foreground">
                       {claim.reward.name}
                     </h2>
-                    <p className="tabular-data mt-0.5 text-xs text-muted-foreground">
+                    <p className="tabular-data mt-0.5 text-sm text-muted-foreground">
                       Ditukar dengan{' '}
                       <strong className="text-foreground">{formatPoints(claim.pointsSpent)}</strong>
                     </p>
                   </div>
 
-                  {/* Claim code sub-card */}
-                  <div className="ios-subcard flex items-center justify-between gap-3 bg-background px-4 py-3">
+                  {/* Claim code sub-card (Pure White on Surface-Low) */}
+                  <div className="ios-subcard flex items-center justify-between gap-3 bg-card px-4 py-3">
                     <div className="min-w-0">
-                      <p className="text-[11px] text-muted-foreground">Kode klaim</p>
+                      <p className="text-xs font-medium text-muted-foreground">Kode klaim</p>
                       <p className="code-mono mt-0.5 truncate text-sm font-bold tracking-wider text-foreground">
                         {claim.claimCode}
                       </p>
                     </div>
                     <Button
-                      variant="outline"
+                      variant="tonal"
                       size="sm"
                       className="shrink-0"
                       onClick={() => handleCopy(claim.claimCode)}
                     >
                       {copiedCode === claim.claimCode ? (
                         <>
-                          <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
+                          <Check className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                           <span>Tersalin</span>
                         </>
                       ) : (
@@ -675,7 +701,7 @@ export function RewardsPage() {
                     </Button>
                   </div>
 
-                  <p className="text-xs leading-relaxed text-muted-foreground">
+                  <p className="text-sm leading-relaxed text-muted-foreground">
                     {claim.status === 'FULFILLED'
                       ? catMeta.claimHintFulfilled
                       : catMeta.claimHintPending}
@@ -709,14 +735,14 @@ export function RewardsPage() {
                     className={cn(
                       'flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px]',
                       isDarkBanner
-                        ? 'bg-[#18181B] text-[#94D2D6]'
-                        : 'bg-[#E9F4F4] text-[#155E63]'
+                        ? 'bg-primary text-white'
+                        : 'bg-primary-soft text-primary'
                     )}
                   >
                     <CatIcon className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#155E63]">
+                    <p className="text-xs font-semibold text-primary">
                       {catMeta.label} · Stok {modalReward.stock}
                     </p>
                     <h2 className="truncate font-display text-lg font-bold text-foreground">
@@ -728,7 +754,7 @@ export function RewardsPage() {
                   type="button"
                   onClick={() => !redeeming && setSelectedReward(null)}
                   aria-label="Tutup"
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-low text-muted-foreground transition-colors hover:bg-secondary hover:text-tertiary"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -740,14 +766,14 @@ export function RewardsPage() {
 
               {modalMode === 'detail' ? (
                 <>
-                  <div className="ios-subcard mt-4 space-y-2.5 bg-background p-4">
-                    <p className="font-display text-xs font-bold text-foreground">
+                  <div className="ios-subcard mt-4 space-y-3 bg-surface-low p-4">
+                    <p className="font-display text-sm font-bold text-foreground">
                       Cara penggunaan hadiah
                     </p>
-                    <ol className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+                    <ol className="space-y-2.5 text-sm leading-relaxed text-muted-foreground">
                       {catMeta.steps.map((step, idx) => (
                         <li key={step} className="flex items-start gap-2.5">
-                          <span className="tabular-data mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-card text-[11px] font-bold text-[#155E63]">
+                          <span className="tabular-data mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-card text-xs font-bold text-primary">
                             {idx + 1}
                           </span>
                           <span>{step}</span>
@@ -756,25 +782,25 @@ export function RewardsPage() {
                     </ol>
                   </div>
 
-                  <div className="ios-subcard mt-3 flex items-center justify-between gap-3 bg-background p-4 text-xs">
+                  <div className="ios-subcard mt-3 flex items-center justify-between gap-3 bg-surface-low p-4 text-sm">
                     <div>
-                      <p className="text-muted-foreground">Harga tukar</p>
-                      <p className="tabular-data mt-0.5 font-display text-base font-bold text-[#155E63]">
+                      <p className="text-xs font-medium text-muted-foreground">Harga tukar</p>
+                      <p className="tabular-data mt-0.5 font-display text-base font-extrabold text-primary">
                         {formatPoints(modalReward.pointsCost)}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-muted-foreground">Saldo Anda</p>
-                      <p className="tabular-data mt-0.5 font-display text-base font-bold text-foreground">
+                      <p className="text-xs font-medium text-muted-foreground">Saldo Anda</p>
+                      <p className="tabular-data mt-0.5 font-display text-base font-extrabold text-foreground">
                         {formatPoints(currentBalance)}
                       </p>
                     </div>
                   </div>
 
-                  <div className="mt-5 flex items-center justify-end gap-3">
+                  <div className="mt-5 flex items-center justify-end gap-2.5">
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="tonal"
                       size="default"
                       onClick={() => setSelectedReward(null)}
                     >
@@ -795,11 +821,11 @@ export function RewardsPage() {
                 </>
               ) : (
                 <>
-                  <div className="ios-subcard mt-4 space-y-3 bg-background p-4 text-xs">
+                  <div className="ios-subcard mt-4 space-y-3.5 bg-surface-low p-4 text-sm">
                     <div className="flex items-center justify-between gap-3">
                       <div>
                         <p className="font-semibold text-foreground">Jumlah penukaran</p>
-                        <p className="tabular-data text-[11px] text-muted-foreground">
+                        <p className="tabular-data text-xs text-muted-foreground">
                           {formatPoints(modalReward.pointsCost)} / item (maks. {maxRedeemQty})
                         </p>
                       </div>
@@ -809,7 +835,7 @@ export function RewardsPage() {
                           onClick={() => setRedeemQty((q) => Math.max(1, q - 1))}
                           disabled={redeemQty <= 1 || redeeming}
                           aria-label="Kurangi jumlah"
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-background text-foreground transition-colors hover:bg-muted disabled:opacity-40"
+                          className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-low text-foreground transition-colors hover:bg-secondary hover:text-tertiary disabled:opacity-40"
                         >
                           <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -821,17 +847,17 @@ export function RewardsPage() {
                           onClick={() => setRedeemQty((q) => Math.min(maxRedeemQty, q + 1))}
                           disabled={redeemQty >= maxRedeemQty || modalOutOfStock || modalInsufficient || redeeming}
                           aria-label="Tambah jumlah"
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-[#18181B] text-white transition-colors hover:bg-primary-hover disabled:opacity-40"
+                          className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white transition-colors hover:bg-primary-hover disabled:opacity-40"
                         >
                           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                       </div>
                     </div>
 
-                    <div className="space-y-1.5 border-t border-border/70 pt-3">
+                    <div className="space-y-2 border-t border-border/70 pt-3">
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Total tukar ({redeemQty} item)</span>
-                        <span className="tabular-data font-bold text-[#155E63]">
+                        <span className="tabular-data font-bold text-primary">
                           {formatPoints(totalModalCost)}
                         </span>
                       </div>
@@ -841,12 +867,12 @@ export function RewardsPage() {
                           {formatPoints(currentBalance)}
                         </span>
                       </div>
-                      <div className="flex justify-between border-t border-border/70 pt-1.5">
+                      <div className="flex justify-between border-t border-border/70 pt-2">
                         <span className="text-muted-foreground">Sisa saldo setelah tukar</span>
                         <span
                           className={cn(
                             'tabular-data font-bold',
-                            modalInsufficient ? 'text-[#9B2242]' : 'text-foreground'
+                            modalInsufficient ? 'text-destructive' : 'text-foreground'
                           )}
                         >
                           {modalInsufficient
@@ -857,15 +883,15 @@ export function RewardsPage() {
                     </div>
                   </div>
 
-                  <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                    Kode klaim (RWD-XXXX) langsung diterbitkan setelah konfirmasi dan bisa dilihat di tab{' '}
-                    <strong className="text-foreground">Riwayat Klaim</strong>.
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                    Kode klaim (RWD-XXXX) langsung muncul di tab{' '}
+                    <strong className="text-foreground">Riwayat Klaim</strong> setelah konfirmasi.
                   </p>
 
-                  <div className="mt-5 flex items-center justify-end gap-3">
+                  <div className="mt-5 flex items-center justify-end gap-2.5">
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="tonal"
                       size="default"
                       onClick={() => setSelectedReward(null)}
                       disabled={redeeming}
