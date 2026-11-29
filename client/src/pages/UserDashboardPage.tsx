@@ -4,18 +4,21 @@ import {
   Banknote,
   Check,
   Compass,
+  Crown,
   Gift,
   Info,
   Lock,
   MapPin,
   Plus,
+  Target,
   Users,
   Wallet,
   X,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
 import { TierEmblem } from '@/components/gamification/GamificationArtwork';
+import { PublicProfileModal } from '@/components/gamification/PublicProfileModal';
+import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Modal } from '@/components/ui/modal';
@@ -26,7 +29,7 @@ import { cn, formatKg, formatKm, formatPoints } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
 import { useRealtimeStore } from '@/stores/realtime.store';
 import { ApiSuccessResponse } from '@/types/auth';
-import { CommunityLeaderboardDto, OrderDto, TIME_SLOT_LABELS } from '@/types/order';
+import { CommunityLeaderboardDto, OrderDto, PublicUserProfileDto, TIME_SLOT_LABELS } from '@/types/order';
 import { DropPoint } from '@/types/spatial';
 import { WalletSummary } from '@/types/wallet';
 
@@ -41,6 +44,23 @@ export function UserDashboardPage() {
   const [nearbyPoints, setNearbyPoints] = useState<DropPoint[]>([]);
   const [leaderboard, setLeaderboard] = useState<CommunityLeaderboardDto | null>(null);
   const [tierModalOpen, setTierModalOpen] = useState(false);
+  const [activeProfile, setActiveProfile] = useState<PublicUserProfileDto | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+
+  async function openPublicProfile(userId: string) {
+    setProfileLoading(true);
+    setActiveProfile(null);
+    try {
+      const res = await api.get<ApiSuccessResponse<PublicUserProfileDto>>(
+        `/users/${userId}/public-profile`
+      );
+      setActiveProfile(res.data.data);
+    } catch {
+      setProfileLoading(false);
+    } finally {
+      setProfileLoading(false);
+    }
+  }
   const [loading, setLoading] = useState(true);
 
   const loadDashboard = useCallback(async () => {
@@ -79,33 +99,47 @@ export function UserDashboardPage() {
     [summary?.totalWeightKg]
   );
 
+  const monthlyMission = useMemo(() => {
+    const monthName = new Date().toLocaleDateString('id-ID', { month: 'long' });
+    const targetOrders = 5;
+    const currentOrders = Math.min(summary?.completedOrdersCount ?? 0, targetOrders);
+    const pct = Math.min(100, Math.round((currentOrders / targetOrders) * 100));
+    return {
+      monthName,
+      targetOrders,
+      currentOrders,
+      pct,
+      done: currentOrders >= targetOrders,
+    };
+  }, [summary?.completedOrdersCount]);
+
   return (
     <div className="space-y-6">
       {/* Editorial Greeting + Inline Metrics */}
       <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
         <div>
-          <p className="text-sm font-medium text-muted-foreground">Ruang Warga · Kota Bandung</p>
-          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[32px]">
+          <p className="text-xs font-bold text-primary">Ruang Warga · Kota Bandung</p>
+          <h1 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-foreground sm:text-[32px]">
             Selamat datang, {user?.fullName}
           </h1>
         </div>
 
-        <div className="grid grid-cols-3 gap-4 border-t border-border/80 pt-4 sm:flex sm:items-center sm:gap-9 lg:border-t-0 lg:pt-0">
+        <div className="grid grid-cols-3 gap-4 border-t border-border/70 pt-4 sm:flex sm:items-center sm:gap-9 lg:border-t-0 lg:pt-0">
           <div>
             <p className="text-xs font-medium text-muted-foreground">Total limbah</p>
-            <p className="tabular-data mt-1 font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+            <p className="tabular-data mt-1 font-display text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
               {formatKg(summary?.totalWeightKg ?? 0, 1)}
             </p>
           </div>
           <div>
             <p className="text-xs font-medium text-muted-foreground">CO₂e dicegah</p>
-            <p className="tabular-data mt-1 font-display text-xl font-bold tracking-tight text-[#155E63] sm:text-2xl">
+            <p className="tabular-data mt-1 font-display text-xl font-extrabold tracking-tight text-primary sm:text-2xl">
               {(summary?.totalCo2Kg ?? 0).toFixed(1)} kg
             </p>
           </div>
           <div>
             <p className="text-xs font-medium text-muted-foreground">Order selesai</p>
-            <p className="tabular-data mt-1 font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+            <p className="tabular-data mt-1 font-display text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
               {summary?.completedOrdersCount ?? 0}
             </p>
           </div>
@@ -113,10 +147,9 @@ export function UserDashboardPage() {
       </div>
 
       {loading && !summary ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12" aria-busy="true">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12" aria-busy="true">
           <span className="sr-only">Memuat beranda warga...</span>
-          {/* Left 5-col Saldo Card Skeleton */}
-          <div className="ios-card flex flex-col justify-between gap-6 border border-border bg-card p-6 lg:col-span-5">
+          <div className="ios-card flex flex-col justify-between gap-6 bg-surface-low p-6 lg:col-span-5">
             <div className="flex items-start justify-between">
               <div className="space-y-2">
                 <Skeleton className="h-3.5 w-32 rounded-full" />
@@ -137,9 +170,8 @@ export function UserDashboardPage() {
             </div>
           </div>
 
-          {/* Right 7-col Active Order + 2 Shortcuts Skeleton */}
-          <div className="flex flex-col justify-between gap-4 lg:col-span-7">
-            <div className="ios-card space-y-4 border border-border bg-card p-6">
+          <div className="flex flex-col justify-between gap-5 lg:col-span-7">
+            <div className="ios-card space-y-4 bg-surface-low p-6">
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-2">
                   <Skeleton className="h-5 w-44 rounded-full" />
@@ -149,15 +181,15 @@ export function UserDashboardPage() {
               </div>
               <Skeleton className="ios-subcard h-24 w-full" />
             </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="ios-card flex items-center gap-3.5 border border-border bg-card p-5">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div className="ios-card flex items-center gap-3.5 bg-surface-low p-5">
                 <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
                 <div className="flex-1 space-y-2">
                   <Skeleton className="h-4 w-28 rounded-full" />
                   <Skeleton className="h-3 w-36 rounded-full" />
                 </div>
               </div>
-              <div className="ios-card flex items-center gap-3.5 border border-border bg-card p-5">
+              <div className="ios-card flex items-center gap-3.5 bg-surface-low p-5">
                 <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
                 <div className="flex-1 space-y-2">
                   <Skeleton className="h-4 w-32 rounded-full" />
@@ -167,8 +199,7 @@ export function UserDashboardPage() {
             </div>
           </div>
 
-          {/* Bottom 8-col Recent Orders + 4-col Nearby Drop-Points Skeleton */}
-          <div className="ios-card space-y-4 border border-border bg-card p-6 lg:col-span-8">
+          <div className="ios-card space-y-4 bg-surface-low p-6 lg:col-span-8">
             <div className="flex items-center justify-between">
               <div className="space-y-1.5">
                 <Skeleton className="h-5 w-36 rounded-full" />
@@ -182,7 +213,7 @@ export function UserDashboardPage() {
               ))}
             </div>
           </div>
-          <div className="ios-card space-y-3 border border-border bg-card p-6 lg:col-span-4">
+          <div className="ios-card space-y-3 bg-surface-low p-6 lg:col-span-4">
             <div className="flex items-start justify-between">
               <div className="space-y-1.5">
                 <Skeleton className="h-5 w-36 rounded-full" />
@@ -196,199 +227,286 @@ export function UserDashboardPage() {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
-          {/* Top Row Left (5 cols): Matte Deep Charcoal Eco-Wallet Anchor Card (DESIGN.md v2.2) */}
-          <div className="ios-card dark-surface flex flex-col justify-between gap-5 bg-[#18181B] p-6 text-white lg:col-span-5">
-            <div className="flex items-start justify-between gap-3">
+        <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
+          {/* Top Row Left (5 cols): Botanical Emerald Eco-Wallet Anchor Card (Material You v6.2) */}
+          <div className="ios-card relative flex flex-col justify-between gap-5 overflow-hidden bg-primary p-6 text-white lg:col-span-5">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 240 240"
+              fill="none"
+              className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 select-none"
+            >
+              <circle cx="170" cy="70" r="135" fill="#13694A" />
+              <circle cx="170" cy="70" r="90" stroke="#1E8A63" strokeWidth="12" />
+            </svg>
+
+            <div className="relative z-10 flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-medium text-zinc-400">Saldo Eco-Points aktif</p>
+                <p className="text-xs font-bold text-white">Saldo Eco-Points aktif</p>
                 <p className="tabular-data mt-1.5 font-display text-[36px] font-extrabold leading-none tracking-tight text-white">
                   {formatPoints(user?.pointsBalance ?? summary?.pointsBalance ?? 0)}
                 </p>
               </div>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-white/10 text-[#94D2D6]">
+              <span className="ios-chip flex h-10 w-10 shrink-0 items-center justify-center bg-secondary text-tertiary">
                 <Wallet className="h-5 w-5" aria-hidden="true" />
               </span>
             </div>
 
-            {/* Ledger Breakdown */}
-            <div className="space-y-2.5">
+            {/* Solid High-Contrast Ledger Breakdown (Zero dark translucent glass) */}
+            <div className="relative z-10 space-y-2.5">
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="ios-subcard bg-white/[0.07] p-4">
-                  <p className="text-xs text-zinc-400">Poin masuk</p>
-                  <p className="tabular-data mt-1 font-display text-lg font-bold text-white">
+                <div className="ios-subcard bg-card p-3.5 text-foreground sm:p-4">
+                  <p className="text-xs font-medium text-muted-foreground">Poin masuk</p>
+                  <p className="tabular-data mt-1 font-display text-lg font-extrabold text-primary">
                     {formatPoints(summary?.totalEarned ?? 0)}
                   </p>
                 </div>
-                <div className="ios-subcard bg-white/[0.07] p-4">
-                  <p className="text-xs text-zinc-400">Poin terpakai</p>
-                  <p className="tabular-data mt-1 font-display text-lg font-bold text-white">
+                <div className="ios-subcard bg-card p-3.5 text-foreground sm:p-4">
+                  <p className="text-xs font-medium text-muted-foreground">Poin terpakai</p>
+                  <p className="tabular-data mt-1 font-display text-lg font-extrabold text-foreground">
                     {formatPoints(summary?.totalSpent ?? 0)}
                   </p>
                 </div>
               </div>
 
-              <div className="ios-subcard flex items-center justify-between bg-white/[0.07] px-4 py-3 text-xs">
-                <span className="inline-flex items-center gap-2 text-zinc-300">
-                  <Lock className="h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden="true" />
+              <div className="ios-chip flex items-center justify-between bg-secondary px-4 py-3 text-xs text-secondary-foreground">
+                <span className="inline-flex items-center gap-2 font-semibold text-tertiary">
+                  <Lock className="h-3.5 w-3.5 shrink-0 text-tertiary" aria-hidden="true" />
                   <span>Poin tertahan (Payout hold)</span>
                 </span>
-                <span className="tabular-data font-semibold text-white">
+                <span className="tabular-data font-extrabold text-foreground">
                   {formatPoints(summary?.pendingHoldPoints ?? 0)}
                 </span>
               </div>
             </div>
 
-            {/* 50/50 Full-Width Actions */}
-            <div className="grid grid-cols-2 gap-2.5">
+            {/* 50/50 Full-Width Solid Pill Actions */}
+            <div className="relative z-10 grid grid-cols-2 gap-2.5">
               <Button asChild variant="inverse" className="w-full">
                 <Link to="/rewards">
-                  <Gift className="h-4 w-4" aria-hidden="true" />
+                  <Gift className="h-4 w-4 text-primary" aria-hidden="true" />
                   <span>Tukar Reward</span>
                 </Link>
               </Button>
-              <Button
-                asChild
-                variant="outline"
-                className="w-full border-white/20 bg-transparent text-white hover:border-white/35 hover:bg-white/10 hover:text-white"
-              >
+              <Button asChild variant="secondary" className="w-full">
                 <Link to="/wallet">Buka Eco-Wallet</Link>
               </Button>
             </div>
           </div>
 
-          {/* Top Row Right (7 cols): Active Order + 2 Compact Action Tiles */}
-          <div className="flex flex-col gap-4 lg:col-span-7">
-            <Card className="flex flex-1 flex-col">
-              <CardHeader className="flex flex-row items-start justify-between gap-3">
-                <div>
-                  <CardTitle>Pesanan Aktif Saat Ini</CardTitle>
-                  <CardDescription>
-                    Status diperbarui otomatis saat kurir atau admin memproses.
-                  </CardDescription>
-                </div>
-                <Button asChild size="sm" variant="default" className="shrink-0">
-                  <Link to="/orders/new">
-                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Setor Limbah</span>
-                  </Link>
-                </Button>
-              </CardHeader>
-              <CardContent className="flex flex-1 flex-col justify-center">
-                {activeOrder ? (
-                  <div className="ios-subcard flex flex-col justify-between gap-4 bg-background p-4 sm:flex-row sm:items-center">
-                    <div className="min-w-0 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="code-mono rounded-full bg-card px-3 py-1 text-xs font-semibold text-foreground">
-                          {activeOrder.bookingCode}
-                        </span>
-                        <OrderStatusBadge status={activeOrder.status} />
-                      </div>
-                      <p className="truncate text-[15px] font-semibold text-foreground">
-                        {activeOrder.mode === 'PICKUP'
-                          ? activeOrder.pickupAddress
-                          : activeOrder.dropPoint?.name}
-                      </p>
-                      <p className="tabular-data text-xs text-muted-foreground">
-                        {new Date(activeOrder.scheduledDate).toLocaleDateString('id-ID')} ·{' '}
-                        {TIME_SLOT_LABELS[activeOrder.timeSlot]} · Est.{' '}
-                        {formatKg(activeOrder.totalEstimatedWeightKg, 1)}
-                      </p>
-                    </div>
-                    <Button
-                      asChild
-                      size="sm"
-                      variant="outline"
-                      className="w-full shrink-0 sm:w-auto sm:self-center"
-                    >
-                      <Link to={`/orders/${activeOrder.id}`}>
-                        <span>Lihat detail</span>
-                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="ios-subcard flex flex-col items-start justify-between gap-3 bg-background p-4 sm:flex-row sm:items-center">
-                    <p className="text-sm text-muted-foreground">
-                      Belum ada pesanan aktif. Jadwalkan penjemputan atau setor mandiri ke Drop-Point terdekat.
-                    </p>
-                    <Button asChild size="sm" variant="outline" className="shrink-0">
-                      <Link to="/explore">Lihat Peta</Link>
-                    </Button>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+          {/* Top Row Right (7 cols): Soft Mint-Jade Eco-Tier Hero + 2 Tactile Action Shortcuts */}
+          <div className="flex flex-col gap-5 lg:col-span-7">
+            {/* Eco-Tier Gamification Hero Card (#CBEEDD Soft Mint-Jade — bottom-left arc for visual variety) */}
+            <div className="ios-card relative flex flex-1 flex-col justify-between gap-4 overflow-hidden bg-secondary p-6 text-secondary-foreground">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 220 220"
+                fill="none"
+                className="pointer-events-none absolute -bottom-12 -left-12 h-44 w-44 select-none"
+              >
+                <circle cx="65" cy="155" r="120" fill="#BBE5D0" />
+                <circle cx="65" cy="155" r="78" stroke="#DDF6EA" strokeWidth="12" />
+              </svg>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="relative z-10 flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <TierEmblem level={ecoTier.level} size={46} />
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-tertiary">
+                      Eco-Tier · Level {ecoTier.level}/{ecoTier.totalLevels}
+                    </p>
+                    <h2 className="mt-0.5 truncate font-display text-lg font-extrabold text-foreground sm:text-2xl">
+                      {ecoTier.name}
+                    </h2>
+                  </div>
+                </div>
+
+                <Button
+                  type="button"
+                  variant="inverse"
+                  size="sm"
+                  onClick={() => setTierModalOpen(true)}
+                  aria-label="Lihat 4 level Eco-Tier"
+                  className="shrink-0 px-3 sm:px-4"
+                >
+                  <Info className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span className="hidden sm:inline">Lihat 4 Level</span>
+                  <span className="sm:hidden">Detail</span>
+                </Button>
+              </div>
+
+              <div className="ios-subcard relative z-10 space-y-3 bg-card p-4 text-foreground">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="tabular-data font-display text-base font-extrabold text-primary sm:text-xl">
+                    {ecoTier.bonusPercent > 0
+                      ? `+${ecoTier.bonusPercent}% Bonus Eco-Points`
+                      : 'Tarif Dasar Warga'}
+                  </span>
+                  <span className="tabular-data shrink-0 text-xs font-bold text-foreground">
+                    {ecoTier.progressPercent}%
+                  </span>
+                </div>
+                <div className="space-y-1.5">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-surface-low">
+                    <div
+                      className="h-full rounded-full bg-primary transition-[width] duration-300"
+                      style={{ width: `${ecoTier.progressPercent}%` }}
+                    />
+                  </div>
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {ecoTier.nextTierName
+                      ? `${formatKg(ecoTier.remainingKg, 1)} lagi menuju level ${ecoTier.nextTierName}`
+                      : 'Level tertinggi warga Bandung tercapai - bonus maksimal aktif!'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* 2 Tactile Primary Action Bento Tiles (distinct hover states) */}
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Link
-                to="/explore"
-                className="ios-card group flex items-center justify-between border border-border bg-card p-5 transition-colors hover:border-foreground/20 hover:bg-background"
+                to="/orders/new"
+                className="ios-card group flex select-none touch-manipulation items-center justify-between bg-primary-soft p-5 transition-[background-color,transform] duration-150 hover:bg-secondary active:scale-[0.98]"
               >
                 <div className="flex items-center gap-3.5">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#E9F4F4] text-[#155E63] transition-colors group-hover:bg-[#155E63] group-hover:text-white">
-                    <Compass className="h-5 w-5" aria-hidden="true" />
+                  <span className="ios-chip flex h-11 w-11 shrink-0 items-center justify-center bg-primary text-white">
+                    <Plus className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div>
-                    <p className="font-display text-sm font-bold text-foreground">Peta Drop-Point</p>
-                    <p className="text-xs text-muted-foreground">Cari titik terdekat di Bandung</p>
+                    <p className="font-display text-sm font-bold text-foreground">Setor Limbah</p>
+                    <p className="text-xs font-medium text-tertiary/85">Jemput rumah atau QR</p>
                   </div>
                 </div>
                 <ArrowUpRight
-                  className="h-4 w-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground"
+                  className="h-4 w-4 text-tertiary transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                   aria-hidden="true"
                 />
               </Link>
 
               <Link
                 to="/wallet/payout"
-                className="ios-card group flex items-center justify-between border border-border bg-card p-5 transition-colors hover:border-foreground/20 hover:bg-background"
+                className="ios-card group flex select-none touch-manipulation items-center justify-between bg-surface-low p-5 transition-[background-color,transform] duration-150 hover:bg-secondary active:scale-[0.98]"
               >
                 <div className="flex items-center gap-3.5">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-background text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                  <span className="ios-chip flex h-11 w-11 shrink-0 items-center justify-center bg-card text-primary transition-colors group-hover:bg-primary group-hover:text-white">
                     <Banknote className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div>
                     <p className="font-display text-sm font-bold text-foreground">Cairkan Poin</p>
-                    <p className="text-xs text-muted-foreground">Transfer ke Bank atau E-Wallet</p>
+                    <p className="text-xs font-medium text-muted-foreground group-hover:text-tertiary/85">
+                      Transfer Bank / E-Wallet
+                    </p>
                   </div>
                 </div>
                 <ArrowUpRight
-                  className="h-4 w-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground"
+                  className="h-4 w-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-tertiary"
                   aria-hidden="true"
                 />
               </Link>
             </div>
           </div>
 
-          {/* Middle Row Left (8 cols): Interactive Recent Orders Feed/Table */}
-          <Card className="flex flex-col lg:col-span-8">
-            <CardHeader className="flex flex-row items-center justify-between gap-3">
-              <div>
-                <CardTitle>Pesanan Terbaru</CardTitle>
-                <CardDescription>Klik baris untuk membuka detail dan riwayat status.</CardDescription>
+          {/* Slim Full-Width Misi Bulanan Warga Bento Strip (bridges Hero & Orders cleanly) */}
+          <div className="ios-card flex flex-col justify-between gap-4 bg-primary-soft p-5 text-tertiary sm:p-6 lg:col-span-12 lg:flex-row lg:items-center">
+            <div className="flex items-center gap-3.5">
+              <span className="ios-chip flex h-11 w-11 shrink-0 items-center justify-center bg-primary text-white">
+                <Target className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-primary">
+                  Misi Bulan {monthlyMission.monthName}
+                </p>
+                <p className="mt-0.5 font-display text-base font-extrabold text-foreground">
+                  {monthlyMission.done
+                    ? `Target ${monthlyMission.targetOrders} setoran selesai tercapai!`
+                    : `Selesaikan ${monthlyMission.targetOrders} setoran terverifikasi bulan ini`}
+                </p>
               </div>
-              <Button asChild variant="outline" size="sm" className="shrink-0">
+            </div>
+
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:gap-5">
+              <div className="min-w-[180px] space-y-1.5 sm:w-52">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-tertiary/80">Progres misi</span>
+                  <span className="tabular-data font-extrabold text-foreground">
+                    {monthlyMission.currentOrders}/{monthlyMission.targetOrders} setoran
+                  </span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-card">
+                  <div
+                    className="h-full rounded-full bg-primary transition-[width] duration-300"
+                    style={{ width: `${monthlyMission.pct}%` }}
+                  />
+                </div>
+              </div>
+
+              <Button asChild variant="inverse" size="sm" className="w-full shrink-0 sm:w-auto">
+                <Link to="/achievements">
+                  <span>Lihat Pencapaian</span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
+          </div>
+
+          {/* Middle Row Left (8 cols): Unified Active Order Spotlight + Recent Orders (consistent gap-3) */}
+          <Card className="flex flex-col lg:col-span-8">
+            <CardHeader className="flex flex-row items-center justify-between gap-3 pb-4">
+              <div>
+                <CardTitle>Aktivitas &amp; Pesanan Terbaru</CardTitle>
+                <CardDescription>Klik baris untuk membuka detail dan pelacakan status.</CardDescription>
+              </div>
+              <Button asChild variant="inverse" size="sm" className="shrink-0">
                 <Link to="/orders">Lihat semua</Link>
               </Button>
             </CardHeader>
-            <CardContent className="flex flex-1 flex-col">
+            <CardContent className="flex flex-1 flex-col gap-3">
+              {/* Spotlight Banner if Active Order Exists (zero duplicate card!) */}
+              {activeOrder && (
+                <Link
+                  to={`/orders/${activeOrder.id}`}
+                  className="ios-subcard group flex flex-col justify-between gap-3 bg-secondary p-4 text-secondary-foreground transition-colors hover:bg-[#B8E4CF] sm:flex-row sm:items-center"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-white">
+                        Sedang Berjalan
+                      </span>
+                      <span className="code-mono rounded-full bg-card px-2.5 py-0.5 text-xs font-bold text-foreground">
+                        {activeOrder.bookingCode}
+                      </span>
+                      <OrderStatusBadge status={activeOrder.status} />
+                    </div>
+                    <p className="truncate font-display text-sm font-bold text-foreground">
+                      {activeOrder.mode === 'PICKUP'
+                        ? activeOrder.pickupAddress
+                        : activeOrder.dropPoint?.name}
+                    </p>
+                    <p className="tabular-data text-xs font-medium text-tertiary/85">
+                      {new Date(activeOrder.scheduledDate).toLocaleDateString('id-ID')} ·{' '}
+                      {TIME_SLOT_LABELS[activeOrder.timeSlot]} · Est.{' '}
+                      {formatKg(activeOrder.totalEstimatedWeightKg, 1)}
+                    </p>
+                  </div>
+                  <span className="inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-card px-4 py-2.5 text-xs font-bold text-foreground transition-colors group-hover:bg-primary group-hover:text-white sm:w-auto sm:py-2">
+                    <span>Pantau</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </Link>
+              )}
+
               {recentOrders.length === 0 ? (
-                <div className="ios-subcard flex flex-1 items-center justify-center bg-background p-8 text-center text-sm text-muted-foreground">
-                  Belum ada riwayat pesanan.
+                <div className="ios-subcard flex flex-1 flex-col items-center justify-center gap-3 bg-card p-8 text-center">
+                  <p className="text-sm text-muted-foreground">
+                    Belum ada riwayat pesanan. Mulai setor limbah terpilah pertama Anda.
+                  </p>
+                  <Button asChild size="sm">
+                    <Link to="/orders/new">Buat Setoran</Link>
+                  </Button>
                 </div>
               ) : (
-                <div className="flex flex-1 flex-col gap-2">
-                  {/* Column Headers (Desktop/Tablet) */}
-                  <div className="hidden grid-cols-12 items-center px-3.5 pb-1 text-xs font-medium text-muted-foreground sm:grid">
-                    <span className="col-span-2">Pesanan</span>
-                    <span className="col-span-4">Lokasi / Drop-Point</span>
-                    <span className="col-span-2 text-right">Berat</span>
-                    <span className="col-span-3 pl-4">Status</span>
-                    <span className="col-span-1 text-right" aria-hidden="true" />
-                  </div>
-
-                  {recentOrders.map((ord) => (
+                <div className="flex flex-1 flex-col gap-3">
+                  {recentOrders.slice(0, 4).map((ord) => (
                     <div
                       key={ord.id}
                       role="button"
@@ -400,17 +518,17 @@ export function UserDashboardPage() {
                           navigate(`/orders/${ord.id}`);
                         }
                       }}
-                      className="ios-subcard group grid grid-cols-1 items-center gap-2 bg-background/70 px-3.5 py-3 transition-colors duration-150 hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-12 sm:gap-3"
+                      className="ios-subcard group grid cursor-pointer grid-cols-1 items-center gap-2 bg-card p-4 transition-colors duration-150 hover:bg-secondary/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-12 sm:gap-3"
                     >
-                      <div className="flex items-center justify-between sm:col-span-2 sm:block">
-                        <p className="code-mono text-xs font-semibold text-foreground">{ord.bookingCode}</p>
+                      <div className="flex items-center justify-between sm:col-span-3 sm:block">
+                        <p className="code-mono text-xs font-bold text-foreground">{ord.bookingCode}</p>
                         <p className="text-xs text-muted-foreground">
                           {ord.mode === 'PICKUP' ? 'Jemput Rumah' : 'Setor Mandiri'}
                         </p>
                       </div>
 
                       <div className="min-w-0 sm:col-span-4">
-                        <p className="truncate text-sm font-medium text-foreground">
+                        <p className="truncate text-sm font-semibold text-foreground">
                           {ord.mode === 'PICKUP' ? ord.pickupAddress : ord.dropPoint?.name}
                         </p>
                         <p className="tabular-data text-[11px] text-muted-foreground">
@@ -424,22 +542,16 @@ export function UserDashboardPage() {
 
                       <div className="flex items-center justify-between sm:col-span-2 sm:justify-end">
                         <span className="text-xs text-muted-foreground sm:hidden">Berat</span>
-                        <span className="tabular-data text-sm font-semibold text-foreground">
+                        <span className="tabular-data text-sm font-bold text-foreground">
                           {formatKg(ord.totalActualWeightKg ?? ord.totalEstimatedWeightKg, 1)}
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between sm:col-span-3 sm:pl-4">
+                      <div className="flex items-center justify-between sm:col-span-3 sm:justify-end sm:gap-2">
                         <OrderStatusBadge status={ord.status} />
-                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground sm:hidden">
-                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </span>
-                      </div>
-
-                      <div className="hidden justify-end sm:col-span-1 sm:flex">
                         <span
                           aria-hidden="true"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-[background-color,border-color,color] duration-150 group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground"
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-low text-muted-foreground transition-colors duration-150 group-hover:bg-primary group-hover:text-white"
                         >
                           <ArrowUpRight className="h-3.5 w-3.5" />
                         </span>
@@ -451,64 +563,68 @@ export function UserDashboardPage() {
             </CardContent>
           </Card>
 
-          {/* Middle Row Right (4 cols): Nearby Bandung Drop-Points Bento (even flex-1 rows, zero bottom void) */}
-          <Card className="flex flex-col lg:col-span-4">
-            <CardHeader className="flex flex-row items-start justify-between gap-2 pb-4">
+          {/* Middle Row Right (4 cols): Distinct Light Mint Wash Drop-Point Terdekat (matches gap-3 & p-4!) */}
+          <div className="ios-card flex flex-col bg-primary-soft text-tertiary lg:col-span-4">
+            <div className="flex flex-row items-start justify-between gap-2 p-5 pb-4 sm:p-6 sm:pb-4">
               <div>
-                <CardTitle>Drop-Point Terdekat</CardTitle>
-                <CardDescription>Titik setor aktif beserta kapasitasnya.</CardDescription>
+                <h3 className="font-display text-base font-bold tracking-tight text-foreground sm:text-lg">
+                  Drop-Point Terdekat
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-tertiary/80 sm:text-sm">
+                  Titik setor aktif beserta kapasitasnya.
+                </p>
               </div>
               <Link
                 to="/explore"
                 aria-label="Buka peta drop-point lengkap"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card text-primary transition-colors hover:bg-primary hover:text-white"
               >
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                <Compass className="h-4 w-4" aria-hidden="true" />
               </Link>
-            </CardHeader>
-            <CardContent className="flex flex-1 flex-col gap-3">
+            </div>
+            <div className="flex flex-1 flex-col gap-3 p-5 pt-0 sm:p-6 sm:pt-0">
               {nearbyPoints.length === 0 ? (
-                <div className="ios-subcard flex flex-1 items-center justify-center bg-background p-6 text-center text-xs text-muted-foreground">
+                <div className="ios-subcard flex flex-1 items-center justify-center bg-card p-6 text-center text-xs text-muted-foreground">
                   Belum ada Drop-Point aktif yang tersedia.
                 </div>
               ) : (
                 nearbyPoints.map((dp) => {
                   const barColor =
                     dp.capacityStatus === 'FULL'
-                      ? 'bg-[#9B2242]'
+                      ? 'bg-destructive'
                       : dp.capacityStatus === 'NEAR_FULL'
-                        ? 'bg-[#8A5A12]'
-                        : 'bg-[#155E63]';
+                        ? 'bg-warning'
+                        : 'bg-primary';
 
                   return (
                     <Link
                       key={dp.id}
                       to={`/orders/new?mode=SELF_DROPOFF&dropPointId=${dp.id}`}
-                      className="ios-subcard flex flex-1 flex-col justify-between bg-background p-4 transition-colors hover:bg-muted/80"
+                      className="ios-subcard flex flex-1 flex-col justify-between bg-card p-4 transition-colors hover:bg-secondary/75"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-foreground">{dp.name}</p>
-                          <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
-                            <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
-                            <span className="truncate">{dp.operatingHours}</span>
+                          <p className="text-sm font-bold leading-snug text-foreground">{dp.name}</p>
+                          <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                            <MapPin className="h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
+                            <span>{dp.operatingHours}</span>
                           </p>
                         </div>
                         {dp.distanceKm !== null && (
-                          <span className="tabular-data shrink-0 whitespace-nowrap rounded-full bg-card px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
+                          <span className="tabular-data shrink-0 whitespace-nowrap rounded-full bg-surface-low px-2.5 py-0.5 text-[11px] font-bold text-foreground">
                             {formatKm(dp.distanceKm)}
                           </span>
                         )}
                       </div>
 
-                      <div className="mt-3 space-y-1">
+                      <div className="mt-3 space-y-1.5">
                         <div className="flex items-center justify-between text-[11px]">
                           <span className="text-muted-foreground">Okupansi</span>
-                          <span className="tabular-data font-semibold text-foreground">
+                          <span className="tabular-data font-bold text-foreground">
                             {dp.occupancyPercent.toFixed(0)}%
                           </span>
                         </div>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-border/80">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-low">
                           <div
                             className={cn('h-full rounded-full transition-[width] duration-300', barColor)}
                             style={{ width: `${Math.min(dp.occupancyPercent, 100)}%` }}
@@ -519,235 +635,247 @@ export function UserDashboardPage() {
                   );
                 })
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
-          {/* Bottom Row: Left 5 cols (Eco-Tier + Target Kolektif stacked) | Right 7 cols (Leaderboard) — zero 200px void! */}
+          {/* Bottom Row: Left 7 cols (Game-Style Podium Leaderboard) | Right 5 cols (Target Kolektif Bandung) */}
           {leaderboard && (
             <>
-              <div className="flex flex-col gap-4 lg:col-span-5">
-                {/* Eco-Tier Progress Card */}
-                <Card>
-                  <CardHeader className="flex flex-row items-start justify-between gap-3 pb-3">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <TierEmblem level={ecoTier.level} size={44} />
-                      <div className="min-w-0">
-                        <CardTitle className="truncate text-base">
-                          Eco-Tier: {ecoTier.name}
-                        </CardTitle>
-                        <CardDescription className="mt-0.5 text-xs">
-                          Level {ecoTier.level}/{ecoTier.totalLevels} ·{' '}
-                          {ecoTier.bonusPercent > 0
-                            ? `Bonus +${ecoTier.bonusPercent}% poin`
-                            : 'Akses standar warga'}
-                        </CardDescription>
-                      </div>
-                    </div>
-
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setTierModalOpen(true)}
-                      className="shrink-0"
-                    >
-                      <Info className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Detail</span>
-                    </Button>
-                  </CardHeader>
-                  <CardContent className="pt-0">
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">
-                          {ecoTier.nextTierName
-                            ? `${formatKg(ecoTier.remainingKg, 1)} lagi menuju ${ecoTier.nextTierName}`
-                            : 'Tier tertinggi tercapai'}
-                        </span>
-                        <span className="tabular-data font-bold text-[#155E63]">
-                          {ecoTier.progressPercent}%
-                        </span>
-                      </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                        <div
-                          className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
-                          style={{ width: `${ecoTier.progressPercent}%` }}
-                        />
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Target Kolektif Bandung Card */}
-                <Card className="flex flex-1 flex-col">
-                  <CardHeader className="pb-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <CardTitle>Target Kolektif Bandung</CardTitle>
-                        <CardDescription>
-                          Kontribusi gabungan seluruh warga EcoDrop.
-                        </CardDescription>
-                      </div>
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-[#E9F4F4] text-[#155E63]">
-                        <Users className="h-5 w-5" aria-hidden="true" />
-                      </span>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="flex flex-1 flex-col gap-3">
-                    <div className="ios-subcard flex flex-1 flex-col justify-between gap-3 bg-background p-4">
-                      <div className="flex items-end justify-between gap-2">
-                        <div>
-                          <p className="text-xs text-muted-foreground">Terkumpul bersama</p>
-                          <p className="tabular-data mt-0.5 font-display text-2xl font-bold text-foreground">
-                            {formatKg(leaderboard.communityTotalKg, 1)}
-                          </p>
-                        </div>
-                        <p className="tabular-data text-xs font-semibold text-[#155E63]">
-                          Target {formatKg(leaderboard.communityGoalKg, 0)} ({leaderboard.goalProgressPercent}%)
-                        </p>
-                      </div>
-                      <div className="space-y-2.5">
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-border/80">
-                          <div
-                            className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
-                            style={{ width: `${leaderboard.goalProgressPercent}%` }}
-                          />
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          Emisi dicegah bersama:{' '}
-                          <strong className="tabular-data text-foreground">
-                            {leaderboard.communityTotalCo2Kg.toFixed(1)} kg CO₂e
-                          </strong>
-                        </p>
-                      </div>
-                    </div>
-
-                    {leaderboard.myRank && (
-                      <div className="ios-subcard flex items-center justify-between bg-background px-4 py-3 text-xs">
-                        <span className="font-medium text-muted-foreground">Posisi Anda saat ini</span>
-                        <span className="tabular-data font-display text-sm font-bold text-[#155E63]">
-                          Peringkat #{leaderboard.myRank.rank} · {formatKg(leaderboard.myRank.totalKg, 1)}
-                        </span>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-
               <Card className="flex flex-col lg:col-span-7">
                 <CardHeader className="pb-4">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <CardTitle>Papan Peringkat Warga Bandung</CardTitle>
                       <CardDescription>
-                        Kontributor teratas berdasarkan total limbah terverifikasi.
+                        Podium kontributor teratas berdasarkan berat limbah terverifikasi.
                       </CardDescription>
                     </div>
-                    <Link
-                      to="/achievements?tab=leaderboard"
-                      aria-label="Buka papan peringkat Top 10"
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
-                    >
-                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
+                    <Button asChild variant="inverse" size="sm" className="shrink-0">
+                      <Link to="/achievements?tab=leaderboard">
+                        <span>Top 10</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    </Button>
                   </div>
                 </CardHeader>
-                <CardContent className="flex flex-1 flex-col gap-2.5">
-                  {[1, 2, 3, 4, 5].map((slotRank) => {
-                    const entry = leaderboard.topCitizens[slotRank - 1];
-                    if (!entry) {
-                      return (
-                        <div
-                          key={`empty-rank-${slotRank}`}
-                          className="ios-subcard flex min-h-[68px] items-center justify-between gap-3 border border-dashed border-border bg-background/50 px-4 py-3 text-sm"
-                        >
-                          <div className="flex min-w-0 items-center gap-3">
-                            <span className="tabular-data flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-card text-xs font-bold text-muted-foreground">
-                              {slotRank}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="text-sm font-medium text-muted-foreground">
-                                Posisi #{slotRank} masih terbuka
-                              </p>
-                              <p className="text-xs text-muted-foreground/80">
-                                Setor limbah terpilah untuk masuk 5 besar Bandung
-                              </p>
-                            </div>
-                          </div>
-                          <span className="tabular-data shrink-0 text-xs font-medium text-muted-foreground">
-                            0,0 kg
-                          </span>
-                        </div>
-                      );
-                    }
+                <CardContent className="flex flex-1 flex-col justify-end">
+                  {/* Game-Style Top-3 Visual Podium Only (#2 Left | #1 Elevated Emerald Center | #3 Right) */}
+                  <div className="grid grid-cols-3 items-end gap-2.5 pt-2 sm:gap-3.5">
+                    {[1, 0, 2].map((podiumIdx) => {
+                      const entry = leaderboard.topCitizens[podiumIdx];
+                      const rank = podiumIdx + 1;
+                      const isFirst = rank === 1;
+                      const isSecond = rank === 2;
+                      const initials = entry
+                        ? entry.fullName
+                            .split(' ')
+                            .slice(0, 2)
+                            .map((w) => w[0]?.toUpperCase() ?? '')
+                            .join('')
+                        : `#${rank}`;
 
-                    const entryTier = getCitizenEcoTier(entry.totalKg);
-                    return (
-                      <div
-                        key={entry.userId}
-                        className={cn(
-                          'ios-subcard flex min-h-[68px] items-center justify-between gap-3 px-4 py-3 text-sm',
-                          entry.isCurrentUser
-                            ? 'bg-[#E9F4F4] ring-1 ring-inset ring-[#155E63]/25'
-                            : 'bg-background'
-                        )}
-                      >
-                        <div className="flex min-w-0 items-center gap-3">
-                          <span
+                      if (!entry) {
+                        return (
+                          <div
+                            key={`podium-empty-${rank}`}
                             className={cn(
-                              'tabular-data flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold',
-                              entry.rank === 1
-                                ? 'bg-[#18181B] text-white'
-                                : entry.rank <= 3
-                                  ? 'bg-[#155E63] text-white'
-                                  : 'bg-card text-muted-foreground'
+                              'ios-subcard flex flex-col items-center justify-center border border-dashed border-border bg-card/60 p-3 text-center sm:p-4',
+                              isFirst
+                                ? 'min-h-[216px]'
+                                : isSecond
+                                  ? 'min-h-[184px]'
+                                  : 'min-h-[164px]'
                             )}
                           >
-                            {entry.rank}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold text-foreground">
-                              {entry.fullName}
-                              {entry.isCurrentUser && (
-                                <span className="ml-1.5 text-xs font-medium text-[#155E63]">
-                                  (Anda)
-                                </span>
-                              )}
-                            </p>
-                            <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
-                              <span className="font-semibold text-[#155E63]">{entryTier.name}</span>
-                              {' · '}
-                              {entry.completedOrders} setoran · {entry.totalCo2Kg.toFixed(1)} kg CO₂e
+                            <span className="tabular-data flex h-10 w-10 items-center justify-center rounded-full bg-surface-low text-xs font-bold text-muted-foreground">
+                              #{rank}
+                            </span>
+                            <p className="mt-2 text-xs font-medium text-muted-foreground">
+                              Posisi terbuka
                             </p>
                           </div>
-                        </div>
-                        <span className="tabular-data shrink-0 font-display text-sm font-bold text-foreground">
-                          {formatKg(entry.totalKg, 1)}
-                        </span>
-                      </div>
-                    );
-                  })}
+                        );
+                      }
+
+                      const entryTier = getCitizenEcoTier(entry.totalKg);
+                      return (
+                        <button
+                          key={entry.userId}
+                          type="button"
+                          onClick={() => void openPublicProfile(entry.userId)}
+                          className={cn(
+                            'ios-subcard group relative flex flex-col items-center justify-between gap-2 text-center transition-colors duration-150',
+                            isFirst
+                              ? 'min-h-[212px] bg-primary p-3.5 pt-5 text-white hover:bg-primary-hover sm:p-5'
+                              : entry.isCurrentUser
+                                ? isSecond
+                                  ? 'min-h-[186px] bg-secondary p-3.5 text-tertiary hover:bg-secondary/80 sm:p-4'
+                                  : 'min-h-[172px] bg-secondary p-3.5 text-tertiary hover:bg-secondary/80 sm:p-4'
+                                : isSecond
+                                  ? 'min-h-[186px] bg-card p-3.5 text-foreground hover:bg-primary-soft/70 sm:p-4'
+                                  : 'min-h-[172px] bg-card p-3.5 text-foreground hover:bg-primary-soft/70 sm:p-4'
+                          )}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              'absolute right-2.5 top-2.5 hidden h-7 w-7 items-center justify-center rounded-full transition-colors sm:flex',
+                              isFirst
+                                ? 'bg-white/15 text-white group-hover:bg-white/25'
+                                : entry.isCurrentUser
+                                  ? 'bg-card text-primary'
+                                  : 'bg-surface-low text-muted-foreground group-hover:bg-card group-hover:text-primary'
+                            )}
+                          >
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                          </span>
+
+                          {/* Single-line rank + Anda pill so #1 is always tallest on mobile portrait */}
+                          <span
+                            className={cn(
+                              'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-extrabold sm:text-xs',
+                              isFirst
+                                ? 'bg-secondary text-tertiary'
+                                : entry.isCurrentUser
+                                  ? 'bg-primary text-white'
+                                  : isSecond
+                                    ? 'bg-primary-soft text-primary'
+                                    : 'bg-warning-soft text-warning'
+                            )}
+                          >
+                            {isFirst && <Crown className="h-3 w-3 shrink-0" aria-hidden="true" />}
+                            <span>#{rank}{entry.isCurrentUser ? ' · Anda' : ''}</span>
+                          </span>
+
+                          <div className="flex flex-col items-center gap-1">
+                            <span
+                              className={cn(
+                                'flex items-center justify-center rounded-full font-display font-extrabold',
+                                isFirst
+                                  ? 'h-11 w-11 bg-secondary text-xs text-tertiary sm:h-12 sm:w-12 sm:text-sm'
+                                  : 'h-10 w-10 bg-primary-soft text-xs text-primary sm:h-11 sm:w-11 sm:text-sm'
+                              )}
+                            >
+                              {initials}
+                            </span>
+                            <p
+                              className={cn(
+                                'line-clamp-1 font-display text-xs font-extrabold sm:text-sm',
+                                isFirst ? 'text-white' : 'text-foreground'
+                              )}
+                            >
+                              {entry.fullName.split(' ')[0]}
+                            </p>
+                            <p
+                              className={cn(
+                                'hidden text-xs font-medium sm:block',
+                                isFirst ? 'text-white/80' : entry.isCurrentUser ? 'text-tertiary/80' : 'text-muted-foreground'
+                              )}
+                            >
+                              {entryTier.name}
+                            </p>
+                          </div>
+
+                          <p
+                            className={cn(
+                              'tabular-data font-display text-sm font-extrabold sm:text-base',
+                              isFirst ? 'text-white' : 'text-primary'
+                            )}
+                          >
+                            {formatKg(entry.totalKg, 1)}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </CardContent>
               </Card>
+
+              {/* Right 5 cols: Soft Mint-Jade Target Kolektif Bandung Mission Card (Consistent gap-3 rhythm) */}
+              <div className="ios-card relative flex flex-col justify-between gap-3 overflow-hidden bg-secondary p-6 text-secondary-foreground lg:col-span-5">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 220 220"
+                  fill="none"
+                  className="pointer-events-none absolute -bottom-12 -right-12 h-44 w-44 select-none"
+                >
+                  <circle cx="155" cy="155" r="120" fill="#BBE5D0" />
+                  <circle cx="155" cy="155" r="76" stroke="#DDF6EA" strokeWidth="12" />
+                </svg>
+
+                <div className="relative z-10 flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold text-tertiary">Misi Bersama</p>
+                    <h3 className="mt-1 font-display text-xl font-extrabold text-foreground">
+                      Target Kolektif Bandung
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-tertiary/85 sm:text-sm">
+                      Kontribusi gabungan seluruh warga aktif EcoDrop.
+                    </p>
+                  </div>
+                  <span className="ios-chip flex h-10 w-10 shrink-0 items-center justify-center bg-card text-primary">
+                    <Users className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                </div>
+
+                <div className="ios-subcard relative z-10 flex flex-1 flex-col justify-between gap-4 bg-card p-5 text-foreground">
+                  <div className="flex items-end justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-medium text-muted-foreground">Terkumpul bersama</p>
+                      <p className="tabular-data mt-1 font-display text-3xl font-extrabold text-foreground">
+                        {formatKg(leaderboard.communityTotalKg, 1)}
+                      </p>
+                    </div>
+                    <p className="tabular-data text-xs font-bold text-primary">
+                      Target {formatKg(leaderboard.communityGoalKg, 0)} ({leaderboard.goalProgressPercent}%)
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-low">
+                      <div
+                        className="h-full rounded-full bg-primary transition-[width] duration-300"
+                        style={{ width: `${leaderboard.goalProgressPercent}%` }}
+                      />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Emisi dicegah bersama:{' '}
+                      <strong className="tabular-data text-foreground">
+                        {leaderboard.communityTotalCo2Kg.toFixed(1)} kg CO₂e
+                      </strong>
+                    </p>
+                  </div>
+                </div>
+
+                {leaderboard.myRank && (
+                  <div className="ios-chip relative z-10 flex items-center justify-between bg-primary px-4 py-3.5 text-xs text-white">
+                    <span className="font-semibold text-white/90">Posisi Anda saat ini</span>
+                    <span className="tabular-data font-display text-sm font-extrabold text-white">
+                      Peringkat #{leaderboard.myRank.rank} · {formatKg(leaderboard.myRank.totalKg, 1)}
+                    </span>
+                  </div>
+                )}
+              </div>
             </>
           )}
         </div>
       )}
 
-      {/* Animated Eco-Tier Explanation Modal */}
+      {/* Animated Eco-Tier Explanation Modal (Zero-scroll on desktop, Sticky Bottom Sheet on mobile) */}
       <Modal
         open={tierModalOpen}
         onClose={() => setTierModalOpen(false)}
         ariaLabel="Detail Eco-Tier Warga"
+        className="flex flex-col overflow-hidden p-0 pb-0 sm:max-w-xl sm:p-0"
       >
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border/70 px-5 py-4 sm:border-b-0 sm:px-6 sm:pb-2 sm:pt-5">
           <div className="flex items-center gap-3">
-            <TierEmblem level={ecoTier.level} size={44} />
+            <TierEmblem level={ecoTier.level} size={42} />
             <div>
-              <h2 className="font-display text-lg font-bold text-foreground">
+              <h2 className="font-display text-lg font-extrabold text-foreground">
                 Sistem Eco-Tier Warga
               </h2>
               <p className="text-xs text-muted-foreground">
-                Tingkatkan kontribusi untuk bonus Eco-Points otomatis di setiap setoran.
+                Bonus Eco-Points otomatis di setiap setoran selesai.
               </p>
             </div>
           </div>
@@ -755,13 +883,13 @@ export function UserDashboardPage() {
             type="button"
             onClick={() => setTierModalOpen(false)}
             aria-label="Tutup"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full p-0 leading-none text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-low text-muted-foreground transition-colors hover:bg-secondary hover:text-tertiary"
           >
-            <X className="block h-4 w-4 shrink-0" aria-hidden="true" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="mt-5 space-y-2.5">
+        <div className="flex-1 space-y-2 overflow-y-auto overscroll-contain px-5 py-3.5 sm:px-6 sm:py-2">
           {CITIZEN_TIERS.map((tier, idx) => {
             const isCurrent = ecoTier.level === idx + 1;
             const isUnlocked = (summary?.totalWeightKg ?? 0) >= tier.minKg;
@@ -771,12 +899,12 @@ export function UserDashboardPage() {
               <div
                 key={tier.name}
                 className={cn(
-                  'ios-subcard flex items-start justify-between gap-3 p-4 transition-colors',
+                  'ios-subcard flex items-start justify-between gap-3 p-3.5 transition-colors',
                   isCurrent
-                    ? 'bg-[#E9F4F4] ring-1 ring-inset ring-[#155E63]/30'
+                    ? 'bg-secondary text-secondary-foreground'
                     : isCompleted
-                      ? 'border border-border bg-card'
-                      : 'border border-dashed border-border bg-background/60 opacity-75'
+                      ? 'bg-surface-low text-foreground'
+                      : 'bg-surface-low/60 opacity-75'
                 )}
               >
                 <div className="flex min-w-0 items-start gap-3">
@@ -792,12 +920,12 @@ export function UserDashboardPage() {
                         Level {idx + 1} · {tier.name}
                       </p>
                       {isCurrent && (
-                        <span className="whitespace-nowrap rounded-full bg-[#155E63] px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                        <span className="whitespace-nowrap rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-bold text-white">
                           Tier Anda
                         </span>
                       )}
                       {isCompleted && (
-                        <span className="whitespace-nowrap rounded-full bg-background px-2.5 py-0.5 text-[10px] font-semibold text-[#155E63]">
+                        <span className="whitespace-nowrap rounded-full bg-card px-2.5 py-0.5 text-[10px] font-bold text-primary">
                           Terlewati
                         </span>
                       )}
@@ -807,12 +935,22 @@ export function UserDashboardPage() {
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 text-xs font-semibold text-[#155E63]">
+                    <p
+                      className={cn(
+                        'mt-0.5 text-xs font-bold',
+                        isCurrent ? 'text-tertiary' : 'text-primary'
+                      )}
+                    >
                       {tier.bonusPercent > 0
                         ? `Bonus +${tier.bonusPercent}% Eco-Points tiap setoran`
-                        : 'Akses standar warga'}
+                        : 'Tarif dasar warga'}
                     </p>
-                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    <p
+                      className={cn(
+                        'mt-1 text-xs leading-relaxed',
+                        isCurrent ? 'text-tertiary/85' : 'text-muted-foreground'
+                      )}
+                    >
                       {tier.description}
                     </p>
                   </div>
@@ -822,7 +960,7 @@ export function UserDashboardPage() {
                     className={cn(
                       'tabular-data text-xs font-bold',
                       isCurrent
-                        ? 'text-[#155E63]'
+                        ? 'text-tertiary'
                         : isCompleted
                           ? 'text-foreground'
                           : 'text-muted-foreground'
@@ -835,8 +973,8 @@ export function UserDashboardPage() {
                       className={cn(
                         'flex h-5 w-5 items-center justify-center rounded-full',
                         isCurrent
-                          ? 'bg-[#155E63] text-white'
-                          : 'bg-[#E9F4F4] text-[#155E63]'
+                          ? 'bg-primary text-white'
+                          : 'bg-primary-soft text-primary'
                       )}
                     >
                       <Check className="h-3 w-3" aria-hidden="true" />
@@ -852,8 +990,8 @@ export function UserDashboardPage() {
           })}
         </div>
 
-        <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-          <Button asChild variant="outline" size="default" className="w-full sm:w-auto">
+        <div className="flex shrink-0 flex-col-reverse gap-2.5 border-t border-border/70 bg-card px-5 py-3.5 pb-[calc(14px+env(safe-area-inset-bottom,0px))] sm:flex-row sm:items-center sm:justify-between sm:border-t-0 sm:px-6 sm:pb-5 sm:pt-3">
+          <Button asChild variant="tonal" size="default" className="w-full sm:w-auto">
             <Link to="/achievements" onClick={() => setTierModalOpen(false)}>
               <span>Lihat Semua Pencapaian</span>
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -869,6 +1007,16 @@ export function UserDashboardPage() {
           </Button>
         </div>
       </Modal>
+
+      {/* Public Profile Modal for clickable Top-3 Leaderboard Podium */}
+      <PublicProfileModal
+        profile={activeProfile}
+        loading={profileLoading}
+        onClose={() => {
+          setActiveProfile(null);
+          setProfileLoading(false);
+        }}
+      />
     </div>
   );
 }
