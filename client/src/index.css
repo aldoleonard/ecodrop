@@ -4,55 +4,120 @@
 
 @layer base {
   :root {
-    /* EcoDrop Design System v2.2: Warm Paper, Deep Charcoal & Deep Petrol (60-30-10) */
-    --background: 45 18% 96%;          /* #F6F5F2 — Warm Paper Canvas */
-    --foreground: 240 6% 10%;          /* #18181B — Deep Charcoal */
-    --card: 0 0% 100%;                 /* #FFFFFF — Pure Surface */
-    --card-foreground: 240 6% 10%;     /* #18181B */
+    /* EcoDrop Design System v6.2: Material You Pure Botanical Mint (Zero Yellow, Pure 1-Family Harmony) */
+    --background: 0 0% 100%;           /* #FFFFFF - Pure Clean White Canvas */
+    --surface-low: 140 16% 96%;        /* #F4F7F5 - Crisp Mint-Cloud Container */
+    --surface-high: 135 14% 89%;       /* #DEE6E0 - Soft Mist Hover */
+    --foreground: 150 24% 8%;          /* #101A15 - Deep Botanical Ink */
+    --card: 0 0% 100%;                 /* #FFFFFF - Pure White */
+    --card-foreground: 150 24% 8%;     /* #101A15 */
     --popover: 0 0% 100%;              /* #FFFFFF */
-    --popover-foreground: 240 6% 10%;  /* #18181B */
+    --popover-foreground: 150 24% 8%;  /* #101A15 */
 
-    /* Subtle Surfaces & Hairline Borders */
-    --muted: 38 17% 92%;               /* #EFECE7 — Warm Sand Subtle Tile */
-    --muted-foreground: 240 4% 42%;    /* #67676F — Calm Muted Ink (WCAG AA >= 5.5:1) */
-    --border: 40 13% 89%;              /* #E8E6E1 — Hairline Border */
-    --input: 40 10% 82%;               /* #D5D2CB — Control Border */
-    --ring: 184 65% 24%;               /* #155E63 — Deep Petrol Focus Ring */
+    /* Solid Tonal Surfaces & High-Contrast Muted Ink */
+    --muted: 130 16% 93%;              /* #E9EFEA - Soft Mist */
+    --muted-foreground: 150 9% 31%;    /* #495750 - Clean Slate (WCAG AAA 7.4:1) */
+    --border: 144 14% 87%;             /* #D8E2DC - Crisp Hairline */
+    --input: 144 12% 80%;              /* #C5D2CA - Control Border */
+    --ring: 159 69% 28%;               /* #167956 - Botanical Emerald Focus Ring */
 
-    /* Primary Chrome: Deep Charcoal (Clean, timeless, zero electric blue) */
-    --primary: 240 6% 10%;             /* #18181B — Deep Charcoal */
-    --primary-foreground: 0 0% 100%;   /* #FFFFFF */
-    --primary-hover: 240 5% 18%;       /* #2B2B30 */
-    --primary-soft: 180 35% 94%;       /* #E9F4F4 — Deep Petrol Soft Tint */
+    /* Primary: Botanical Emerald */
+    --primary: 159 69% 28%;            /* #167956 - Botanical Emerald */
+    --primary-foreground: 0 0% 100%;   /* #FFFFFF (5.5:1 AA+) */
+    --primary-hover: 159 71% 22%;      /* #105F43 */
+    --primary-soft: 148 48% 95%;       /* #EAF7F0 - Light Mint Wash */
 
-    /* Secondary / Dark Anchor Surface */
-    --secondary: 240 6% 10%;           /* #18181B */
-    --secondary-foreground: 0 0% 100%; /* #FFFFFF */
+    /* Secondary & Gamification Signature: Soft Mint-Jade (Zero Yellow, Zero Glare) */
+    --secondary: 151 52% 87%;          /* #CBEEDD - Soft Mint-Jade */
+    --secondary-foreground: 156 49% 10%;/* #0D261C (12.6:1 AAA) */
+    --secondary-soft: 149 48% 94%;     /* #E7F6EE */
 
-    /* Signature Brand Accent: Deep Petrol (10% Brand Identity & Data Signals) */
-    --accent: 184 65% 24%;             /* #155E63 — Deep Petrol */
-    --accent-hover: 184 66% 19%;       /* #104B4F — Deep Petrol Hover */
-    --accent-foreground: 0 0% 100%;    /* #FFFFFF */
-    --accent-soft: 180 35% 94%;        /* #E9F4F4 */
-    --accent-ink: 184 65% 24%;         /* #155E63 (WCAG AAA 7.4:1 on #FFFFFF) */
-    --accent-on-dark: 184 44% 71%;     /* #94D2D6 (WCAG AAA 11.2:1 on #18181B) */
-    --accent-border: 182 32% 83%;      /* #C5E0E1 */
+    /* On-Primary-Soft Ink */
+    --tertiary: 156 70% 14%;           /* #0B3D29 (12.2:1 AAA on #EAF7F0) */
+    --tertiary-foreground: 0 0% 100%;
 
-    /* Restrained Semantic Status */
-    --warning: 36 77% 31%;             /* #8A5A12 — Warm Bronze */
-    --warning-soft: 39 75% 95%;        /* #FDF6E9 */
-    --destructive: 344 64% 37%;        /* #9B2242 — Muted Wine */
+    /* Gamification Container Alias */
+    --gamify: 151 52% 87%;             /* #CBEEDD - Soft Mint-Jade */
+    --gamify-foreground: 156 49% 10%;  /* #0D261C */
+
+    --accent: 159 69% 28%;             /* #167956 */
+    --accent-hover: 159 71% 22%;       /* #105F43 */
+    --accent-foreground: 0 0% 100%;
+    --accent-soft: 148 48% 95%;        /* #EAF7F0 */
+    --accent-ink: 156 70% 14%;         /* #0B3D29 */
+    --accent-on-dark: 151 52% 87%;     /* #CBEEDD */
+    --accent-border: 150 38% 82%;      /* #BFE2D0 */
+
+    /* Solid High-Contrast Semantic Status */
+    --warning: 30 91% 26%;             /* #7C4106 */
+    --warning-soft: 36 89% 93%;        /* #FDF0DC */
+    --destructive: 347 66% 34%;        /* #8F1D36 */
     --destructive-foreground: 0 0% 100%;
-    --destructive-soft: 345 58% 96%;   /* #FBF0F3 */
-    --destructive-ink: 344 64% 37%;    /* #9B2242 */
+    --destructive-soft: 349 84% 95%;   /* #FDE8EC */
+    --destructive-ink: 347 66% 34%;    /* #8F1D36 */
 
     --radius: 1.25rem;
-    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   }
 
   * {
     @apply border-border;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Firefox-only standard scrollbar (kept out of Chromium 121+, which disables ::-webkit-scrollbar when scrollbar-color is set) */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: hsla(159, 69%, 28%, 0.34) transparent;
+    }
+  }
+
+  /* Material You Pure Botanical Mint Scrollbars for Chromium & WebKit (zero arrow buttons) */
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+    margin: 4px 0;
+  }
+
+  [data-modal-content]::-webkit-scrollbar-track {
+    margin: 16px 0;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: hsla(159, 69%, 28%, 0.3);
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    background-clip: content-box;
+    transition: background-color 150ms ease-out;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: hsla(159, 69%, 28%, 0.56);
+  }
+
+  *::-webkit-scrollbar-thumb:active {
+    background-color: hsl(159, 69%, 28%);
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: transparent;
   }
 
   html {
@@ -67,19 +132,35 @@
   }
 
   ::selection {
-    background-color: #18181b;
+    background-color: #167956;
     color: #ffffff;
   }
 
-  /* High-contrast inverted text selection on dark surfaces */
+  /* High-contrast inverted text selection on dark & solid primary surfaces */
   .dark-surface ::selection,
   .dark-surface::selection,
-  [class*='bg-[#18181B]'] ::selection,
-  [class*='bg-[#18181B]']::selection,
+  [class*='bg-tertiary'] ::selection,
+  [class*='bg-tertiary']::selection,
+  [class*='bg-primary']:not([class*='bg-primary-soft']) ::selection,
+  [class*='bg-primary']:not([class*='bg-primary-soft'])::selection {
+    background-color: #cbeedd;
+    color: #0b3d29;
+  }
+
+  /* Restore emerald highlight on white or soft-mint cards nested inside solid primary containers */
+  [class*='bg-card'] ::selection,
+  [class*='bg-card']::selection,
   [class*='bg-secondary'] ::selection,
   [class*='bg-secondary']::selection {
-    background-color: #ffffff;
-    color: #18181b;
+    background-color: #167956;
+    color: #ffffff;
+  }
+
+  /* Re-invert when a solid primary strip sits inside a soft-mint card (e.g. Posisi Anda strip) */
+  [class*='bg-secondary'] [class*='bg-primary']:not([class*='bg-primary-soft']) ::selection,
+  [class*='bg-secondary'] [class*='bg-primary']:not([class*='bg-primary-soft'])::selection {
+    background-color: #cbeedd;
+    color: #0b3d29;
   }
 
   /* Hide default browser number input spin arrows globally */
@@ -131,25 +212,17 @@
   @apply font-mono tabular-nums;
 }
 
-/* Smooth iOS card radii (concentric 30px outer / 20px inner; upgraded to true continuous squircle where supported) */
+/* Crisp concentric Material You / iOS corner radii (strictly straight sides, smooth 4 corners only - zero squircle edge-bowing) */
 .ios-card {
-  border-radius: 30px;
+  border-radius: 26px;
 }
 
 .ios-subcard {
-  border-radius: 20px;
+  border-radius: 18px;
 }
 
-@supports (corner-shape: squircle) {
-  .ios-card {
-    border-radius: 42px;
-    corner-shape: squircle;
-  }
-
-  .ios-subcard {
-    border-radius: 28px;
-    corner-shape: squircle;
-  }
+.ios-chip {
+  border-radius: 12px;
 }
 
 @keyframes popover-in {
@@ -177,7 +250,29 @@
 }
 
 .animate-page-enter {
-  animation: page-enter 160ms var(--ease-out) both;
+  animation: page-enter 180ms var(--ease-out) both;
+}
+
+/* Lightweight GPU composite-only scroll reveal for landing sections (transform + opacity only) */
+[data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition:
+    opacity 460ms var(--ease-out) var(--reveal-delay, 0ms),
+    transform 460ms var(--ease-out) var(--reveal-delay, 0ms);
+}
+
+[data-reveal='visible'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
 
 @keyframes modal-backdrop-in {
@@ -220,6 +315,28 @@
   }
 }
 
+@keyframes sheet-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheet-panel-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
 .animate-modal-backdrop {
   animation: modal-backdrop-in 180ms var(--ease-out) both;
 }
@@ -234,6 +351,23 @@
 
 .animate-modal-exit {
   animation: modal-panel-out 150ms ease-in both;
+}
+
+.animate-sheet-enter {
+  animation: sheet-panel-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-sheet-exit {
+  animation: sheet-panel-out 180ms ease-in both;
+}
+
+@media (min-width: 640px) {
+  .animate-sheet-enter {
+    animation: modal-panel-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .animate-sheet-exit {
+    animation: modal-panel-out 150ms ease-in both;
+  }
 }
 
 @keyframes success-pop {
@@ -292,6 +426,8 @@
   .animate-modal-backdrop-out,
   .animate-modal-enter,
   .animate-modal-exit,
+  .animate-sheet-enter,
+  .animate-sheet-exit,
   .animate-success-pop,
   .animate-check-draw {
     animation: none;
@@ -358,7 +494,7 @@
 .leaflet-popup-content {
   margin: 14px 16px;
   min-width: 210px;
-  font-family: 'Manrope', system-ui, sans-serif;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 
 .leaflet-popup-tip {
@@ -389,6 +525,92 @@
 .custom-dp-marker {
   background: transparent;
   border: none;
+}
+
+/* Material You Pure Botanical Mint Toast Notifications (Sonner) */
+[data-sonner-toaster] {
+  z-index: 9999 !important;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+}
+
+[data-sonner-toast].ecodrop-toast {
+  background: #ffffff !important;
+  color: hsl(var(--foreground)) !important;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: 18px !important;
+  padding: 12px 16px 12px 12px !important;
+  gap: 12px !important;
+  box-shadow:
+    0 12px 32px -8px rgba(16, 26, 21, 0.14),
+    0 2px 6px -1px rgba(16, 26, 21, 0.06) !important;
+  transition:
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    height 280ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+@supports (corner-shape: squircle) {
+  [data-sonner-toast].ecodrop-toast {
+    border-radius: 22px !important;
+    corner-shape: squircle;
+  }
+}
+
+[data-sonner-toast].ecodrop-toast[data-type='success'] {
+  border-color: hsl(var(--secondary)) !important;
+}
+
+[data-sonner-toast].ecodrop-toast[data-type='error'] {
+  border-color: hsl(var(--destructive-soft)) !important;
+}
+
+[data-sonner-toast].ecodrop-toast[data-type='warning'] {
+  border-color: hsl(var(--warning-soft)) !important;
+}
+
+[data-sonner-toast].ecodrop-toast .ecodrop-toast-icon {
+  width: 28px !important;
+  height: 28px !important;
+  margin: 0 !important;
+  flex-shrink: 0 !important;
+}
+
+[data-sonner-toast].ecodrop-toast .ecodrop-toast-title {
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  color: hsl(var(--foreground)) !important;
+}
+
+[data-sonner-toast].ecodrop-toast .ecodrop-toast-desc {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  color: hsl(var(--muted-foreground)) !important;
+}
+
+[data-sonner-toast].ecodrop-toast .ecodrop-toast-action {
+  border-radius: 9999px !important;
+  background: hsl(var(--primary)) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  font-size: 12px !important;
+  padding: 6px 12px !important;
+}
+
+[data-sonner-toast].ecodrop-toast .ecodrop-toast-cancel {
+  border-radius: 9999px !important;
+  background: hsl(var(--surface-low)) !important;
+  color: hsl(var(--foreground)) !important;
+  font-weight: 600 !important;
+  font-size: 12px !important;
+  padding: 6px 12px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sonner-toast].ecodrop-toast {
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @media print {

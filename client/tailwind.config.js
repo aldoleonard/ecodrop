@@ -8,14 +8,18 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        brand: ['"Sora"', 'system-ui', 'sans-serif'],
-        display: ['"Manrope"', 'system-ui', '-apple-system', 'sans-serif'],
-        sans: ['"Manrope"', 'system-ui', '-apple-system', 'sans-serif'],
+        brand: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
       },
       colors: {
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
+        surface: {
+          low: 'hsl(var(--surface-low))',
+          high: 'hsl(var(--surface-high))',
+        },
         card: {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
@@ -33,6 +37,15 @@ export default {
         secondary: {
           DEFAULT: 'hsl(var(--secondary))',
           foreground: 'hsl(var(--secondary-foreground))',
+          soft: 'hsl(var(--secondary-soft))',
+        },
+        tertiary: {
+          DEFAULT: 'hsl(var(--tertiary))',
+          foreground: 'hsl(var(--tertiary-foreground))',
+        },
+        gamify: {
+          DEFAULT: 'hsl(var(--gamify))',
+          foreground: 'hsl(var(--gamify-foreground))',
         },
         muted: {
           DEFAULT: 'hsl(var(--muted))',
@@ -44,6 +57,10 @@ export default {
           soft: 'hsl(var(--accent-soft))',
           ink: 'hsl(var(--accent-ink))',
           border: 'hsl(var(--accent-border))',
+        },
+        warning: {
+          DEFAULT: 'hsl(var(--warning))',
+          soft: 'hsl(var(--warning-soft))',
         },
         destructive: {
           DEFAULT: 'hsl(var(--destructive))',
