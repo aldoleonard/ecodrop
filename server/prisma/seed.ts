@@ -64,6 +64,13 @@ async function main() {
       pointsPerKg: 350,
       co2FactorPerKg: 4.8,
     },
+    {
+      name: 'Kaca & Botol',
+      slug: 'kaca-botol',
+      description: 'Botol kaca bening atau berwarna dalam kondisi utuh, bersih, dan tanpa tutup logam.',
+      pointsPerKg: 100,
+      co2FactorPerKg: 0.95,
+    },
   ];
 
   const categories: Record<string, { id: string; pointsPerKg: number; co2FactorPerKg: number }> = {};

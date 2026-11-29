@@ -70,46 +70,49 @@ function computeCollectorRadar(params: {
     return hits;
   };
 
-  const tagRatioPct = (hits: number) =>
-    hasReviews ? Math.min(100, Math.round((hits / params.totalReviews) * 100)) : 0;
   const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
+  // Star rating supplies up to 80% baseline so couriers are not penalized with 0% when citizens omit optional tags; tags add up to +20% boost.
+  const ratingBaseline = hasReviews ? (params.averageRating! / 5) * 80 : 0;
+  const serviceAxisScore = (hits: number) =>
+    hasReviews ? clamp(ratingBaseline + (hits / params.totalReviews) * 20) : 0;
 
   const speedHits = countTagHits(['cepat', 'tepat']);
   const accuracyHits = countTagHits(['akurat', 'timbang', 'transparan', 'jujur']);
   const friendlyHits = countTagHits(['ramah', 'sopan', 'komunikatif']);
   const neatHits = countTagHits(['rapi', 'bersih']);
+  const ratingLabel = hasReviews ? `${params.averageRating!.toFixed(1)}/5` : '';
 
   return [
     {
       key: 'speed',
       label: 'Kecepatan',
-      value: tagRatioPct(speedHits),
+      value: serviceAxisScore(speedHits),
       detail: hasReviews
-        ? `${speedHits} dari ${params.totalReviews} ulasan menyebut cepat/tepat waktu`
+        ? `Rating ${ratingLabel} · ${speedHits}/${params.totalReviews} apresiasi cepat/tepat waktu`
         : 'Belum ada ulasan · 0 apresiasi cepat/tepat waktu',
     },
     {
       key: 'accuracy',
       label: 'Ketepatan',
-      value: tagRatioPct(accuracyHits),
+      value: serviceAxisScore(accuracyHits),
       detail: hasReviews
-        ? `${accuracyHits} dari ${params.totalReviews} ulasan menyebut timbangan akurat`
+        ? `Rating ${ratingLabel} · ${accuracyHits}/${params.totalReviews} apresiasi timbangan akurat`
         : 'Belum ada ulasan · 0 apresiasi timbangan akurat',
     },
     {
       key: 'friendliness',
       label: 'Keramahan',
-      value: tagRatioPct(friendlyHits),
+      value: serviceAxisScore(friendlyHits),
       detail: hasReviews
-        ? `${friendlyHits} dari ${params.totalReviews} ulasan menyebut ramah/komunikatif`
+        ? `Rating ${ratingLabel} · ${friendlyHits}/${params.totalReviews} apresiasi ramah/komunikatif`
         : 'Belum ada ulasan · 0 apresiasi ramah/komunikatif',
     },
     {
       key: 'neatness',
       label: 'Kerapian',
-      value: tagRatioPct(neatHits),
+      value: serviceAxisScore(neatHits),
       detail: hasReviews
-        ? `${neatHits} dari ${params.totalReviews} ulasan menyebut rapi & bersih`
+        ? `Rating ${ratingLabel} · ${neatHits}/${params.totalReviews} apresiasi rapi & bersih`
         : 'Belum ada ulasan · 0 apresiasi rapi & bersih',
     },
     {
