@@ -77,26 +77,26 @@ export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineS
   return (
     <div className="space-y-5">
       {status === 'CANCELLED' ? (
-        <div className="ios-subcard flex items-center gap-3 bg-muted/70 px-4 py-3.5 text-sm text-foreground">
+        <div className="ios-subcard flex items-center gap-3 bg-destructive-soft px-4 py-3.5 text-sm text-destructive-ink">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-destructive text-white">
             <XCircle className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <p className="font-semibold">Pesanan Dibatalkan</p>
-            <p className="text-xs text-muted-foreground">Proses pesanan ini telah dihentikan.</p>
+            <p className="font-bold">Pesanan Dibatalkan</p>
+            <p className="text-xs text-destructive-ink/80">Proses pesanan ini telah dihentikan.</p>
           </div>
         </div>
       ) : (
         <div className="space-y-3">
           {/* Sleek Continuous Progress Bar */}
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-card">
             <div
-              className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
+              className="h-full rounded-full bg-primary transition-[width] duration-300"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
 
-          {/* Segmented Editorial Step Tiles */}
+          {/* Segmented Material You Step Tiles */}
           <ol
             className={cn(
               'grid grid-cols-1 gap-2.5',
@@ -111,19 +111,19 @@ export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineS
                 <li
                   key={node.key}
                   className={cn(
-                    'ios-subcard flex items-start justify-between gap-3 border p-3.5 transition-colors',
+                    'ios-subcard flex items-start justify-between gap-3 p-3.5 transition-colors',
                     isCurrent
-                      ? 'border-[#18181B] bg-[#18181B] text-white'
+                      ? 'bg-primary text-white'
                       : isCompleted
-                        ? 'border-border bg-muted/55 text-foreground'
-                        : 'border-border/70 bg-card text-muted-foreground'
+                        ? 'bg-primary-soft text-foreground'
+                        : 'bg-card text-muted-foreground'
                   )}
                 >
                   <div className="min-w-0">
                     <p
                       className={cn(
-                        'code-mono text-[11px] font-semibold',
-                        isCurrent ? 'text-[#A1A1AA]' : isCompleted ? 'text-[#155E63]' : 'text-muted-foreground/70'
+                        'code-mono text-[11px] font-bold',
+                        isCurrent ? 'text-secondary' : isCompleted ? 'text-primary' : 'text-muted-foreground/75'
                       )}
                     >
                       Tahap {node.stepNo}
@@ -139,7 +139,7 @@ export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineS
                     <p
                       className={cn(
                         'mt-0.5 text-xs',
-                        isCurrent ? 'text-[#D4D4D8]' : 'text-muted-foreground'
+                        isCurrent ? 'text-white/85' : 'text-muted-foreground'
                       )}
                     >
                       {node.subtitle}
@@ -150,10 +150,10 @@ export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineS
                     className={cn(
                       'flex h-7 w-7 shrink-0 items-center justify-center rounded-full',
                       isCurrent
-                        ? 'bg-white text-[#18181B]'
+                        ? 'bg-white text-primary'
                         : isCompleted
-                          ? 'bg-[#E9F4F4] text-[#155E63]'
-                          : 'bg-muted text-[#67676F]'
+                          ? 'bg-secondary text-tertiary'
+                          : 'bg-surface-low text-muted-foreground'
                     )}
                   >
                     {isCompleted || isCurrent ? (
@@ -170,11 +170,11 @@ export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineS
       )}
 
       {/* Compact Chronological Audit Rail */}
-      <div className="space-y-2.5 border-t border-border/80 pt-4">
+      <div className="space-y-2.5 border-t border-border/70 pt-4">
         <p className="text-xs font-semibold text-muted-foreground">
           Riwayat aktivitas ({histories.length})
         </p>
-        <ol className="relative space-y-3 border-l border-border pl-4 ml-1.5">
+        <ol className="relative ml-1.5 space-y-3 border-l border-border pl-4">
           {histories.map((h, idx) => {
             const isLatest = idx === histories.length - 1;
             return (
@@ -183,7 +183,7 @@ export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineS
                   aria-hidden="true"
                   className={cn(
                     'absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full border-2 border-card',
-                    isLatest ? 'bg-[#18181B]' : 'bg-[#155E63]'
+                    isLatest ? 'bg-primary' : 'bg-primary/40'
                   )}
                 />
                 <div className="min-w-0 pr-2">

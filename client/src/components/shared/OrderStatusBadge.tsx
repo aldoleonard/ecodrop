@@ -28,7 +28,7 @@ export const ORDER_STATUS_META: Record<
   },
   COMPLETED: {
     label: 'Selesai',
-    className: 'bg-[#E9F4F4] text-[#155E63]',
+    className: 'bg-primary-soft text-primary',
     icon: BadgeCheck,
   },
   CANCELLED: {

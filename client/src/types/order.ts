@@ -217,7 +217,7 @@ export interface RecommendedCollectorDto {
 }
 
 export const TIME_SLOT_LABELS: Record<TimeSlot, string> = {
-  MORNING: 'Pagi (08:00–12:00)',
-  AFTERNOON: 'Siang (13:00–17:00)',
-  EVENING: 'Sore (17:00–20:00)',
+  MORNING: 'Pagi (08:00-12:00)',
+  AFTERNOON: 'Siang (13:00-17:00)',
+  EVENING: 'Sore (17:00-20:00)',
 };

@@ -34,5 +34,8 @@ export function formatDateTime(iso: string): string {
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  }).format(new Date(iso));
+    hour12: false,
+  })
+    .format(new Date(iso))
+    .replace(/(\d{2})\.(\d{2})/, '$1:$2');
 }
