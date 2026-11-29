@@ -173,7 +173,7 @@ export function LoginPage() {
 
         <p className="text-center text-sm text-muted-foreground">
           Belum punya akun warga?{' '}
-          <Link to="/register" className="font-semibold text-[#155E63] hover:underline">
+          <Link to="/register" className="font-semibold text-primary hover:underline">
             Daftar sekarang
           </Link>
         </p>

@@ -33,15 +33,15 @@ function getPasswordStrength(value: string) {
   if (/[^A-Za-z0-9]/.test(value)) score += 1;
 
   if (score <= 1) {
-    return { score: 1, label: 'Lemah', barClass: 'bg-[#9B2242]', textClass: 'text-[#9B2242]' };
+    return { score: 1, label: 'Lemah', barClass: 'bg-destructive', textClass: 'text-destructive' };
   }
   if (score === 2) {
-    return { score: 2, label: 'Cukup', barClass: 'bg-[#8A5A12]', textClass: 'text-[#8A5A12]' };
+    return { score: 2, label: 'Cukup', barClass: 'bg-warning', textClass: 'text-warning' };
   }
   if (score === 3) {
-    return { score: 3, label: 'Kuat', barClass: 'bg-[#155E63]', textClass: 'text-[#155E63]' };
+    return { score: 3, label: 'Kuat', barClass: 'bg-primary', textClass: 'text-primary' };
   }
-  return { score: 4, label: 'Sangat kuat', barClass: 'bg-[#155E63]', textClass: 'text-[#155E63]' };
+  return { score: 4, label: 'Sangat kuat', barClass: 'bg-primary', textClass: 'text-primary' };
 }
 
 export function RegisterPage() {
@@ -274,7 +274,7 @@ export function RegisterPage() {
 
         <p className="text-center text-sm text-muted-foreground">
           Sudah memiliki akun?{' '}
-          <Link to="/login" className="font-semibold text-[#155E63] hover:underline">
+          <Link to="/login" className="font-semibold text-primary hover:underline">
             Masuk di sini
           </Link>
         </p>
