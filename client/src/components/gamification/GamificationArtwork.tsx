@@ -16,10 +16,10 @@ export function TierEmblem({
   darkSurface?: boolean;
   className?: string;
 }) {
-  const baseFill = darkSurface ? '#222226' : '#F6F5F2';
-  const strokeColor = darkSurface ? '#323238' : '#E8E6E1';
-  const petrol = darkSurface ? '#94D2D6' : '#155E63';
-  const petrolSoft = darkSurface ? '#155E63' : '#E9F4F4';
+  const baseFill = darkSurface ? '#0F5E43' : '#F4F7F5';
+  const strokeColor = darkSurface ? '#1E8A63' : '#DCE5DF';
+  const petrol = darkSurface ? '#CBEEDD' : '#167956';
+  const petrolSoft = darkSurface ? '#167956' : '#EAF7F0';
 
   return (
     <svg
@@ -43,7 +43,7 @@ export function TierEmblem({
           />
           <path
             d="M32 29C32 22 39 17 46 18C46 25 40 30 32 29Z"
-            fill={darkSurface ? '#D4D4D8' : '#18181B'}
+            fill={darkSurface ? '#D4D4D8' : '#101A15'}
           />
           <path d="M22 46H42" stroke={petrol} strokeWidth="2" strokeLinecap="round" strokeOpacity="0.45" />
         </>
@@ -62,14 +62,14 @@ export function TierEmblem({
           />
           <path
             d="M20 38A13.5 13.5 0 0 0 43 42"
-            stroke={darkSurface ? '#FFFFFF' : '#18181B'}
+            stroke={darkSurface ? '#FFFFFF' : '#101A15'}
             strokeWidth="2.6"
             strokeLinecap="round"
           />
           <path d="M40 26H45V21" stroke={petrol} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           <path
             d="M24 38H19V43"
-            stroke={darkSurface ? '#FFFFFF' : '#18181B'}
+            stroke={darkSurface ? '#FFFFFF' : '#101A15'}
             strokeWidth="2.2"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -87,12 +87,12 @@ export function TierEmblem({
             d="M32 13L36.5 27.5L51 32L36.5 36.5L32 51L27.5 36.5L13 32L27.5 27.5L32 13Z"
             fill={petrol}
           />
-          <circle cx="32" cy="32" r="5.5" fill={darkSurface ? '#18181B' : '#FFFFFF'} />
+          <circle cx="32" cy="32" r="5.5" fill={darkSurface ? '#101A15' : '#FFFFFF'} />
           <circle cx="32" cy="32" r="2.5" fill="#8A5A12" />
         </>
       )}
 
-      {/* Level 4: Pelopor Bandung — Architectural Shield & Crown */}
+      {/* Level 4: Pelopor Bandung — Botanical Emerald Shield & Crown */}
       {level >= 4 && (
         <>
           <rect
@@ -101,22 +101,23 @@ export function TierEmblem({
             width="56"
             height="56"
             rx="18"
-            fill={darkSurface ? '#25252B' : '#18181B'}
-            stroke={darkSurface ? '#3F3F46' : '#27272A'}
+            fill={darkSurface ? '#0F5E43' : '#167956'}
+            stroke={darkSurface ? '#CBEEDD' : '#0B4A34'}
+            strokeOpacity={darkSurface ? '0.45' : '0.3'}
             strokeWidth="1.5"
           />
           <path
             d="M32 13L46 19V31C46 40.5 39.8 47.4 32 51C24.2 47.4 18 40.5 18 31V19L32 13Z"
-            fill="#155E63"
+            fill="#0B4A34"
           />
           <path
             d="M32 18L41 22V30.5C41 37.3 36.9 42.3 32 45C27.1 42.3 23 37.3 23 30.5V22L32 18Z"
-            fill="#94D2D6"
-            fillOpacity="0.22"
+            fill="#CBEEDD"
+            fillOpacity="0.28"
           />
           {/* Subtle architectural spire nod to Bandung */}
-          <path d="M32 22V38" stroke="#94D2D6" strokeWidth="2.4" strokeLinecap="round" />
-          <path d="M26 30H38" stroke="#94D2D6" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M32 22V38" stroke="#CBEEDD" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M26 30H38" stroke="#CBEEDD" strokeWidth="2.4" strokeLinecap="round" />
           <circle cx="32" cy="22" r="2.2" fill="#FFFFFF" />
         </>
       )}
@@ -138,11 +139,11 @@ export function BadgeIllustration({
   size?: number;
   className?: string;
 }) {
-  const bg = unlocked ? '#E9F4F4' : '#F6F5F2';
-  const stroke = unlocked ? '#155E63' : '#A1A1AA';
-  const ink = unlocked ? '#18181B' : '#A1A1AA';
-  const accent = unlocked ? '#155E63' : '#D4D4D8';
-  const gold = unlocked ? '#8A5A12' : '#D4D4D8';
+  const bg = unlocked ? '#EAF7F0' : '#F4F7F5';
+  const stroke = unlocked ? '#167956' : '#94A39B';
+  const ink = unlocked ? '#0B4A34' : '#94A39B';
+  const accent = unlocked ? '#167956' : '#CBD6CF';
+  const gold = unlocked ? '#B4690E' : '#CBD6CF';
 
   return (
     <svg
@@ -161,7 +162,7 @@ export function BadgeIllustration({
         height="56"
         rx="18"
         fill={bg}
-        stroke={unlocked ? '#155E63' : '#E8E6E1'}
+        stroke={unlocked ? '#167956' : '#DCE5DF'}
         strokeOpacity={unlocked ? '0.28' : '1'}
         strokeWidth="1.5"
       />
@@ -180,7 +181,7 @@ export function BadgeIllustration({
       {/* 2. Rutin 3x Setor: Three rising milestone bars + check arc */}
       {badgeId === 'consistent-3' && (
         <>
-          <rect x="16" y="36" width="8" height="12" rx="3" fill={unlocked ? '#94D2D6' : '#E5E7EB'} />
+          <rect x="16" y="36" width="8" height="12" rx="3" fill={unlocked ? '#CBEEDD' : '#E5E7EB'} />
           <rect x="28" y="28" width="8" height="20" rx="3" fill={accent} />
           <rect x="40" y="19" width="8" height="29" rx="3" fill={ink} />
           <path d="M17 25L27 17L35 21L45 13" stroke={gold} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
@@ -205,7 +206,7 @@ export function BadgeIllustration({
         <>
           <circle cx="32" cy="22" r="9" fill={accent} />
           <circle cx="22" cy="39" r="9" fill={ink} />
-          <circle cx="42" cy="39" r="9" fill={unlocked ? '#94D2D6' : '#E4E4E7'} stroke={stroke} strokeWidth="1.5" />
+          <circle cx="42" cy="39" r="9" fill={unlocked ? '#CBEEDD' : '#E4E4E7'} stroke={stroke} strokeWidth="1.5" />
           <circle cx="32" cy="33" r="4" fill="#FFFFFF" />
         </>
       )}
@@ -224,7 +225,7 @@ export function BadgeIllustration({
             points="32,20 42,27 38,40 26,40 22,27"
             fill={accent}
           />
-          <circle cx="32" cy="32" r="4.5" fill={unlocked ? '#94D2D6' : '#E4E4E7'} />
+          <circle cx="32" cy="32" r="4.5" fill={unlocked ? '#CBEEDD' : '#E4E4E7'} />
         </>
       )}
 
@@ -235,8 +236,8 @@ export function BadgeIllustration({
             d="M32 14C23.7 14 17 20.5 17 28.6C17 38.8 32 50 32 50C32 50 47 38.8 47 28.6C47 20.5 40.3 14 32 14Z"
             fill={ink}
           />
-          <circle cx="32" cy="28" r="7.5" fill={unlocked ? '#94D2D6' : '#E4E4E7'} />
-          <path d="M29 28L31.2 30.2L35.5 25.8" stroke="#18181B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="32" cy="28" r="7.5" fill={unlocked ? '#CBEEDD' : '#E4E4E7'} />
+          <path d="M29 28L31.2 30.2L35.5 25.8" stroke="#101A15" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
         </>
       )}
 
@@ -331,25 +332,25 @@ export function CollectorRankEmblem({
     >
       {level === 1 && (
         <>
-          <rect x="4" y="4" width="56" height="56" rx="18" fill="#F6F5F2" stroke="#E8E6E1" strokeWidth="1.5" />
-          <circle cx="32" cy="32" r="16" fill="#E9F4F4" />
-          <path d="M22 36H42M24 36L27 25H37L40 36" stroke="#155E63" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="27" cy="40" r="3" fill="#18181B" />
-          <circle cx="37" cy="40" r="3" fill="#18181B" />
+          <rect x="4" y="4" width="56" height="56" rx="18" fill="#F4F7F5" stroke="#DCE5DF" strokeWidth="1.5" />
+          <circle cx="32" cy="32" r="16" fill="#EAF7F0" />
+          <path d="M22 36H42M24 36L27 25H37L40 36" stroke="#167956" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="27" cy="40" r="3" fill="#0B4A34" />
+          <circle cx="37" cy="40" r="3" fill="#0B4A34" />
         </>
       )}
       {level === 2 && (
         <>
-          <rect x="4" y="4" width="56" height="56" rx="18" fill="#E9F4F4" stroke="#155E63" strokeOpacity="0.25" strokeWidth="1.5" />
-          <path d="M32 15L36.5 25.5L48 27L39.5 34.8L41.8 46L32 40.5L22.2 46L24.5 34.8L16 27L27.5 25.5L32 15Z" fill="#155E63" />
+          <rect x="4" y="4" width="56" height="56" rx="18" fill="#EAF7F0" stroke="#167956" strokeOpacity="0.25" strokeWidth="1.5" />
+          <path d="M32 15L36.5 25.5L48 27L39.5 34.8L41.8 46L32 40.5L22.2 46L24.5 34.8L16 27L27.5 25.5L32 15Z" fill="#167956" />
           <circle cx="32" cy="32" r="4.5" fill="#FFFFFF" />
         </>
       )}
       {level >= 3 && (
         <>
-          <rect x="4" y="4" width="56" height="56" rx="18" fill="#18181B" stroke="#27272A" strokeWidth="1.5" />
-          <path d="M32 13L46 19.5V31.5C46 40.8 39.8 47.4 32 51C24.2 47.4 18 40.8 18 31.5V19.5L32 13Z" fill="#155E63" />
-          <path d="M25 32L30 37L40 26" stroke="#94D2D6" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="4" y="4" width="56" height="56" rx="18" fill="#167956" stroke="#0B4A34" strokeOpacity="0.3" strokeWidth="1.5" />
+          <path d="M32 13L46 19.5V31.5C46 40.8 39.8 47.4 32 51C24.2 47.4 18 40.8 18 31.5V19.5L32 13Z" fill="#0B4A34" />
+          <path d="M25 32L30 37L40 26" stroke="#CBEEDD" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
         </>
       )}
     </svg>
@@ -357,7 +358,7 @@ export function CollectorRankEmblem({
 }
 
 /**
- * Custom Swiss editorial SVG illustrations for Courier Achievement Badges.
+ * Custom Material You Botanical SVG illustrations for Courier Achievement Badges.
  */
 export function CourierBadgeIllustration({
   badgeId,
@@ -370,11 +371,11 @@ export function CourierBadgeIllustration({
   size?: number;
   className?: string;
 }) {
-  const bg = unlocked ? '#E9F4F4' : '#F6F5F2';
-  const stroke = unlocked ? '#155E63' : '#A1A1AA';
-  const ink = unlocked ? '#18181B' : '#A1A1AA';
-  const accent = unlocked ? '#155E63' : '#D4D4D8';
-  const gold = unlocked ? '#8A5A12' : '#D4D4D8';
+  const bg = unlocked ? '#EAF7F0' : '#F4F7F5';
+  const stroke = unlocked ? '#167956' : '#94A39B';
+  const ink = unlocked ? '#0B4A34' : '#94A39B';
+  const accent = unlocked ? '#167956' : '#CBD6CF';
+  const gold = unlocked ? '#B4690E' : '#CBD6CF';
 
   return (
     <svg
@@ -392,7 +393,7 @@ export function CourierBadgeIllustration({
         height="56"
         rx="18"
         fill={bg}
-        stroke={unlocked ? '#155E63' : '#E8E6E1'}
+        stroke={unlocked ? '#167956' : '#E8E6E1'}
         strokeOpacity={unlocked ? '0.28' : '1'}
         strokeWidth="1.5"
       />
@@ -513,9 +514,9 @@ export function CourierRadarChart({
 
   const activeMetric = safeMetrics.find((m) => m.key === hoveredKey) ?? null;
 
-  const cx = 230;
-  const cy = 132;
-  const maxR = 72;
+  const cx = 210;
+  const cy = 114;
+  const maxR = 76;
 
   const angleFor = (idx: number) => ((-90 + idx * 60) * Math.PI) / 180;
 
@@ -541,28 +542,28 @@ export function CourierRadarChart({
   const dataPolygon = dataCoords.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
 
   const labelPositions: Array<{ x: number; y: number; anchor: 'start' | 'middle' | 'end' }> = [
-    { x: cx, y: cy - maxR - 16, anchor: 'middle' },
-    { x: cx + maxR + 14, y: cy - maxR * 0.42, anchor: 'start' },
-    { x: cx + maxR + 14, y: cy + maxR * 0.56, anchor: 'start' },
-    { x: cx, y: cy + maxR + 26, anchor: 'middle' },
-    { x: cx - maxR - 14, y: cy + maxR * 0.56, anchor: 'end' },
-    { x: cx - maxR - 14, y: cy - maxR * 0.42, anchor: 'end' },
+    { x: cx, y: cy - maxR - 14, anchor: 'middle' },
+    { x: cx + maxR + 10, y: cy - maxR * 0.42, anchor: 'start' },
+    { x: cx + maxR + 10, y: cy + maxR * 0.56, anchor: 'start' },
+    { x: cx, y: cy + maxR + 22, anchor: 'middle' },
+    { x: cx - maxR - 10, y: cy + maxR * 0.56, anchor: 'end' },
+    { x: cx - maxR - 10, y: cy - maxR * 0.42, anchor: 'end' },
   ];
 
   return (
-    <div className={cn('ios-subcard border border-border/80 bg-background p-4', className)}>
+    <div className={cn('ios-subcard bg-surface-low p-3.5 sm:p-4', className)}>
       <svg
-        viewBox="0 0 460 264"
-        className="mx-auto h-auto w-full max-w-[460px] select-none"
+        viewBox="0 0 420 232"
+        className="mx-auto h-auto w-full max-w-[420px] select-none"
         role="img"
         aria-label="Grafik radar performa kurir"
       >
         {/* Outer solid hexagon + 2 inner dashed hexagons */}
-        <polygon points={hexPoints(1)} fill="#FFFFFF" stroke="#E8E6E1" strokeWidth="1.5" />
-        <polygon points={hexPoints(0.66)} fill="none" stroke="#D4D2CC" strokeWidth="1" strokeDasharray="3 3" />
-        <polygon points={hexPoints(0.33)} fill="none" stroke="#D4D2CC" strokeWidth="1" strokeDasharray="3 3" />
+        <polygon points={hexPoints(1)} fill="#FFFFFF" stroke="#DCE5DF" strokeWidth="1.5" />
+        <polygon points={hexPoints(0.66)} fill="none" stroke="#C5D4CB" strokeWidth="1" strokeDasharray="3 3" />
+        <polygon points={hexPoints(0.33)} fill="none" stroke="#C5D4CB" strokeWidth="1" strokeDasharray="3 3" />
 
-        {/* Subtle constant axis spokes (no jarring line color swap on hover) */}
+        {/* Subtle constant axis spokes */}
         {safeMetrics.map((m, i) => {
           const outer = pointAt(i, 1);
           return (
@@ -572,7 +573,7 @@ export function CourierRadarChart({
               y1={cy}
               x2={outer.x}
               y2={outer.y}
-              stroke="#E8E6E1"
+              stroke="#DCE5DF"
               strokeWidth="1"
             />
           );
@@ -581,14 +582,14 @@ export function CourierRadarChart({
         {/* Filled performance polygon */}
         <polygon
           points={dataPolygon}
-          fill="#155E63"
-          fillOpacity="0.16"
-          stroke="#155E63"
-          strokeWidth="2"
+          fill="#167956"
+          fillOpacity="0.18"
+          stroke="#167956"
+          strokeWidth="2.2"
           strokeLinejoin="round"
         />
 
-        {/* Interactive Vertex Dots with Soft Translucent Halo */}
+        {/* Interactive Vertex Dots with Soft Translucent Halo (hover + tap friendly) */}
         {safeMetrics.map((m, i) => {
           const pt = dataCoords[i];
           const isHovered = hoveredKey === m.key;
@@ -596,19 +597,20 @@ export function CourierRadarChart({
             <g
               key={`dot-${m.key}`}
               className="cursor-pointer"
+              onClick={() => setHoveredKey((curr) => (curr === m.key ? null : m.key))}
               onMouseEnter={() => setHoveredKey(m.key)}
               onMouseLeave={() => setHoveredKey(null)}
             >
-              <circle cx={pt.x} cy={pt.y} r="14" fill="transparent" />
+              <circle cx={pt.x} cy={pt.y} r="15" fill="transparent" />
               {isHovered && (
-                <circle cx={pt.x} cy={pt.y} r="10" fill="#155E63" fillOpacity="0.14" />
+                <circle cx={pt.x} cy={pt.y} r="10" fill="#167956" fillOpacity="0.16" />
               )}
               <circle
                 cx={pt.x}
                 cy={pt.y}
-                r={isHovered ? '5' : '3.6'}
-                fill={isHovered ? '#155E63' : '#FFFFFF'}
-                stroke="#155E63"
+                r={isHovered ? '5' : '3.8'}
+                fill={isHovered ? '#167956' : '#FFFFFF'}
+                stroke="#167956"
                 strokeWidth="2"
                 className="transition-all duration-150"
               />
@@ -617,7 +619,7 @@ export function CourierRadarChart({
         })}
 
         {/* Center anchor */}
-        <circle cx={cx} cy={cy} r="3" fill="#E8E6E1" />
+        <circle cx={cx} cy={cy} r="3" fill="#DCE5DF" />
 
         {/* Interactive Brand-Font Axis Labels + Percentage */}
         {safeMetrics.map((m, i) => {
@@ -630,28 +632,29 @@ export function CourierRadarChart({
               x={pos.x}
               y={pos.y}
               textAnchor={pos.anchor}
-              fontSize="12"
-              fontFamily="'Manrope', system-ui, sans-serif"
+              fontSize="11.5"
+              fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
               className="cursor-pointer"
+              onClick={() => setHoveredKey((curr) => (curr === m.key ? null : m.key))}
               onMouseEnter={() => setHoveredKey(m.key)}
               onMouseLeave={() => setHoveredKey(null)}
             >
               {isRight ? (
                 <>
-                  <tspan fill={isHovered ? '#155E63' : '#18181B'} fontWeight="700">
+                  <tspan fill={isHovered ? '#167956' : '#101A15'} fontWeight="700">
                     {m.value}%
                   </tspan>
-                  <tspan fill={isHovered ? '#155E63' : '#67676F'} fontWeight="500">
+                  <tspan fill={isHovered ? '#167956' : '#495750'} fontWeight="500">
                     {' '}
                     {m.label}
                   </tspan>
                 </>
               ) : (
                 <>
-                  <tspan fill={isHovered ? '#155E63' : '#67676F'} fontWeight="500">
+                  <tspan fill={isHovered ? '#167956' : '#495750'} fontWeight="500">
                     {m.label}{' '}
                   </tspan>
-                  <tspan fill={isHovered ? '#155E63' : '#18181B'} fontWeight="700">
+                  <tspan fill={isHovered ? '#167956' : '#101A15'} fontWeight="700">
                     {m.value}%
                   </tspan>
                 </>
@@ -661,11 +664,11 @@ export function CourierRadarChart({
         })}
       </svg>
 
-      {/* Fixed-Height Detail Strip (zero dialog height jump on hover) */}
-      <div className="mt-2 flex h-[60px] flex-col justify-center rounded-[14px] bg-card px-3.5 text-xs">
+      {/* Compact Fixed-Height Detail Strip (zero dialog height jump) */}
+      <div className="ios-chip mt-2 flex min-h-[50px] flex-col justify-center bg-card px-3.5 py-2 text-xs">
         {activeMetric ? (
           <>
-            <p className="font-display font-bold text-[#155E63]">
+            <p className="font-display font-bold text-primary">
               {activeMetric.label} · {activeMetric.value}%
             </p>
             <p className="mt-0.5 line-clamp-2 leading-snug text-muted-foreground">
@@ -676,7 +679,7 @@ export function CourierRadarChart({
           </>
         ) : (
           <p className="text-center text-muted-foreground">
-            Arahkan kursor ke titik atau label grafik untuk melihat arti tiap metrik.
+            Ketuk atau arahkan kursor ke titik grafik untuk melihat arti tiap metrik.
           </p>
         )}
       </div>
