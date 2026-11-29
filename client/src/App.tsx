@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { AlertTriangle, Check, Info, Loader2, X } from 'lucide-react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
@@ -58,7 +59,51 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <Toaster position="top-right" richColors={false} toastOptions={{ duration: 4500 }} />
+      <Toaster
+        position="top-right"
+        offset={20}
+        mobileOffset={16}
+        gap={10}
+        visibleToasts={4}
+        toastOptions={{
+          duration: 4000,
+          classNames: {
+            toast: 'ecodrop-toast',
+            title: 'ecodrop-toast-title',
+            description: 'ecodrop-toast-desc',
+            icon: 'ecodrop-toast-icon',
+            actionButton: 'ecodrop-toast-action',
+            cancelButton: 'ecodrop-toast-cancel',
+          },
+        }}
+        icons={{
+          success: (
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-primary">
+              <Check className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
+            </span>
+          ),
+          error: (
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-destructive-soft text-destructive">
+              <X className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
+            </span>
+          ),
+          warning: (
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-warning-soft text-warning">
+              <AlertTriangle className="h-4 w-4 stroke-[2.2]" aria-hidden="true" />
+            </span>
+          ),
+          info: (
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-soft text-primary">
+              <Info className="h-4 w-4 stroke-[2.2]" aria-hidden="true" />
+            </span>
+          ),
+          loading: (
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-low text-primary">
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            </span>
+          ),
+        }}
+      />
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/peta" element={<ExploreDropPointsPage />} />
