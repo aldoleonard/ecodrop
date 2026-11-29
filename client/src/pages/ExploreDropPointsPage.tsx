@@ -225,10 +225,10 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
           !embeddedInShell && 'mx-auto w-full max-w-[1360px] px-4 py-3 lg:px-8 lg:py-4'
         )}
       >
-        {/* Concentric Pill Filter Toolbar (full-round on desktop 1-row to match inner pill controls) */}
-        <div className="ios-card relative z-[600] shrink-0 border border-border bg-card p-3 lg:rounded-full">
-          <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-            {/* Search Pill with Custom Clear Button & Solid Focus Border */}
+        {/* Clean Borderless Material You Filter Toolbar (No giant wrapper pill!) */}
+        <div className="relative z-[600] shrink-0">
+          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
+            {/* Standalone Tonal Search Pill */}
             <div className="relative flex-1">
               <Search
                 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
@@ -240,14 +240,14 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari nama drop-point atau jalan di Bandung..."
                 aria-label="Cari drop-point"
-                className="flex h-10 w-full rounded-full border border-border bg-background/70 pl-10 pr-10 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus-visible:border-[1.5px] focus-visible:border-primary focus-visible:bg-card focus-visible:outline-none"
+                className="flex h-10 w-full rounded-full border border-border bg-card pl-10 pr-10 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus-visible:border-[1.5px] focus-visible:border-primary focus-visible:outline-none"
               />
               {search && (
                 <button
                   type="button"
                   onClick={() => setSearch('')}
                   aria-label="Hapus kata pencarian"
-                  className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+                  className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-card text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -288,7 +288,7 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
                 disabled={!userPin}
                 ariaLabel="Filter radius jarak"
                 shape="pill"
-                className="w-full lg:w-36"
+                className="w-full lg:w-40"
                 options={[
                   { value: '', label: 'Semua Jarak' },
                   { value: '3', label: '≤ 3 km' },
@@ -300,22 +300,22 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
 
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 onClick={handleLocateMe}
                 disabled={locating}
                 className="h-10 justify-center px-4"
               >
-                <Crosshair className="h-4 w-4" aria-hidden="true" />
+                <Crosshair className="h-4 w-4 text-tertiary" aria-hidden="true" />
                 <span className="truncate">{locating ? 'Mencari...' : 'Lokasi Saya'}</span>
               </Button>
 
               {hasActiveFilters && (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="tonal"
                   size="default"
                   onClick={handleResetFilters}
-                  className="col-span-2 shrink-0 text-muted-foreground hover:border-destructive/35 hover:bg-destructive-soft hover:text-destructive-ink sm:col-span-4 lg:col-span-1"
+                  className="col-span-2 shrink-0 text-muted-foreground hover:bg-destructive-soft hover:text-destructive-ink sm:col-span-4 lg:col-span-1"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Reset</span>
@@ -325,14 +325,14 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
           </div>
         </div>
 
-        {/* Mobile & Tablet Segmented Switch */}
-        <div className="flex shrink-0 rounded-full border border-border bg-card p-1 lg:hidden">
+        {/* Mobile & Tablet Material You Segmented Switch (Standard h-10 p-1 + h-8) */}
+        <div className="flex h-10 shrink-0 gap-1 rounded-full bg-surface-low p-1 lg:hidden">
           <button
             type="button"
             onClick={() => setMobileView('map')}
             className={cn(
-              'flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors',
-              mobileView === 'map' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
+              'flex h-8 flex-1 select-none touch-manipulation items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-colors',
+              mobileView === 'map' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted'
             )}
           >
             <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -342,8 +342,8 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
             type="button"
             onClick={() => setMobileView('list')}
             className={cn(
-              'flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors',
-              mobileView === 'list' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
+              'flex h-8 flex-1 select-none touch-manipulation items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-colors',
+              mobileView === 'list' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted'
             )}
           >
             <List className="h-3.5 w-3.5" aria-hidden="true" />
@@ -351,18 +351,18 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
           </button>
         </div>
 
-        {/* Split-Pane Bento Explorer (fills 100% of remaining viewport height) */}
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-12">
-          {/* Left Panel: Independently Scrollable Drop-Point List */}
+        {/* Flush 4 / 8 Material You Bento Split Explorer */}
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5">
+          {/* Left Panel: Material You Bento Card Container for Drop-Point List */}
           <div
             className={cn(
-              'min-h-0 flex-col gap-2.5 lg:col-span-4',
+              'ios-card min-h-0 flex-col gap-3 bg-surface-low p-4 lg:col-span-4',
               mobileView === 'map' ? 'hidden lg:flex' : 'flex'
             )}
           >
             <div className="flex shrink-0 items-center justify-between px-1 text-xs text-muted-foreground">
               <span>
-                <strong className="tabular-data font-semibold text-foreground">{dropPoints.length}</strong>{' '}
+                <strong className="tabular-data font-bold text-foreground">{dropPoints.length}</strong>{' '}
                 titik aktif{userPin ? ' · Urutan terdekat' : ''}
               </span>
 
@@ -373,7 +373,7 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
                     setUserPin(null);
                     setRadiusKm('');
                   }}
-                  className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+                  className="inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-[11px] font-semibold text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
                 >
                   <span>Hapus Pin</span>
                   <X className="h-3 w-3" aria-hidden="true" />
@@ -381,12 +381,12 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
               )}
             </div>
 
-            <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-0.5 pr-1.5">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
               {loading ? (
-                <div className="space-y-2.5" aria-busy="true">
+                <div className="space-y-3" aria-busy="true">
                   <span className="sr-only">Memuat daftar drop-point...</span>
                   {[1, 2, 3, 4].map((n) => (
-                    <div key={n} className="ios-card space-y-3 border border-border bg-card p-4">
+                    <div key={n} className="ios-subcard space-y-3 bg-card p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex-1 space-y-1.5">
                           <Skeleton className="h-4 w-40 rounded-full" />
@@ -411,15 +411,15 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
                   ))}
                 </div>
               ) : error ? (
-                <div className="ios-card border border-destructive/20 bg-destructive-soft p-5 text-sm text-destructive-ink">
+                <div className="ios-subcard bg-destructive-soft p-5 text-sm text-destructive-ink">
                   <p className="font-medium">{error}</p>
-                  <Button variant="outline" size="sm" onClick={() => void fetchDropPoints()} className="mt-3">
+                  <Button variant="inverse" size="sm" onClick={() => void fetchDropPoints()} className="mt-3">
                     Coba Lagi
                   </Button>
                 </div>
               ) : dropPoints.length === 0 ? (
-                <div className="ios-card border border-border bg-card p-6 text-center">
-                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <div className="ios-subcard bg-card p-6 text-center">
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-surface-low text-muted-foreground">
                     <MapPin className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <h2 className="mt-3 font-display text-base font-bold text-foreground">
@@ -429,7 +429,7 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
                     Ubah filter kategori, kapasitas, atau perlebar radius pencarian Anda.
                   </p>
                   {hasActiveFilters && (
-                    <Button variant="outline" size="sm" onClick={handleResetFilters} className="mt-4">
+                    <Button variant="tonal" size="sm" onClick={handleResetFilters} className="mt-4">
                       Reset Filter
                     </Button>
                   )}
@@ -450,13 +450,14 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
             </div>
           </div>
 
-          {/* Right Panel: Full-Height Interactive Leaflet Map + Slide-Over Detail Sheet */}
+          {/* Right Panel: Full-Height Material You Map Bento Card + Slide-Over Detail Sheet */}
           <div
             className={cn(
-              'ios-card relative min-h-0 overflow-hidden border border-border bg-card lg:col-span-8',
+              'ios-card relative min-h-0 overflow-hidden bg-surface-low p-2 lg:col-span-8',
               mobileView === 'list' ? 'hidden lg:block' : 'block flex-1'
             )}
           >
+            <div className="ios-subcard relative h-full w-full overflow-hidden">
             <MapContainer
               center={userPin ? [userPin.lat, userPin.lng] : DEFAULT_MAP_CENTER}
               zoom={12}
@@ -522,16 +523,16 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
 
             {/* Calm Floating Map Legend */}
             <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-3 rounded-full border border-border bg-card/95 px-3.5 py-1.5 text-[11px] font-medium shadow-sm backdrop-blur-sm">
-              <span className="inline-flex items-center gap-1.5 text-[#155E63]">
-                <span className="h-2 w-2 rounded-full bg-[#155E63]" />
+              <span className="inline-flex items-center gap-1.5 text-primary">
+                <span className="h-2 w-2 rounded-full bg-primary" />
                 Tersedia
               </span>
-              <span className="inline-flex items-center gap-1.5 text-[#8A5A12]">
-                <span className="h-2 w-2 rounded-full bg-[#8A5A12]" />
+              <span className="inline-flex items-center gap-1.5 text-warning">
+                <span className="h-2 w-2 rounded-full bg-warning" />
                 Hampir Penuh
               </span>
-              <span className="inline-flex items-center gap-1.5 text-[#9B2242]">
-                <span className="h-2 w-2 rounded-full bg-[#9B2242]" />
+              <span className="inline-flex items-center gap-1.5 text-destructive">
+                <span className="h-2 w-2 rounded-full bg-destructive" />
                 Penuh
               </span>
             </div>
@@ -562,7 +563,7 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
                     type="button"
                     onClick={() => setSelected(null)}
                     aria-label="Tutup detail drop-point"
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-low text-muted-foreground transition-colors hover:bg-secondary hover:text-tertiary"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -582,7 +583,7 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
                     </p>
                   </div>
 
-                  <div className="ios-subcard bg-background p-4">
+                  <div className="ios-subcard bg-surface-low p-4">
                     <CapacityProgressBar
                       currentLoadKg={selected.currentLoadKg}
                       maxCapacityKg={selected.maxCapacityKg}
@@ -595,12 +596,12 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
                     <h3 className="text-xs font-semibold text-muted-foreground">
                       Kategori limbah &amp; tarif poin
                     </h3>
-                    <div className="ios-subcard mt-2 divide-y divide-border border border-border bg-card">
+                    <div className="ios-subcard mt-2 divide-y divide-border/70 bg-surface-low">
                       {selected.categories.map((cat) => (
                         <div key={cat.id} className="flex items-center justify-between px-4 py-3 text-xs">
-                          <span className="font-medium text-foreground">{cat.name}</span>
+                          <span className="font-semibold text-foreground">{cat.name}</span>
                           <div className="flex items-center gap-2.5">
-                            <span className="tabular-data font-bold text-[#155E63]">
+                            <span className="tabular-data font-bold text-primary">
                               {formatPoints(cat.pointsPerKg)}/kg
                             </span>
                             <span className="tabular-data text-muted-foreground">
@@ -632,6 +633,7 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
                 </div>
               </aside>
             )}
+            </div>
           </div>
         </div>
       </div>
