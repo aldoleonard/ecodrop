@@ -34,7 +34,7 @@ export function EcoDropLogo({
         className="shrink-0"
       >
         <path
-          fill={isInverted ? '#FFFFFF' : '#18181B'}
+          fill={isInverted ? '#FFFFFF' : '#101A15'}
           fillRule="evenodd"
           d="M128 24 C70.56 24 24 70.56 24 128 C24 185.44 70.56 232 128 232 C175.46 232 215.48 200.18 227.98 156.72 L182.4 156.72 C172.3 175.42 151.78 188 128 188 C94.86 188 68 161.14 68 128 C68 94.86 94.86 68 128 68 C151.78 68 172.3 80.58 182.4 99.28 L227.98 99.28 C215.48 55.82 175.46 24 128 24 Z"
         />
@@ -44,7 +44,7 @@ export function EcoDropLogo({
           width="120"
           height="36"
           rx="18"
-          fill={isInverted ? '#2A9AA1' : '#155E63'}
+          fill={isInverted ? '#CBEEDD' : '#167956'}
         />
       </svg>
 
@@ -56,7 +56,7 @@ export function EcoDropLogo({
             isInverted ? 'text-white' : 'text-foreground'
           )}
         >
-          Eco<span className={isInverted ? 'text-[#5BC2C9]' : 'text-[#155E63]'}>Drop</span>
+          Eco<span className={isInverted ? 'text-[#CBEEDD]' : 'text-primary'}>Drop</span>
         </span>
       )}
     </span>
