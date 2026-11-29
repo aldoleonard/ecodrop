@@ -196,58 +196,65 @@ export function SelectDropdown({
               top: coords.top,
               left: coords.left,
               width: coords.width,
-              ...(needsScroll ? { maxHeight: `${exactMaxHeight}px` } : {}),
             }}
             className={cn(
-              'animate-popover-in fixed z-[700] space-y-0.5 rounded-[20px] border border-border bg-card p-1.5 shadow-[0_14px_36px_rgba(24,24,27,0.14)]',
-              needsScroll ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden'
+              'animate-popover-in fixed z-[700] overflow-hidden rounded-[20px] border border-border bg-card shadow-[0_14px_36px_rgba(16,26,21,0.14)]',
+              needsScroll ? 'py-1.5 pl-1.5 pr-1' : 'p-1.5'
             )}
           >
-            {options.length === 0 ? (
-              <div className="px-3.5 py-2.5 text-xs text-muted-foreground">Tidak ada opsi</div>
-            ) : (
-              options.map((opt, idx) => {
-                const isSelected = opt.value === value;
-                const isHighlighted = idx === activeIndex;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    onMouseEnter={() => setActiveIndex(idx)}
-                    onClick={() => {
-                      onChange(opt.value);
-                      setOpen(false);
-                    }}
-                    className={cn(
-                      'flex w-full items-center justify-between gap-2 rounded-[14px] px-3.5 text-left text-sm transition-colors',
-                      hasDescriptions ? 'h-[56px]' : 'h-[44px]',
-                      isSelected
-                        ? 'bg-secondary font-medium text-secondary-foreground'
-                        : isHighlighted
-                          ? 'bg-muted text-foreground'
-                          : 'text-foreground hover:bg-muted/70'
-                    )}
-                  >
-                    <span className="min-w-0 flex-1 truncate">
-                      <span className="block truncate">{opt.label}</span>
-                      {opt.description && (
-                        <span
-                          className={cn(
-                            'block truncate text-[11px]',
-                            isSelected ? 'text-white/70' : 'text-muted-foreground'
-                          )}
-                        >
-                          {opt.description}
-                        </span>
+            <div
+              style={needsScroll ? { maxHeight: `${exactMaxHeight - 14}px` } : undefined}
+              className={cn(
+                'space-y-0.5',
+                needsScroll ? 'overflow-y-auto overscroll-contain pr-1' : ''
+              )}
+            >
+              {options.length === 0 ? (
+                <div className="px-3.5 py-2.5 text-xs text-muted-foreground">Tidak ada opsi</div>
+              ) : (
+                options.map((opt, idx) => {
+                  const isSelected = opt.value === value;
+                  const isHighlighted = idx === activeIndex;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onMouseEnter={() => setActiveIndex(idx)}
+                      onClick={() => {
+                        onChange(opt.value);
+                        setOpen(false);
+                      }}
+                      className={cn(
+                        'flex w-full items-center justify-between gap-2 rounded-[14px] px-3.5 text-left text-sm transition-colors',
+                        hasDescriptions ? 'h-[56px]' : 'h-[44px]',
+                        isSelected
+                          ? 'bg-secondary font-medium text-secondary-foreground'
+                          : isHighlighted
+                            ? 'bg-muted text-foreground'
+                            : 'text-foreground hover:bg-muted/70'
                       )}
-                    </span>
-                    {isSelected && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
-                  </button>
-                );
-              })
-            )}
+                    >
+                      <span className="min-w-0 flex-1 truncate">
+                        <span className="block truncate">{opt.label}</span>
+                        {opt.description && (
+                          <span
+                            className={cn(
+                              'block truncate text-[11px]',
+                              isSelected ? 'text-tertiary/80' : 'text-muted-foreground'
+                            )}
+                          >
+                            {opt.description}
+                          </span>
+                        )}
+                      </span>
+                      {isSelected && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                    </button>
+                  );
+                })
+              )}
+            </div>
           </div>,
           document.body
         )}

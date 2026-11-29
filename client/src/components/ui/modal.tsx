@@ -41,6 +41,7 @@ export function Modal({
   open,
   onClose,
   canClose = true,
+  mobileFullScreen = false,
   ariaLabel,
   className,
   children,
@@ -48,6 +49,7 @@ export function Modal({
   open: boolean;
   onClose: () => void;
   canClose?: boolean;
+  mobileFullScreen?: boolean;
   ariaLabel: string;
   className?: string;
   children: ReactNode;
@@ -94,7 +96,10 @@ export function Modal({
   return createPortal(
     <div
       className={cn(
-        'fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]',
+        'fixed inset-0 z-[100] flex justify-center bg-black/50 backdrop-blur-[2px]',
+        mobileFullScreen
+          ? 'items-center p-0 sm:p-4'
+          : 'items-end p-0 sm:items-center sm:p-4',
         closing ? 'animate-modal-backdrop-out pointer-events-none' : 'animate-modal-backdrop'
       )}
       role="dialog"
@@ -104,8 +109,17 @@ export function Modal({
       <div
         data-modal-content=""
         className={cn(
-          'ios-card max-h-[90dvh] w-full max-w-lg overflow-x-hidden overflow-y-auto overscroll-contain border border-border bg-card p-5 shadow-[0_20px_50px_rgba(24,24,27,0.2)] sm:p-6',
-          closing ? 'animate-modal-exit' : 'animate-modal-enter',
+          'w-full max-w-lg overflow-x-hidden overscroll-contain bg-card shadow-[0_20px_50px_rgba(24,24,27,0.2)]',
+          mobileFullScreen
+            ? 'flex h-[100dvh] max-h-[100dvh] flex-col rounded-none border-0 p-0 sm:block sm:h-auto sm:max-h-[90dvh] sm:overflow-y-auto sm:rounded-[28px] sm:border sm:border-border sm:p-6'
+            : 'max-h-[80dvh] overflow-y-auto rounded-t-[28px] rounded-b-none border-t border-border p-5 pb-[calc(20px+env(safe-area-inset-bottom,0px))] sm:max-h-[86dvh] sm:rounded-[28px] sm:border sm:p-6',
+          mobileFullScreen
+            ? closing
+              ? 'animate-modal-exit'
+              : 'animate-modal-enter'
+            : closing
+              ? 'animate-sheet-exit'
+              : 'animate-sheet-enter',
           className
         )}
       >

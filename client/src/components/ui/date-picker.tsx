@@ -171,6 +171,33 @@ export function DatePicker({
 
   return (
     <div ref={rootRef} className={cn('relative inline-block w-full min-w-0', className)}>
+      {/* Mobile & Tablet (< 1024px): Pixel-identical custom pill facade + invisible native <input type="date"> overlay */}
+      <div className="relative lg:hidden">
+        <div
+          aria-hidden="true"
+          className={cn(
+            'flex h-10 w-full items-center justify-between gap-2.5 rounded-full border border-border bg-card px-4 text-left text-sm transition-colors',
+            disabled && 'bg-muted opacity-50'
+          )}
+        >
+          <span className={cn('tabular-data truncate', value ? 'text-foreground' : 'text-muted-foreground')}>
+            {value ? formatDisplayDate(value) : placeholder}
+          </span>
+          <CalendarIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+        </div>
+        <input
+          id={id ? `${id}-native` : undefined}
+          type="date"
+          value={value}
+          min={minDate}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.value)}
+          aria-label={placeholder}
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+        />
+      </div>
+
+      {/* Custom Material You calendar popover on laptop & desktop (>= 1024px) */}
       <button
         id={id}
         type="button"
@@ -180,14 +207,14 @@ export function DatePicker({
         aria-controls={popoverId}
         onClick={toggleOpen}
         className={cn(
-          'flex h-10 w-full items-center justify-between gap-2.5 rounded-full border bg-card px-4 text-left text-sm transition-colors duration-150 focus-visible:border-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50',
+          'hidden h-10 w-full items-center justify-between gap-2.5 rounded-full border bg-card px-4 text-left text-sm transition-colors duration-150 focus-visible:border-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50 lg:flex',
           open ? 'border-[1.5px] border-primary' : 'border-border hover:border-foreground/30'
         )}
       >
         <span className={cn('tabular-data truncate', value ? 'text-foreground' : 'text-muted-foreground')}>
           {value ? formatDisplayDate(value) : placeholder}
         </span>
-        <CalendarIcon className="h-4 w-4 shrink-0 text-[#67676F]" aria-hidden="true" />
+        <CalendarIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </button>
 
       {open &&
