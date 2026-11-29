@@ -238,44 +238,44 @@ export function CreateOrderPage() {
 
   return (
     <div className="space-y-6">
-      {/* Editorial Header with Back Button */}
+      {/* Editorial Header with Tonal Back Button */}
       <div className="flex items-start gap-3">
-        <Button asChild variant="outline" size="icon" aria-label="Kembali ke Pesanan" className="mt-1 shrink-0">
+        <Button asChild variant="tonal" size="icon" aria-label="Kembali ke Pesanan" className="mt-1 shrink-0">
           <Link to="/orders">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Link>
         </Button>
         <div>
-          <p className="text-sm font-medium text-muted-foreground">Pesanan Baru · Kota Bandung</p>
-          <h1 className="mt-0.5 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[32px]">
+          <p className="text-xs font-bold text-primary">Pesanan Baru · Kota Bandung</p>
+          <h1 className="mt-0.5 font-display text-2xl font-extrabold tracking-tight text-foreground sm:text-[32px]">
             Buat Pesanan Setor Limbah
           </h1>
         </div>
       </div>
 
-      {/* Mode Switcher (Solid matte border, zero glow ring) */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {/* Material You Borderless Mode Switcher */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <button
           type="button"
           onClick={() => setMode('PICKUP')}
           className={cn(
             'ios-card flex items-center gap-4 p-5 text-left transition-colors duration-150',
             mode === 'PICKUP'
-              ? 'border-[1.5px] border-[#155E63] bg-[#E9F4F4]/55'
-              : 'border border-border bg-card hover:border-foreground/25'
+              ? 'bg-secondary text-tertiary ring-1 ring-inset ring-primary/30'
+              : 'bg-surface-low text-foreground hover:bg-primary-soft/75'
           )}
         >
           <span
             className={cn(
-              'flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] transition-colors',
-              mode === 'PICKUP' ? 'bg-[#155E63] text-white' : 'bg-background text-foreground'
+              'ios-chip flex h-11 w-11 shrink-0 items-center justify-center transition-colors',
+              mode === 'PICKUP' ? 'bg-primary text-white' : 'bg-card text-primary'
             )}
           >
             <Truck className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-display text-sm font-bold text-foreground sm:text-base">Jemput di Rumah</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <p className="font-display text-sm font-extrabold text-foreground sm:text-base">Jemput di Rumah</p>
+            <p className={cn('mt-0.5 text-xs sm:text-sm', mode === 'PICKUP' ? 'text-tertiary/85' : 'text-muted-foreground')}>
               Kurir menjemput dan menimbang langsung di alamat Anda
             </p>
           </div>
@@ -287,29 +287,29 @@ export function CreateOrderPage() {
           className={cn(
             'ios-card flex items-center gap-4 p-5 text-left transition-colors duration-150',
             mode === 'SELF_DROPOFF'
-              ? 'border-[1.5px] border-[#155E63] bg-[#E9F4F4]/55'
-              : 'border border-border bg-card hover:border-foreground/25'
+              ? 'bg-secondary text-tertiary ring-1 ring-inset ring-primary/30'
+              : 'bg-surface-low text-foreground hover:bg-primary-soft/75'
           )}
         >
           <span
             className={cn(
-              'flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] transition-colors',
-              mode === 'SELF_DROPOFF' ? 'bg-[#155E63] text-white' : 'bg-background text-foreground'
+              'ios-chip flex h-11 w-11 shrink-0 items-center justify-center transition-colors',
+              mode === 'SELF_DROPOFF' ? 'bg-primary text-white' : 'bg-card text-primary'
             )}
           >
             <QrCode className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-display text-sm font-bold text-foreground sm:text-base">Setor Mandiri</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <p className="font-display text-sm font-extrabold text-foreground sm:text-base">Setor Mandiri</p>
+            <p className={cn('mt-0.5 text-xs sm:text-sm', mode === 'SELF_DROPOFF' ? 'text-tertiary/85' : 'text-muted-foreground')}>
               Dapat kode booking &amp; QR untuk diverifikasi di Drop-Point
             </p>
           </div>
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-8">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        <div className="space-y-5 lg:col-span-8">
           {/* Location / DropPoint & Schedule */}
           <Card>
             <CardHeader>
@@ -341,20 +341,20 @@ export function CreateOrderPage() {
                     />
                   </div>
                   {selectedDropPoint && (
-                    <div className="ios-subcard space-y-2 bg-background p-4 text-xs">
-                      <p className="flex items-start gap-2 font-medium text-foreground">
-                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#155E63]" aria-hidden="true" />
+                    <div className="ios-subcard space-y-2 bg-card p-4 text-xs">
+                      <p className="flex items-start gap-2 font-semibold text-foreground">
+                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
                         <span>{selectedDropPoint.address}</span>
                       </p>
                       <div className="flex items-center justify-between text-muted-foreground">
                         <span>Jam operasional: {selectedDropPoint.operatingHours}</span>
-                        <span className="tabular-data font-semibold text-[#155E63]">
+                        <span className="tabular-data font-bold text-primary">
                           Okupansi {selectedDropPoint.occupancyPercent.toFixed(0)}%
                         </span>
                       </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-border/80">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-low">
                         <div
-                          className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
+                          className="h-full rounded-full bg-primary transition-[width] duration-300"
                           style={{ width: `${Math.min(100, selectedDropPoint.occupancyPercent)}%` }}
                         />
                       </div>
@@ -370,7 +370,7 @@ export function CreateOrderPage() {
                         <button
                           type="button"
                           onClick={applyDefaultAddress}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#155E63] hover:underline"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                         >
                           <Home className="h-3 w-3" aria-hidden="true" />
                           <span>Pakai alamat rumah</span>
@@ -450,17 +450,19 @@ export function CreateOrderPage() {
               <div>
                 <CardTitle>Daftar Kategori Limbah</CardTitle>
                 <CardDescription>
-                  Pilih satu atau beberapa jenis limbah terpilah beserta perkiraan beratnya.
+                  {mode === 'SELF_DROPOFF' && selectedDropPoint
+                    ? `Menampilkan ${availableCategories.length} kategori yang diterima di ${selectedDropPoint.name}.`
+                    : `Pilih dari ${availableCategories.length} kategori limbah aktif beserta perkiraan beratnya.`}
                 </CardDescription>
               </div>
               <Button
                 type="button"
-                variant="outline"
-                size="sm"
+                variant="inverse"
+                size="default"
                 onClick={addItemRow}
                 className="w-full shrink-0 sm:w-auto"
               >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <Plus className="h-4 w-4 text-primary" aria-hidden="true" />
                 <span>Tambah Item</span>
               </Button>
             </CardHeader>
@@ -484,10 +486,10 @@ export function CreateOrderPage() {
                 return (
                   <div
                     key={idx}
-                    className="ios-subcard space-y-3 border border-border bg-background/70 p-4"
+                    className="ios-subcard space-y-3 bg-card p-4"
                   >
                     <div className="flex h-8 items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-muted-foreground">
+                      <span className="text-xs font-bold text-primary">
                         Item Limbah #{idx + 1}
                       </span>
                       <button
@@ -495,7 +497,7 @@ export function CreateOrderPage() {
                         disabled={items.length <= 1}
                         onClick={() => removeItemRow(idx)}
                         className={cn(
-                          'inline-flex h-8 items-center gap-1.5 rounded-full border border-destructive/25 bg-destructive-soft/60 px-3 text-xs font-semibold text-destructive-ink transition-colors hover:bg-destructive-soft',
+                          'inline-flex h-8 items-center gap-1.5 rounded-full bg-destructive-soft px-3 text-xs font-bold text-destructive-ink transition-colors hover:bg-destructive hover:text-white',
                           items.length <= 1 && 'pointer-events-none invisible'
                         )}
                       >
@@ -529,7 +531,7 @@ export function CreateOrderPage() {
                           ]}
                         />
                         {tip && (
-                          <p className="text-[11px] leading-snug text-muted-foreground">
+                          <p className="text-xs leading-snug text-muted-foreground">
                             Panduan pilah: {tip}
                           </p>
                         )}
@@ -539,7 +541,7 @@ export function CreateOrderPage() {
                         <Label htmlFor={`item-kg-${idx}`} className="text-xs">
                           Estimasi Berat (kg)
                         </Label>
-                        <div className="flex h-11 items-center justify-between rounded-full border border-border bg-card px-1.5 transition-colors focus-within:border-[1.5px] focus-within:border-primary">
+                        <div className="flex h-10 items-center justify-between rounded-full border border-border bg-card px-1 transition-colors focus-within:border-[1.5px] focus-within:border-primary">
                           <button
                             type="button"
                             aria-label="Kurangi berat 0.5 kg"
@@ -553,7 +555,7 @@ export function CreateOrderPage() {
                                 })
                               )
                             }
-                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-background text-foreground transition-colors hover:bg-primary hover:text-primary-foreground active:scale-[0.95]"
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-low text-foreground transition-colors hover:bg-primary hover:text-primary-foreground active:scale-[0.95]"
                           >
                             <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -564,7 +566,7 @@ export function CreateOrderPage() {
                             step="0.1"
                             min="0.1"
                             max="500"
-                            className="tabular-data w-full min-w-0 bg-transparent px-2 text-center text-sm font-semibold text-foreground focus:outline-none"
+                            className="tabular-data w-full min-w-0 bg-transparent px-2 text-center text-sm font-bold text-foreground focus:outline-none"
                             value={row.estimatedWeightKg}
                             onChange={(e) =>
                               setItems((prev) =>
@@ -585,13 +587,13 @@ export function CreateOrderPage() {
                                 })
                               )
                             }
-                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-background text-foreground transition-colors hover:bg-primary hover:text-primary-foreground active:scale-[0.95]"
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-low text-foreground transition-colors hover:bg-primary hover:text-primary-foreground active:scale-[0.95]"
                           >
                             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                         </div>
 
-                        {/* 1-Tap Weight Presets */}
+                        {/* 1-Tap Weight Presets (Full-width pill buttons) */}
                         <div className="grid grid-cols-4 gap-1.5">
                           {WEIGHT_PRESETS.map((preset) => {
                             const active = Number(row.estimatedWeightKg) === preset;
@@ -607,10 +609,10 @@ export function CreateOrderPage() {
                                   )
                                 }
                                 className={cn(
-                                  'tabular-data rounded-full border py-1 text-[11px] font-semibold transition-colors',
+                                  'tabular-data h-9 rounded-full text-xs font-bold transition-colors',
                                   active
-                                    ? 'border-[#155E63] bg-[#E9F4F4] text-[#155E63]'
-                                    : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                                    ? 'bg-primary text-white'
+                                    : 'bg-surface-low text-foreground hover:bg-secondary'
                                 )}
                               >
                                 {preset} kg
@@ -627,7 +629,7 @@ export function CreateOrderPage() {
           </Card>
         </div>
 
-        {/* Sticky Light Sidecart Summary */}
+        {/* Sticky Material You Sidecart Summary */}
         <div className="lg:sticky lg:top-20 lg:col-span-4">
           <Card>
             <CardHeader className="flex flex-row items-start justify-between gap-2 pb-4">
@@ -637,14 +639,14 @@ export function CreateOrderPage() {
                   {mode === 'PICKUP' ? 'Layanan Jemput Rumah' : 'Layanan Setor Mandiri'}
                 </CardDescription>
               </div>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-background text-foreground">
+              <span className="ios-chip flex h-10 w-10 shrink-0 items-center justify-center bg-primary-soft text-primary">
                 <Calculator className="h-[18px] w-[18px]" aria-hidden="true" />
               </span>
             </CardHeader>
 
             <CardContent className="space-y-4">
               {/* Itemized Sidecart Breakdown */}
-              <div className="space-y-2 border-t border-border/80 pt-3.5 text-xs">
+              <div className="space-y-2 border-t border-border/70 pt-3.5 text-sm">
                 {items.map((row, idx) => {
                   const cat = categories.find((c) => c.id === row.wasteCategoryId);
                   const kg = Number(row.estimatedWeightKg) || 0;
@@ -655,44 +657,44 @@ export function CreateOrderPage() {
                         {cat ? cat.name : 'Kategori belum dipilih'}{' '}
                         {kg > 0 && <span className="tabular-data">({formatKg(kg, 1)})</span>}
                       </span>
-                      <span className="tabular-data shrink-0 font-semibold text-foreground">
+                      <span className="tabular-data shrink-0 font-bold text-foreground">
                         {cat && kg > 0 ? `+${formatPoints(pts)}` : '-'}
                       </span>
                     </div>
                   );
                 })}
                 {tierBonusPct > 0 && estimate.bonusPts > 0 && (
-                  <div className="flex items-center justify-between gap-2 pt-1 text-[#155E63]">
-                    <span className="inline-flex items-center gap-1 font-medium">
+                  <div className="flex items-center justify-between gap-2 pt-1 text-primary">
+                    <span className="inline-flex items-center gap-1 font-semibold">
                       <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>Bonus {tierName} (+{tierBonusPct}%)</span>
                     </span>
-                    <span className="tabular-data shrink-0 font-bold">
+                    <span className="tabular-data shrink-0 font-extrabold">
                       +{formatPoints(estimate.bonusPts)}
                     </span>
                   </div>
                 )}
               </div>
 
-              {/* Total Highlight Box */}
-              <div className="ios-subcard space-y-3 bg-background p-4">
+              {/* Total Highlight Box (Pure White inside Surface-Low) */}
+              <div className="ios-subcard space-y-3 bg-card p-4">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-xs font-medium text-muted-foreground">Estimasi Eco-Points</span>
-                  <span className="tabular-data font-display text-2xl font-bold text-[#155E63]">
+                  <span className="text-xs font-semibold text-muted-foreground">Estimasi Eco-Points</span>
+                  <span className="tabular-data font-display text-2xl font-extrabold text-primary">
                     {formatPoints(estimate.totalPts)}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 border-t border-border/80 pt-3 text-xs">
+                <div className="grid grid-cols-2 gap-2 border-t border-border/70 pt-3 text-xs">
                   <div>
                     <p className="text-muted-foreground">Total berat</p>
-                    <p className="tabular-data mt-0.5 font-semibold text-foreground">
+                    <p className="tabular-data mt-0.5 font-bold text-foreground">
                       {formatKg(estimate.totalKg, 1)}
                     </p>
                   </div>
                   <div className="text-right">
                     <p className="text-muted-foreground">CO₂e dicegah</p>
-                    <p className="tabular-data mt-0.5 font-semibold text-[#155E63]">
+                    <p className="tabular-data mt-0.5 font-bold text-primary">
                       {estimate.totalCo2.toFixed(1)} kg
                     </p>
                   </div>
@@ -729,7 +731,7 @@ export function CreateOrderPage() {
         {createdOrder && (
           <>
             {/* Animated SVG Checkmark */}
-            <div className="animate-success-pop mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
+            <div className="animate-success-pop mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary-soft text-primary">
               <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
                 <path
                   d="M6.5 14.5L11.5 19.5L21.5 9.5"
@@ -779,7 +781,7 @@ export function CreateOrderPage() {
               >
                 {copiedCode ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-[#155E63]" aria-hidden="true" />
+                    <Check className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                     <span>Tersalin</span>
                   </>
                 ) : (

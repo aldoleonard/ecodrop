@@ -3,14 +3,16 @@ import {
   ArrowUpRight,
   Calendar,
   Check,
+  ChevronLeft,
+  ChevronRight,
   ClipboardList,
   Copy,
-  MapPin,
   Plus,
   QrCode,
   RotateCcw,
   Search,
   Truck,
+  UserRound,
   X,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -31,6 +33,8 @@ function isOrderActive(status: OrderStatus) {
 
 type OrderTab = 'all' | 'active' | 'history';
 
+const ORDERS_PAGE_SIZE = 6;
+
 export function UserOrdersPage() {
   const navigate = useNavigate();
   const [orders, setOrders] = useState<OrderDto[]>([]);
@@ -38,6 +42,7 @@ export function UserOrdersPage() {
   const [tab, setTab] = useState<OrderTab>('all');
   const [search, setSearch] = useState('');
   const [modeFilter, setModeFilter] = useState<'' | OrderMode>('');
+  const [page, setPage] = useState(1);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const lastOrderEventAt = useRealtimeStore((s) => s.lastOrderEventAt);
 
@@ -59,6 +64,10 @@ export function UserOrdersPage() {
     void fetchOrders();
   }, [fetchOrders, lastOrderEventAt]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [tab, search, modeFilter]);
+
   const metrics = useMemo(() => {
     const active = orders.filter((o) => isOrderActive(o.status)).length;
     const completed = orders.filter((o) => o.status === 'COMPLETED').length;
@@ -70,7 +79,7 @@ export function UserOrdersPage() {
 
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return orders.filter((o) => {
+    const list = orders.filter((o) => {
       if (tab === 'active' && !isOrderActive(o.status)) return false;
       if (tab === 'history' && isOrderActive(o.status)) return false;
       if (!q) return true;
@@ -84,16 +93,19 @@ export function UserOrdersPage() {
         courier.toLowerCase().includes(q)
       );
     });
+    // Sort active orders first when viewing 'all'
+    if (tab === 'all') {
+      return [...list].sort((a, b) => Number(isOrderActive(b.status)) - Number(isOrderActive(a.status)));
+    }
+    return list;
   }, [orders, search, tab]);
 
-  const activeOrders = useMemo(
-    () => filteredOrders.filter((o) => isOrderActive(o.status)),
-    [filteredOrders]
-  );
-  const historyOrders = useMemo(
-    () => filteredOrders.filter((o) => !isOrderActive(o.status)),
-    [filteredOrders]
-  );
+  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / ORDERS_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedOrders = useMemo(() => {
+    const start = (safePage - 1) * ORDERS_PAGE_SIZE;
+    return filteredOrders.slice(start, start + ORDERS_PAGE_SIZE);
+  }, [filteredOrders, safePage]);
 
   const hasActiveFilters = Boolean(search.trim() || modeFilter || tab !== 'all');
 
@@ -111,8 +123,9 @@ export function UserOrdersPage() {
     window.setTimeout(() => setCopiedCode((curr) => (curr === code ? null : curr)), 1800);
   }
 
-  function renderOrderCard(order: OrderDto, highlightActive = false) {
+  function renderOrderCard(order: OrderDto) {
     const isPickup = order.mode === 'PICKUP';
+    const isActive = isOrderActive(order.status);
     const locationText = isPickup ? order.pickupAddress : order.dropPoint?.name;
 
     return (
@@ -128,59 +141,81 @@ export function UserOrdersPage() {
           }
         }}
         className={cn(
-          'ios-card group flex h-full flex-col justify-between gap-4 border bg-card p-5 transition-colors duration-150 focus-visible:border-primary focus-visible:outline-none sm:p-6',
-          highlightActive
-            ? 'border-[#155E63]/30 hover:border-[#155E63]/60'
-            : 'border-border hover:border-foreground/25'
+          'ios-card group relative flex h-full flex-col justify-between gap-4 overflow-hidden p-5 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+          isActive
+            ? 'bg-secondary/55 hover:bg-secondary/80 hover:ring-1 hover:ring-inset hover:ring-primary/30'
+            : 'bg-surface-low hover:bg-primary-soft/85 hover:ring-1 hover:ring-inset hover:ring-primary/25'
         )}
       >
-        <div className="space-y-3.5">
-          {/* Top Row: Booking Code + Copy + Mode + Status */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="code-mono rounded-full bg-background px-3 py-1 text-xs font-semibold text-foreground">
+        {isActive && (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 160 120"
+            fill="none"
+            className="pointer-events-none absolute -right-8 -top-8 h-28 w-36 select-none"
+          >
+            <circle cx="115" cy="35" r="72" fill="#BBE5D0" fillOpacity="0.45" />
+          </svg>
+        )}
+
+        <div className="relative z-10 space-y-3.5">
+          {/* Top Row: Locked h-7 height so copy button NEVER shifts card height */}
+          <div className="flex h-7 items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span className="code-mono inline-flex h-7 items-center truncate rounded-full bg-card px-3 text-xs font-bold text-foreground">
                 {order.bookingCode}
               </span>
-              {highlightActive && !isPickup && (
+              {isActive && !isPickup && (
                 <button
                   type="button"
                   onClick={(e) => handleCopyCode(e, order.bookingCode)}
                   aria-label={`Salin kode ${order.bookingCode}`}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-card text-muted-foreground transition-colors hover:bg-primary hover:text-white"
                 >
                   {copiedCode === order.bookingCode ? (
-                    <Check className="h-3 w-3 text-[#155E63]" aria-hidden="true" />
+                    <Check className="h-3.5 w-3.5 text-primary group-hover:text-white" aria-hidden="true" />
                   ) : (
-                    <Copy className="h-3 w-3" aria-hidden="true" />
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
                 </button>
               )}
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                {isPickup ? (
-                  <>
-                    <Truck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>Jemput Rumah</span>
-                  </>
-                ) : (
-                  <>
-                    <QrCode className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>Setor Mandiri</span>
-                  </>
-                )}
-              </span>
             </div>
-            <OrderStatusBadge status={order.status} />
+            <OrderStatusBadge status={order.status} className="shrink-0" />
           </div>
 
-          {/* Primary Location, Schedule, & Collector */}
+          {/* Primary Location, Strictly 2 Uniform Meta Rows (Mode - Kurir on row 1, Date on row 2) */}
           <div>
-            <h3 className="line-clamp-1 font-display text-base font-bold text-foreground">
+            <h3 className="line-clamp-1 font-display text-base font-extrabold text-foreground">
               {locationText || 'Lokasi belum tersedia'}
             </h3>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5">
+            <div className="mt-1.5 space-y-1 text-xs text-muted-foreground">
+              <div className="flex items-center gap-1.5 overflow-hidden">
+                <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-foreground/85">
+                  {isPickup ? (
+                    <>
+                      <Truck className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                      <span>Jemput Rumah</span>
+                    </>
+                  ) : (
+                    <>
+                      <QrCode className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                      <span>Setor Mandiri</span>
+                    </>
+                  )}
+                </span>
+                {order.collector && (
+                  <>
+                    <span aria-hidden="true" className="leading-none text-muted-foreground/60">·</span>
+                    <span className="inline-flex min-w-0 items-center gap-1 font-medium text-foreground/80">
+                      <UserRound className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                      <span className="truncate">{order.collector.fullName}</span>
+                    </span>
+                  </>
+                )}
+              </div>
+              <p className="flex items-center gap-1.5">
                 <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="tabular-data">
+                <span className="tabular-data truncate">
                   {new Date(order.scheduledDate).toLocaleDateString('id-ID', {
                     day: 'numeric',
                     month: 'short',
@@ -188,63 +223,58 @@ export function UserOrdersPage() {
                   })}{' '}
                   · {TIME_SLOT_LABELS[order.timeSlot]}
                 </span>
-              </span>
-              {order.collector && (
-                <span className="inline-flex items-center gap-1 font-medium text-foreground/80">
-                  <Truck className="h-3.5 w-3.5 shrink-0 text-[#155E63]" aria-hidden="true" />
-                  <span className="truncate">{order.collector.fullName}</span>
-                </span>
-              )}
-              {order.dropPoint && isPickup && !order.collector && (
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{order.dropPoint.name}</span>
-                </span>
-              )}
+              </p>
             </div>
           </div>
 
-          {/* Waste Category Items (strictly 1 row: first item + "+N lainnya" for uniform card height) */}
+          {/* Waste Category Items (strictly 1 row for uniform card height) */}
           <div className="flex items-center gap-1.5 overflow-hidden">
             {order.items[0] && (
-              <span className="min-w-0 truncate rounded-full bg-background px-3 py-1 text-xs font-medium text-foreground/85">
+              <span className="min-w-0 truncate rounded-full bg-card px-3 py-1 text-xs font-semibold text-foreground/90">
                 {order.items[0].wasteCategory.name}{' '}
-                <span className="tabular-data text-muted-foreground">
+                <span className="tabular-data font-medium text-muted-foreground">
                   {formatKg(order.items[0].actualWeightKg ?? order.items[0].estimatedWeightKg, 1)}
                 </span>
               </span>
             )}
             {order.items.length > 1 && (
-              <span className="tabular-data shrink-0 whitespace-nowrap rounded-full bg-[#E9F4F4] px-2.5 py-1 text-xs font-semibold text-[#155E63]">
+              <span className="tabular-data shrink-0 whitespace-nowrap rounded-full bg-secondary px-2.5 py-1 text-xs font-bold text-tertiary">
                 +{order.items.length - 1} lainnya
               </span>
             )}
           </div>
         </div>
 
-        {/* Bottom Metric + Tactile Action */}
-        <div className="flex items-center justify-between gap-3 border-t border-border/80 pt-4">
+        {/* Bottom Pure White Metric & CTA Strip */}
+        <div className="ios-chip flex items-center justify-between gap-3 bg-card px-4 py-3">
           <div className="min-w-0">
             {order.status === 'COMPLETED' && order.totalPointsEarned !== null ? (
-              <div>
-                <p className="text-[11px] text-muted-foreground">Poin diterima</p>
-                <p className="tabular-data font-display text-base font-bold text-[#155E63]">
+              <>
+                <p className="text-xs font-medium text-muted-foreground">Poin diterima</p>
+                <p className="tabular-data font-display text-base font-extrabold text-primary">
                   +{formatPoints(order.totalPointsEarned)}
                 </p>
-              </div>
+              </>
             ) : (
-              <div>
-                <p className="text-[11px] text-muted-foreground">Estimasi berat</p>
-                <p className="tabular-data font-display text-base font-bold text-foreground">
+              <>
+                <p className="text-xs font-medium text-muted-foreground">Estimasi berat</p>
+                <p className="tabular-data font-display text-base font-extrabold text-foreground">
                   {formatKg(order.totalEstimatedWeightKg, 1)}
                 </p>
-              </div>
+              </>
             )}
           </div>
 
-          <span className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-card px-4 text-xs font-semibold text-foreground transition-colors duration-150 group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground sm:text-sm">
-            <span>{highlightActive && !isPickup ? 'Buka QR & Detail' : 'Detail Pesanan'}</span>
-            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+          <span
+            className={cn(
+              'inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-bold transition-colors duration-150 sm:text-sm',
+              isActive && !isPickup
+                ? 'bg-primary text-white group-hover:bg-primary-hover'
+                : 'bg-surface-low text-foreground group-hover:bg-primary group-hover:text-white'
+            )}
+          >
+            <span>{isActive && !isPickup ? 'Buka QR' : 'Detail'}</span>
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
         </div>
       </div>
@@ -253,32 +283,32 @@ export function UserOrdersPage() {
 
   return (
     <div className="space-y-6">
-      {/* Editorial Header + Inline Metrics + Primary Action */}
+      {/* Editorial Header + Inline Metrics + Primary Action (Pixel-matched with Beranda, Wallet & Reward) */}
       <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
         <div>
-          <p className="text-sm font-medium text-muted-foreground">Aktivitas Setoran · Kota Bandung</p>
-          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[32px]">
+          <p className="text-xs font-bold text-primary">Aktivitas Setoran · Kota Bandung</p>
+          <h1 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-foreground sm:text-[32px]">
             Pesanan Saya
           </h1>
         </div>
 
-        <div className="flex flex-col gap-4 border-t border-border/80 pt-4 sm:flex-row sm:items-center sm:justify-between lg:gap-8 lg:border-t-0 lg:pt-0">
+        <div className="flex flex-col gap-4 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between lg:gap-8 lg:border-t-0 lg:pt-0">
           <div className="grid w-full grid-cols-3 gap-4 sm:flex sm:w-auto sm:items-center sm:gap-8">
             <div>
               <p className="text-xs font-medium text-muted-foreground">Berjalan</p>
-              <p className="tabular-data mt-0.5 font-display text-xl font-bold text-foreground sm:text-2xl">
+              <p className="tabular-data mt-1 font-display text-xl font-extrabold text-foreground sm:text-2xl">
                 {metrics.active}
               </p>
             </div>
             <div>
               <p className="text-xs font-medium text-muted-foreground">Selesai</p>
-              <p className="tabular-data mt-0.5 font-display text-xl font-bold text-[#155E63] sm:text-2xl">
+              <p className="tabular-data mt-1 font-display text-xl font-extrabold text-primary sm:text-2xl">
                 {metrics.completed}
               </p>
             </div>
             <div>
               <p className="text-xs font-medium text-muted-foreground">Terverifikasi</p>
-              <p className="tabular-data mt-0.5 font-display text-xl font-bold text-foreground sm:text-2xl">
+              <p className="tabular-data mt-1 font-display text-xl font-extrabold text-foreground sm:text-2xl">
                 {formatKg(metrics.totalKg, 1)}
               </p>
             </div>
@@ -293,48 +323,58 @@ export function UserOrdersPage() {
         </div>
       </div>
 
-      {/* Concentric Pill Tab + Search & Mode Filter Toolbar */}
-      <div className="ios-card relative z-20 flex flex-col gap-3 border border-border bg-card p-2.5 lg:flex-row lg:items-center lg:justify-between lg:rounded-full">
-        <div className="grid shrink-0 grid-cols-3 gap-1 sm:inline-flex sm:gap-1.5">
+      {/* Borderless Material You Toolbar (Exact h-10 alignment across tabs, search, filter & reset) */}
+      <div className="relative z-20 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div
+          role="tablist"
+          aria-label="Filter status pesanan"
+          className="grid h-10 shrink-0 grid-cols-3 gap-1 rounded-full bg-surface-low p-1 sm:inline-flex"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={tab === 'all'}
             onClick={() => setTab('all')}
             className={cn(
-              'whitespace-nowrap rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:px-4 sm:py-2.5 sm:text-sm',
+              'inline-flex h-8 select-none touch-manipulation items-center justify-center whitespace-nowrap rounded-full px-3 text-xs font-bold transition-colors sm:px-4 sm:text-sm',
               tab === 'all'
                 ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                : 'text-foreground hover:bg-muted'
             )}
           >
             Semua ({orders.length})
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={tab === 'active'}
             onClick={() => setTab('active')}
             className={cn(
-              'whitespace-nowrap rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:px-4 sm:py-2.5 sm:text-sm',
+              'inline-flex h-8 select-none touch-manipulation items-center justify-center whitespace-nowrap rounded-full px-3 text-xs font-bold transition-colors sm:px-4 sm:text-sm',
               tab === 'active'
                 ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                : 'text-foreground hover:bg-muted'
             )}
           >
             Berjalan ({metrics.active})
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={tab === 'history'}
             onClick={() => setTab('history')}
             className={cn(
-              'whitespace-nowrap rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:px-4 sm:py-2.5 sm:text-sm',
+              'inline-flex h-8 select-none touch-manipulation items-center justify-center whitespace-nowrap rounded-full px-3 text-xs font-bold transition-colors sm:px-4 sm:text-sm',
               tab === 'history'
                 ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                : 'text-foreground hover:bg-muted'
             )}
           >
             Riwayat ({metrics.history})
           </button>
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
           <div className="relative flex-1 sm:w-56 lg:w-64">
             <Search
               className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
@@ -346,14 +386,14 @@ export function UserOrdersPage() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari kode, alamat, limbah..."
               aria-label="Cari pesanan"
-              className="flex h-10 w-full rounded-full border border-border bg-background/70 pl-10 pr-8 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus-visible:border-[1.5px] focus-visible:border-primary focus-visible:bg-card focus-visible:outline-none"
+              className="flex h-10 w-full rounded-full border border-border bg-card pl-10 pr-8 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus-visible:border-[1.5px] focus-visible:border-primary focus-visible:outline-none"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
                 aria-label="Hapus pencarian"
-                className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+                className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-surface-low text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -378,10 +418,10 @@ export function UserOrdersPage() {
             {hasActiveFilters && (
               <Button
                 type="button"
-                variant="outline"
+                variant="tonal"
                 size="default"
                 onClick={handleResetFilters}
-                className="shrink-0 text-muted-foreground hover:border-destructive/35 hover:bg-destructive-soft hover:text-destructive-ink"
+                className="shrink-0 text-muted-foreground hover:bg-destructive-soft hover:text-destructive-ink"
                 aria-label="Reset semua filter"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -397,10 +437,10 @@ export function UserOrdersPage() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
           <span className="sr-only">Memuat daftar pesanan...</span>
           {[1, 2, 3, 4, 5, 6].map((n) => (
-            <div key={n} className="ios-card flex flex-col justify-between gap-4 border border-border bg-card p-5 sm:p-6">
+            <div key={n} className="ios-card flex flex-col justify-between gap-4 bg-surface-low p-5">
               <div className="space-y-3.5">
                 <div className="flex items-center justify-between gap-2">
-                  <Skeleton className="h-6 w-36 rounded-full" />
+                  <Skeleton className="h-6 w-28 rounded-full" />
                   <Skeleton className="h-6 w-24 rounded-full" />
                 </div>
                 <div className="space-y-2">
@@ -412,32 +452,26 @@ export function UserOrdersPage() {
                   <Skeleton className="h-6 w-20 rounded-full" />
                 </div>
               </div>
-              <div className="flex items-center justify-between border-t border-border/80 pt-3.5">
-                <div className="space-y-1.5">
-                  <Skeleton className="h-3 w-16 rounded-full" />
-                  <Skeleton className="h-4 w-20 rounded-full" />
-                </div>
-                <Skeleton className="h-10 w-32 rounded-full" />
-              </div>
+              <Skeleton className="ios-chip h-14 w-full" />
             </div>
           ))}
         </div>
       ) : filteredOrders.length === 0 ? (
-        <div className="ios-card flex flex-col items-center border border-border bg-card px-6 py-14 text-center">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-background text-muted-foreground">
+        <div className="ios-card flex flex-col items-center bg-surface-low px-6 py-14 text-center">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-card text-primary">
             <ClipboardList className="h-5 w-5" aria-hidden="true" />
           </span>
-          <h2 className="mt-4 font-display text-lg font-bold text-foreground">
+          <h2 className="mt-4 font-display text-lg font-extrabold text-foreground">
             {hasActiveFilters ? 'Tidak ada pesanan yang cocok' : 'Belum ada pesanan setor limbah'}
           </h2>
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">
             {hasActiveFilters
-              ? 'Ubah kata kunci pencarian atau reset filter untuk melihat semua pesanan Anda.'
+              ? 'Ubah kata kunci pencarian atau reset filter untuk melihat semua pesanan.'
               : 'Buat pesanan jemput rumah atau setor mandiri ke Drop-Point Bandung untuk mulai mengumpulkan Eco-Points.'}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2.5">
             {hasActiveFilters ? (
-              <Button variant="outline" size="default" onClick={handleResetFilters}>
+              <Button variant="inverse" size="default" onClick={handleResetFilters}>
                 Reset Filter
               </Button>
             ) : (
@@ -448,40 +482,43 @@ export function UserOrdersPage() {
           </div>
         </div>
       ) : (
-        <div className="space-y-6">
-          {activeOrders.length > 0 && (
-            <section className="space-y-3">
-              <div className="flex flex-col gap-0.5 px-1 sm:flex-row sm:items-center sm:justify-between">
-                <h2 className="font-display text-base font-bold text-foreground">
-                  Pesanan Berjalan{' '}
-                  <span className="tabular-data ml-1 text-sm font-medium text-muted-foreground">
-                    ({activeOrders.length})
-                  </span>
-                </h2>
-                <span className="text-xs text-muted-foreground">
-                  Tunjukkan kode QR ke petugas saat setor mandiri
-                </span>
-              </div>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {activeOrders.map((order) => renderOrderCard(order, true))}
-              </div>
-            </section>
-          )}
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {paginatedOrders.map((order) => renderOrderCard(order))}
+          </div>
 
-          {historyOrders.length > 0 && (
-            <section className="space-y-3">
-              <div className="flex items-center justify-between px-1">
-                <h2 className="font-display text-base font-bold text-foreground">
-                  Riwayat Selesai &amp; Lainnya{' '}
-                  <span className="tabular-data ml-1 text-sm font-medium text-muted-foreground">
-                    ({historyOrders.length})
-                  </span>
-                </h2>
+          {totalPages > 1 && (
+            <div className="flex flex-col items-center justify-between gap-3 border-t border-border/70 pt-4 sm:flex-row">
+              <p className="tabular-data text-xs text-muted-foreground">
+                Menampilkan {(safePage - 1) * ORDERS_PAGE_SIZE + 1}-
+                {Math.min(safePage * ORDERS_PAGE_SIZE, filteredOrders.length)} dari {filteredOrders.length} pesanan
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="tonal"
+                  size="sm"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Sebelumnya</span>
+                </Button>
+                <span className="tabular-data px-2 text-xs font-bold text-foreground">
+                  {safePage} / {totalPages}
+                </span>
+                <Button
+                  type="button"
+                  variant="tonal"
+                  size="sm"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  <span>Berikutnya</span>
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Button>
               </div>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {historyOrders.map((order) => renderOrderCard(order, false))}
-              </div>
-            </section>
+            </div>
           )}
         </div>
       )}
