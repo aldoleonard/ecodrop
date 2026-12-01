@@ -14,6 +14,9 @@ const envSchema = z.object({
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
   MIN_PAYOUT_POINTS: z.coerce.number().int().positive().default(500),
   POINT_TO_IDR_RATE: z.coerce.number().int().positive().default(10),
+  DISBURSEMENT_PROVIDER: z.enum(['SIMULATOR', 'XENDIT_SANDBOX']).default('SIMULATOR'),
+  DISBURSEMENT_WEBHOOK_SECRET: z.string().min(16).default('ecodrop-dev-webhook-secret-2026'),
+  XENDIT_SECRET_KEY: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
