@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { Role } from '@prisma/client';
+import { prisma } from '../config/prisma';
 import { AppError } from '../utils/appError';
 import { verifyAccessToken } from '../utils/jwt';
 
@@ -15,7 +16,7 @@ declare global {
   }
 }
 
-export function authenticate(req: Request, _res: Response, next: NextFunction): void {
+export async function authenticate(req: Request, _res: Response, next: NextFunction): Promise<void> {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     next(new AppError(401, 'UNAUTHORIZED', 'Autentikasi diperlukan untuk mengakses rute ini'));
@@ -30,6 +31,26 @@ export function authenticate(req: Request, _res: Response, next: NextFunction): 
 
   try {
     const payload = verifyAccessToken(token);
+    const account = await prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: { isActive: true, suspendReason: true },
+    });
+    if (!account) {
+      next(new AppError(401, 'UNAUTHORIZED', 'Akun tidak ditemukan'));
+      return;
+    }
+    if (!account.isActive) {
+      next(
+        new AppError(
+          403,
+          'ACCOUNT_SUSPENDED',
+          account.suspendReason
+            ? `Akun dinonaktifkan: ${account.suspendReason}`
+            : 'Akun Anda sedang dinonaktifkan oleh admin'
+        )
+      );
+      return;
+    }
     req.user = { id: payload.sub, role: payload.role, email: payload.email };
     next();
   } catch (err) {

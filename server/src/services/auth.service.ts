@@ -98,6 +98,15 @@ export async function loginUser(input: LoginInput) {
   if (!isMatch) {
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Email atau password tidak sesuai');
   }
+  if (!account.isActive) {
+    throw new AppError(
+      403,
+      'ACCOUNT_SUSPENDED',
+      account.suspendReason
+        ? `Akun dinonaktifkan: ${account.suspendReason}`
+        : 'Akun Anda sedang dinonaktifkan oleh admin'
+    );
+  }
 
   const accessToken = signAccessToken({ sub: account.id, role: account.role, email: account.email });
   const refresh = signRefreshToken(account.id);
@@ -136,6 +145,20 @@ export async function rotateRefreshToken(rawRefreshToken: string) {
       data: { revokedAt: new Date() },
     });
     throw new AppError(401, 'TOKEN_REUSE_DETECTED', 'Sesi tidak valid. Silakan login kembali');
+  }
+
+  const accountState = await prisma.user.findUnique({
+    where: { id: payload.sub },
+    select: { isActive: true, suspendReason: true },
+  });
+  if (!accountState || !accountState.isActive) {
+    throw new AppError(
+      403,
+      'ACCOUNT_SUSPENDED',
+      accountState?.suspendReason
+        ? `Akun dinonaktifkan: ${accountState.suspendReason}`
+        : 'Akun Anda sedang dinonaktifkan oleh admin'
+    );
   }
 
   const user = await getUserWithBalance(payload.sub);
