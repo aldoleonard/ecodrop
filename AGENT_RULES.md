@@ -1,32 +1,25 @@
-# Agent Engineering Rules — EcoDrop Suite
+# Agent Engineering Rules - EcoDrop Suite
 
 > **Status Dokumen:** Aktif sebagai Standar Rekayasa Wajib  
-> **Versi:** 1.0  
-> **Tanggal:** 2026-11-25  
-> **Dokumen Acuan Mutlak:** [PRD.md](./PRD.md) & [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md)
+> **Versi:** 2.0  
+> **Tanggal:** 2026-12-01  
+> **Dokumen Acuan Mutlak:** [PRD.md](./PRD.md), [DESIGN.md](./DESIGN.md), & [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md)
 
-Dokumen ini mengikat seluruh proses implementasi **EcoDrop Suite** dari Fase 1 hingga Fase 5. Tidak ada aturan keamanan, integritas data, atau batasan ruang lingkup yang boleh dilangkahi demi mempercepat pengerjaan.
+Dokumen ini mengikat seluruh pengembangan dan pemeliharaan **EcoDrop Suite**. Tidak ada aturan keamanan, integritas data, atau standar visual yang boleh dilangkahi.
 
 ---
 
-## 1. Single Source of Truth & Phased Delivery Protocol
+## 1. Single Source of Truth & Scope Discipline
 
 1. **Acuan Mutlak:** Seluruh fitur, skema database, endpoint REST/SSE, formula perhitungan, dan antarmuka WAJIB mengacu pada [PRD.md](./PRD.md) dan [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md).
-2. **Larangan Scope Creep (Explicit Non-Goals):** DILARANG menambahkan fitur apa pun di luar spesifikasi, khususnya 7 *Explicit Non-Goals*:
-   - Tidak ada Live GPS Tracking pergerakan kurir real-time (gunakan status bertahap + tautan Google Maps).
-   - Tidak ada Real-Time Chat atau WebSocket / Socket.io (hanya SSE satu arah).
-   - Tidak ada integrasi Payment Gateway uang asli (Midtrans/Xendit/Stripe).
-   - Tidak ada algoritma optimasi rute VRP/TSP (gunakan *Smart Collector Weighted Scoring* 55% jarak + 45% beban tugas).
+2. **Batasan Ruang Lingkup (Explicit Non-Goals):**
+   - Tidak ada Real-Time Chat atau WebSocket / Socket.io (komunikasi *real-time* menggunakan SSE satu arah termasuk update lokasi GPS kurir `courier:location`).
+   - Tidak ada algoritma optimasi rute VRP/TSP kompleks (gunakan *Smart Collector Weighted Scoring* 55% jarak Haversine + 45% beban tugas).
    - Tidak ada AI / Computer Vision pendeteksi gambar limbah.
    - Tidak ada pengiriman Email SMTP atau Mobile Push Notification (FCM).
    - Tidak ada Multi-Tenant atau manajemen invoice B2B pabrik daur ulang.
-3. **Eksekusi Bertahap (Phased Delivery):**
-   - Ikuti urutan **Fase 1 → Fase 2 → Fase 3 → Fase 4 → Fase 5** pada `PRD.md` Bagian 11.
-   - Selesaikan satu fase hingga tuntas dan lulus seluruh gerbang verifikasi (Bagian 6) sebelum mulai mengerjakan fase berikutnya.
-4. **Protokol Sebelum & Sesudah Coding per Fase:**
-   - **Sebelum menulis kode:** Tampilkan rencana ringkas daftar file yang akan dibuat/diubah pada fase tersebut.
-   - **Setelah selesai fase:** Laporkan ringkasan perubahan, hasil eksekusi typecheck/build/migrasi/seeder, hasil verifikasi *edge case*, serta catatan hal yang belum diuji (jika ada).
-5. **Prinsip Kode Minimal & Tepat Sasaran:** Hindari abstraksi berlebihan, *wrapper* kosong, atau kode "untuk nanti". Gunakan pola dan dependensi yang sudah ditetapkan di stack proyek.
+   - Integrasi disbursement menggunakan *Adapter Pattern* (`SIMULATOR` default + `XENDIT_SANDBOX` opsional dengan webhook HMAC-SHA256) tanpa mentransfer uang produksi nyata.
+3. **Prinsip Kode Minimal & Tepat Sasaran:** Hindari abstraksi berlebihan, *wrapper* kosong, atau kode "untuk nanti". Gunakan pola dan dependensi yang sudah ditetapkan di stack proyek.
 
 ---
 
@@ -121,8 +114,11 @@ Semua endpoint REST wajib menggunakan amplop JSON seragam:
    - Access Token JWT berumur pendek (`15m`), dikirim via header `Authorization: Bearer <token>`.
    - Refresh Token disimpan di **HttpOnly Cookie** (`httpOnly: true`, `sameSite: 'lax'`, `secure: NODE_ENV === 'production'`, `path: '/api/auth'`) dengan hash tersimpan di tabel `RefreshToken` untuk rotasi dan deteksi *reuse*.
    - Setiap rute terproteksi wajib memeriksa autentikasi, role (`RBAC`), dan kepemilikan resource (*anti-IDOR*, misal `order.userId === req.user.id` atau `order.collectorId === req.user.id`).
-2. **Proteksi HTTP:** Aktifkan `helmet()`, konfigurasi `cors({ origin: env.CLIENT_URL, credentials: true })`, batasi ukuran JSON body (`express.json({ limit: '100kb' })`), dan terapkan *rate limiting* pada `/api/auth/login` & `/api/auth/register`.
-3. **Aturan Upload Bukti Timbangan (Multer):**
+2. **Proteksi HTTP & Rate Limiting:** Aktifkan `trust proxy`, `helmet()`, `cors({ origin: env.CLIENT_URL, credentials: true })`, batas JSON body (`express.json({ limit: '100kb' })`), cache header immutable untuk `/uploads/proofs`, serta 3 lapis *rate limiter* (`globalApiLimiter` 300 req/15m, `authLimiter` 30 req/15m untuk login/register/refresh, dan `sensitiveActionLimiter` 15 req/15m untuk ganti password, buat order, ajukan payout, dan klaim reward).
+3. **Webhook & Account Guard:**
+   - Webhook disbursement (`POST /api/webhooks/disbursement`) wajib memverifikasi signature HMAC-SHA256 menggunakan `crypto.timingSafeEqual` + idempotency key.
+   - Akun dengan `isActive = false` (disuspend admin) langsung ditolak (`403`) di middleware auth dan seluruh `RefreshToken` aktifnya dicabut saat suspensi.
+4. **Aturan Upload Bukti Timbangan (Multer):**
    - Simpan lokal di `server/uploads/proofs/` dan sajikan dengan header `X-Content-Type-Options: nosniff`.
    - Batas ukuran keras: **2 MB** (`2 * 1024 * 1024` bytes).
    - Validasi ganda: whitelist MIME (`image/jpeg`, `image/png`, `image/webp`) + whitelist ekstensi + verifikasi *magic bytes* header file.
@@ -134,22 +130,21 @@ Semua endpoint REST wajib menggunakan amplop JSON seragam:
 - Kelola koneksi aktif pada registry terisolasi per pengguna (`Map<string, Set<Response>>`).
 - Kirim komentar heartbeat `: keep-alive\n\n` setiap **25 detik** untuk menjaga koneksi melewati proxy/browser idle timeout.
 - Wajib membersihkan timer heartbeat dan menghapus objek `Response` dari `Set`/`Map` pada event `req.on('close')` agar tidak terjadi *memory leak*.
-- **Post-Commit Rule:** Event SSE (`order:status_updated`, `wallet:balance_updated`, `dispatch:order_assigned`, `notification:new`) HANYA boleh dipancarkan **setelah** `prisma.$transaction()` berhasil *commit*.
+- **Post-Commit Rule:** Event SSE (`order:status_updated`, `courier:location`, `wallet:balance_updated`, `dispatch:order_assigned`, `notification:new`) HANYA boleh dipancarkan **setelah** `prisma.$transaction()` berhasil *commit* (kecuali update GPS kurir non-finansial yang langsung diteruskan pasca-update order).
 
 ---
 
 ## 4. Frontend Architecture & UI/UX Standards (`client/`)
 
-1. **Kepatuhan Penuh pada `DESIGN_SYSTEM.md`:**
-   - Wajib menerapkan tema *Civic Slate & Maritime Cobalt* (`#F4F6F9`, `#FFFFFF`, `#0C4A6E` Primary, `#6D28D9` Eco-Points Accent), pasangan font `Plus Jakarta Sans` + `IBM Plex Sans` + `IBM Plex Mono` (`tabular-nums`), dan layout **Bento Grid / Card**.
-   - **Larangan Warna Mutlak:** Tidak ada warna dominan **hijau** maupun **terakota / burnt orange** di seluruh UI, grafik Recharts, maupun marker peta Leaflet.
-   - Patuhi standar *anti-AI-slop*: tanpa gradasi biru-ungu, tanpa *glassmorphism* massal, tanpa *decorative pulse/glow*, tanpa emoji di UI, dan selalu padukan warna status dengan ikon + label teks (WCAG AA).
-2. **Komponen & Styling:**
-   - Gunakan `shadcn/ui` + Tailwind CSS sebagai fondasi seluruh komponen UI.
-   - Dilarang menulis inline CSS (`style={{ ... }}`) kecuali untuk nilai dinamis yang tidak dapat diekspresikan dengan utility statis (misal lebar persentase *Capacity Progress Bar* atau koordinat/ukuran dinamis).
+1. **Kepatuhan Penuh pada `DESIGN.md` & `DESIGN_SYSTEM.md` (v6.2):**
+   - Wajib menerapkan tema **Material You Pure Botanical Mint** (`#FFFFFF` canvas, `#F4F7F5` Bento card, `#167956` Botanical Emerald primary, `#CBEEDD` Soft Mint-Jade secondary, `#101A15` Deep Botanical Ink), tipografi tunggal `Plus Jakarta Sans` (`tabular-nums` untuk KPI dan kode booking), dan layout **Bento Grid / Card** dengan top navigation floating pill (tanpa sidebar).
+   - **Larangan Warna & Anti-Slop:** Bebas warna kuning/oranye yang bertabrakan, tanpa gradasi biru-ungu, tanpa *glassmorphism* massal, tanpa *decorative pulse/glow*, tanpa emoji di UI, tanpa *em-dash*, dan selalu padukan warna status dengan ikon + label teks (WCAG AA+).
+2. **Komponen, Code-Splitting & Styling:**
+   - Gunakan primitif UI terpadu (`Button` dengan `active:brightness-95` tanpa `scale`, `Pill` `h-6`, `Modal` transisi 2-fase + sticky header/footer, `SearchInput`, `SelectDropdown`, `DatePicker`, `EmptyState`, dan Bento-matched Skeleton).
+   - Terapkan `React.lazy()` per halaman dengan `<Suspense>` di dalam shell + Vite `manualChunks` (`vendor-react`, `vendor-charts`, `vendor-map`) serta PWA `manifest.webmanifest`.
    - Setiap elemen interaktif yang aktif wajib memiliki `cursor-pointer`, state `hover`/`active`/`disabled`, serta `focus-visible` ring kontras tinggi.
-3. **Responsivitas Multi-Viewport:**
-   - Wajib berfungsi rapi di Desktop (`≥ 1024px`), Tablet (`768px–1023px`), dan Mobile (`< 768px`), termasuk pola **Split-Pane Bento** (Desktop) vs **Toggle Map/List + Bottom Sheet Drawer** (Mobile) pada peta Leaflet, serta target sentuh minimal `44px` (`48px` untuk tombol lapangan Kurir).
+3. **Responsivitas Multi-Viewport & URL Filter Persistence:**
+   - Wajib berfungsi rapi di Desktop (`≥ 1024px`), Tablet (`768px–1023px`), Mobile Portrait (`< 768px`), dan Mobile Landscape (`max-height: 540px`), dengan target sentuh minimal `44px`, tab 4-item `2x2` di mobile, dan filter tersimpan di URL (`useSearchParams`) dengan reset atomik.
 4. **State Management & HTTP Client (Zustand + Axios):**
    - Simpan state autentikasi (`accessToken`, `user`) di **Zustand in-memory** (jangan simpan Access Token di `localStorage`).
    - Gunakan satu instance Axios terpusat (`withCredentials: true`) dengan request interceptor penyisip Bearer token dan response interceptor untuk *silent refresh* saat menerima `401`.
@@ -193,4 +188,4 @@ Sebuah fase **belum boleh dinyatakan selesai** sebelum seluruh gerbang berikut l
 4. **Kebersihan Kode:**
    - Bebas *dead code*, *unused imports*, variabel tak terpakai, file sementara, serta `console.log` debugging yang tertinggal (gunakan logger terstruktur ringan di server bila diperlukan).
 5. **Verifikasi Visual & Responsivitas:**
-   - Pastikan tampilan memenuhi `DESIGN_SYSTEM.md` (Bento Grid rapi, kontras WCAG AA, tanpa warna dominan hijau/terakota) di viewport Desktop, Tablet, dan Mobile.
+   - Pastikan tampilan memenuhi `DESIGN.md` & `DESIGN_SYSTEM.md` v6.2 (Material You Pure Botanical Mint, Bento Grid rapi, kontras WCAG AA+) di viewport Desktop, Tablet, Mobile Portrait, dan Mobile Landscape.

@@ -1,36 +1,114 @@
-# EcoDrop Suite
+<p align="center">
+  <img src="./docs/ecodrop-logo.svg" alt="Logo EcoDrop Suite" width="280" />
+</p>
 
-**Hyperlocal Circular Waste & Reverse Logistics Platform** — a decoupled full-stack web application for location-aware recyclable waste collection, scheduled pickup dispatch, field weighing verification, and an auditable append-only Eco-Points ledger.
+<h1 align="center">EcoDrop Suite</h1>
+
+<p align="center">
+  Platform manajemen daur ulang dan <em>reverse logistics</em> hiper-lokal berbasis peta drop-point, penjadwalan jemput terstruktur, verifikasi timbangan lapangan, serta buku besar Eco-Points yang dapat diaudit.
+</p>
+
+<p align="center">
+  <a href="#tampilan-aplikasi">Tampilan</a> ·
+  <a href="#fitur-utama">Fitur Utama</a> ·
+  <a href="#arsitektur-sistem">Arsitektur</a> ·
+  <a href="#menjalankan-secara-lokal">Instalasi Lokal</a> ·
+  <a href="#akun-demo">Akun Demo</a> ·
+  <a href="./SECURITY.md">Keamanan</a>
+</p>
 
 ---
 
-## Key Engineering Highlights
+## Ringkasan Proyek
 
-- **Decoupled Monorepo Architecture:** Separate React + Vite TypeScript SPA (`client/`) and Express + Prisma TypeScript REST/SSE API (`server/`) backed by Dockerized PostgreSQL 16 on isolated host port `5433`.
-- **Append-Only Atomic Ledger (`PointLedger`):** All point mutations (`CREDIT`, `DEBIT`, `HOLD`, `REFUND`) run inside `prisma.$transaction()` with PostgreSQL row-level locking (`SELECT ... FOR UPDATE`) and conditional atomic stock decrements to prevent double-spend and negative inventory under concurrent requests.
-- **Strict Finite State Machine (FSM) + Audit Trail:** Order lifecycle transitions (`PENDING -> ASSIGNED -> ON_THE_WAY -> COMPLETED | CANCELLED` for `PICKUP`; `PENDING -> COMPLETED | CANCELLED` for `SELF_DROPOFF`) are enforced centrally with immutable `OrderStatusHistory` records and terminal-state guards (`409 Conflict`).
-- **Spatial Haversine & Weighted Smart Dispatch:** Server-side Haversine distance sorting for public drop-point discovery (`<70%` Available, `70–95%` Near Full, `>95%` Full) and weighted collector recommendations (55% distance + 45% daily active workload).
-- **Snapshot-Safe Tariff & Discrepancy Enforcement:** Category rates (`pointsPerKgSnapshot`, `co2FactorSnapshot`) are frozen on `OrderItem` creation so future tariff updates never alter historical orders; weighing discrepancies `> 20%` require mandatory `collectorNotes`.
-- **Unidirectional Real-Time Updates (SSE):** Authenticated via single-use 30-second tickets (`POST /api/sse/ticket` -> `GET /api/sse/stream?ticket=...`), supporting multi-tab connections, 25-second heartbeats, and deterministic cleanup on disconnect.
-- **OWASP Security Baseline:** Short-lived JWT Access Tokens (memory-only in Zustand), HttpOnly Refresh Token cookie rotation with replay detection, `bcryptjs` hashing, RBAC middleware, `helmet`, strict CORS, auth rate limiting, Multer upload validation (`<= 2 MB`, MIME + extension + magic-byte checks, UUID filenames), and CWE-1236 CSV formula-injection neutralization.
+EcoDrop Suite menghubungkan warga penyetor limbah terpilah, kurir lapangan, dan tim operasional admin dalam satu alur transaksi yang tercatat dari awal hingga selesai. Warga bisa mencari titik setor terdekat berdasarkan jarak Haversine, memesan penjemputan rumah atau setor mandiri dengan kode QR, memantau posisi kurir secara langsung lewat Server-Sent Events (SSE), lalu menukar poin menjadi hadiah atau saldo pencairan.
+
+Repositori ini dibangun sebagai monorepo terpisah antara frontend SPA (`client/`) dan backend REST/SSE API (`server/`), dengan PostgreSQL 16 di Docker Compose pada port host `5433`.
 
 ---
 
-## System Architecture
+## Tampilan Aplikasi
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/landing-page.jpg" alt="Landing Page EcoDrop" width="100%" /><br />
+      <sub><strong>Landing Page</strong> - Hero Pure Botanical Mint dan navigasi utama</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/explore-map.jpg" alt="Peta Hub Drop-Point" width="100%" /><br />
+      <sub><strong>Peta Hub Publik</strong> - Pencarian titik setor terdekat berbasis Haversine</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/user-dashboard.jpg" alt="Dashboard Warga" width="100%" /><br />
+      <sub><strong>Dashboard Warga</strong> - Saldo poin, dampak CO2e, misi bulanan, dan order aktif</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/eco-wallet.jpg" alt="Eco-Wallet dan Riwayat Poin" width="100%" /><br />
+      <sub><strong>Eco-Wallet</strong> - Mutasi PointLedger append-only dan pengajuan tarik poin</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/collector-manifest.jpg" alt="Manifest Tugas Kurir" width="100%" /><br />
+      <sub><strong>Manifest Kurir</strong> - Antrean jemput mobile-first, auto GPS, dan verifikasi timbangan</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/admin-analytics.jpg" alt="Dashboard Analitik Admin" width="100%" /><br />
+      <sub><strong>Admin Command Center</strong> - Analitik tonase, antrean operasional, dan ekspor CSV</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Fitur Utama
+
+### Publik dan Eksplorasi Peta
+- Peta interaktif Leaflet dengan indikator okupansi tiap drop-point: Tersedia (`< 70%`), Hampir Penuh (`70% - 95%`), dan Penuh (`> 95%`).
+- Pengurutan titik setor terdekat menggunakan perhitungan jarak Haversine di sisi server, dilengkapi filter kategori limbah dan ketersediaan kapasitas.
+- Kalkulator simulasi poin dan reduksi emisi $\text{CO}_2\text{e}$ langsung di halaman utama.
+
+### Warga (`USER`)
+- Pemesanan setoran dua mode: jemput rumah (`PICKUP`) dengan pin koordinat alamat, atau setor mandiri (`SELF_DROPOFF`) dengan kode booking dan QR Code.
+- Batas maksimal 3 pesanan aktif secara bersamaan untuk mencegah penumpukan order fiktif.
+- Pemantauan timeline status secara langsung lewat SSE, estimasi waktu tiba (ETA), dan peta posisi kurir live saat status `ON_THE_WAY`.
+- Buku besar Eco-Wallet (`PointLedger`) bersifat append-only dengan jenis mutasi `CREDIT`, `DEBIT`, `HOLD`, dan `REFUND`.
+- Penukaran katalog hadiah (voucher, donasi, merchandise), pengajuan pencairan poin, sistem Eco-Tier, lencana pencapaian, misi bulanan, ulasan kurir, dan papan peringkat warga.
+
+### Kurir (`COLLECTOR`)
+- Manifest tugas harian yang memprioritaskan order aktif di bagian atas pada layar ponsel.
+- Sinkronisasi koordinat GPS otomatis (`watchPosition` dengan jeda 20 detik) selama status `ON_THE_WAY`, ditambah tombol sinkronisasi manual.
+- Form verifikasi timbangan per kategori dengan aturan wajib catatan (`collectorNotes`) jika selisih berat aktual melebihi `20%`, serta unggah foto bukti timbangan (JPG/PNG/WebP maks 2 MB).
+- Pembatalan lapangan dengan alasan wajib saat alamat fiktif atau warga tidak dapat dihubungi, serta loket verifikasi kode/QR untuk `SELF_DROPOFF`.
+
+### Admin (`ADMIN`)
+- Smart Dispatch Board dengan rekomendasi kurir otomatis berdasarkan skor tertimbang (`55%` jarak Haversine + `45%` beban tugas harian) serta pengalihan kurir saat keterlambatan SLA (`ASSIGNED -> ASSIGNED`).
+- Manajemen drop-point beserta pencatatan pengosongan (`EvacuationLog`) yang mereset beban muatan secara atomik.
+- Manajemen master kategori limbah dan tarif poin/$\text{CO}_2\text{e}$ tanpa mengubah perhitungan order historis karena tarif dibekukan sebagai snapshot pada `OrderItem`.
+- Manajemen pengguna dan kurir (`/admin/users`), termasuk suspensi akun yang langsung mencabut seluruh sesi `RefreshToken` aktif.
+- Pemenuhan klaim hadiah, verifikasi pencairan poin manual atau melalui Disbursement Gateway Adapter (`SIMULATOR` dan `XENDIT_SANDBOX`) dengan verifikasi webhook HMAC-SHA256.
+- Dashboard analitik tonase bulanan, rasio mode layanan, peringkat okupansi drop-point, serta ekspor laporan CSV yang aman dari *CSV Formula Injection*.
+
+---
+
+## Arsitektur Sistem
 
 ```mermaid
 flowchart LR
   subgraph Client["client/ (React + Vite + TypeScript)"]
-    UI["Bento Grid UI (shadcn/ui + Tailwind)"]
-    Map["Leaflet CartoDB Positron + Recharts"]
-    Store["Zustand (Auth + Realtime SSE Store)"]
+    UI["Material You Bento UI (Tailwind CSS)"]
+    Map["Leaflet + Recharts"]
+    Store["Zustand (Auth & SSE Realtime)"]
     Axios["Axios (Single-Flight Silent Refresh)"]
   end
 
   subgraph Server["server/ (Express + TypeScript + Prisma)"]
-    MW["Helmet + CORS + RateLimit + Zod + RBAC"]
-    Svc["Services (FSM, Haversine, Scoring, Atomic Ledger, CSV)"]
-    Multer["Multer Guard (<=2MB + Magic Bytes)"]
+    MW["Helmet + CORS + 3-Tier RateLimit + Zod + RBAC"]
+    Svc["Domain Services (FSM, Haversine, Scoring, Ledger, Disbursement)"]
+    Multer["Multer Upload Guard (<=2MB + Magic Bytes)"]
     SSE["In-Memory SSE Registry (User -> Set<Response>)"]
   end
 
@@ -50,54 +128,49 @@ flowchart LR
   Svc -. "Post-Commit Emit" .-> SSE
 ```
 
+### Sorotan Rekayasa Backend
+- Transaksi atomik (`prisma.$transaction`) dengan penguncian baris PostgreSQL (`SELECT ... FOR UPDATE`) mencegah saldo negatif dan *double-spend* saat penukaran hadiah maupun pengajuan payout bersamaan.
+- Finite State Machine (FSM) terpusat menjaga transisi status tetap sah dan mencatat jejak perubahan di `OrderStatusHistory`.
+- Koneksi SSE memakai tiket sekali pakai berumur 30 detik (`POST /api/sse/ticket`), mengirim heartbeat setiap 25 detik, dan membersihkan koneksi saat tab ditutup.
+- Endpoint webhook disbursement memeriksa tanda tangan HMAC-SHA256 dengan `crypto.timingSafeEqual` serta menjaga idempotensi agar callback ganda tidak diproses ulang.
+
 ---
 
-## Tech Stack & Folder Structure
+## Stack Teknologi dan Struktur Folder
 
-| Layer | Technologies |
+| Bagian | Teknologi |
 | :--- | :--- |
-| **Frontend (`client/`)** | React 19, Vite, TypeScript, Tailwind CSS, shadcn/ui primitives, React Router, Zustand, Axios, Leaflet (`react-leaflet`), Recharts, `qrcode.react`, Lucide React, Sonner |
-| **Backend (`server/`)** | Node.js, Express, TypeScript (`strict`), Prisma ORM, PostgreSQL 16, Zod, JWT + HttpOnly Cookie, `bcryptjs`, Helmet, CORS, `express-rate-limit`, Multer, Server-Sent Events (SSE), Vitest |
-| **Infrastructure** | Docker Compose (`postgres:16-alpine`, port `5433:5432`) |
+| Frontend (`client/`) | React 19, Vite (`React.lazy` + `manualChunks`), TypeScript, Tailwind CSS, React Router, Zustand, Axios, Leaflet (`react-leaflet`), Recharts, `qrcode.react`, Lucide React, Sonner, PWA Manifest |
+| Backend (`server/`) | Node.js, Express, TypeScript (`strict`), Prisma ORM, PostgreSQL 16, Zod, JWT + HttpOnly Cookie, `bcryptjs`, Helmet, CORS, `express-rate-limit`, Multer, Server-Sent Events (SSE), Vitest |
+| Infrastruktur Lokal | Docker Compose (`postgres:16-alpine`, port `5433:5432`) |
 
 ```text
 ecodrop/
-├── client/                 # React Vite SPA (Civic Slate & Maritime Cobalt Bento UI)
-├── server/                 # Express REST + SSE API, Prisma schema/migrations/seed, Vitest suite
-├── docker-compose.yml      # PostgreSQL 16 Alpine on host port 5433
-├── PRD.md                  # Product & architecture specification
-├── DESIGN_SYSTEM.md        # Color tokens, typography, Bento grid & accessibility spec
-└── AGENT_RULES.md          # Engineering & verification standards
+├── client/                 # Frontend SPA (Material You Pure Botanical Mint)
+├── server/                 # REST + SSE API, skema Prisma, seeder, dan unit test Vitest
+├── docs/                   # Aset logo SVG dan tangkapan layar README
+├── docker-compose.yml      # PostgreSQL 16 Alpine pada port host 5433
+├── PRD.md                  # Spesifikasi produk dan kontrak API
+├── DESIGN.md               # Ringkasan token warna, tipografi, dan aturan komponen
+├── DESIGN_SYSTEM.md        # Panduan lengkap Design System v6.2
+├── SECURITY.md             # Kebijakan pelaporan celah dan kontrol keamanan
+└── AGENT_RULES.md          # Standar rekayasa dan verifikasi proyek
 ```
 
 ---
 
-## Demo Accounts (Quick Demo Login)
+## Menjalankan Secara Lokal
 
-The Login page includes **3 one-click Quick Demo Login buttons** wired to idempotent seeded accounts:
-
-| Role | Name | Email | Password |
-| :--- | :--- | :--- | :--- |
-| `USER` (Contributor) | Raka Pratama | `warga@ecodrop.id` | `EcoDrop123!` |
-| `COLLECTOR` (Field Courier) | Dimas Santoso | `kurir@ecodrop.id` | `EcoDrop123!` |
-| `ADMIN` (Dispatcher) | Nadia Kusuma | `admin@ecodrop.id` | `EcoDrop123!` |
-
-*Sample Self Drop-Off booking code ready for collector verification:* **`ECO-8492`**.
-
----
-
-## Local Setup & Running
-
-### Prerequisites
+### Prasyarat
 - Node.js `>= 20`
-- Docker & Docker Compose
+- Docker dan Docker Compose
 
-### 1. Start PostgreSQL (Port `5433`)
+### 1. Jalankan PostgreSQL (Port `5433`)
 ```bash
 docker compose up -d
 ```
 
-### 2. Configure & Start Backend (`server/`)
+### 2. Konfigurasi dan Jalankan Backend (`server/`)
 ```bash
 cd server
 cp .env.example .env
@@ -106,18 +179,18 @@ npx prisma migrate dev
 npx prisma db seed
 npm run dev
 ```
-Backend runs at `http://localhost:5000` (health check: `GET /api/health`).
+Server berjalan di `http://localhost:5000` dengan endpoint pengecekan `GET /api/health`.
 
-### 3. Configure & Start Frontend (`client/`)
+### 3. Konfigurasi dan Jalankan Frontend (`client/`)
 ```bash
 cd client
 cp .env.example .env
 npm install
 npm run dev
 ```
-Frontend runs at `http://localhost:5173`.
+Aplikasi web berjalan di `http://localhost:5173`.
 
-### 4. Run Automated Unit Tests
+### 4. Jalankan Pengujian Otomatis
 ```bash
 cd server
 npm test
@@ -125,24 +198,23 @@ npm test
 
 ---
 
-## Core API Overview
+## Akun Demo
 
-- **Auth & Profile:** `POST /api/auth/{register,login,refresh,logout}`, `GET /api/auth/me`, `PATCH /api/users/{profile,password}`
-- **Public Spatial & Master:** `GET /api/drop-points` (Haversine + filters), `GET /api/drop-points/:id`, `GET /api/waste-categories`
-- **Orders & Dispatch:** `POST /api/orders`, `GET /api/orders/my`, `GET /api/orders/:id`, `PATCH /api/orders/:id/cancel`, `GET /api/admin/orders`, `GET /api/admin/orders/:id/recommended-collectors`, `PATCH /api/admin/orders/:id/{assign,cancel}`
-- **Collector Field Ops:** `GET /api/collector/orders`, `GET /api/collector/dropoff/:bookingCode`, `PATCH /api/collector/orders/:id/on-the-way`, `POST /api/collector/orders/:id/verify` (`multipart/form-data`)
-- **Eco-Wallet, Rewards & Payouts:** `GET /api/wallet/{summary,ledger}`, `GET /api/rewards`, `POST /api/rewards/:id/redeem`, `GET /api/rewards/my-redemptions`, `POST /api/payouts`, `GET /api/payouts/my`, `PATCH /api/admin/redemptions/:id/fulfill`, `PATCH /api/admin/payouts/:id/{process,reject}`
-- **Admin Ops, Analytics & Export:** `POST /api/drop-points/:id/evacuate`, `GET /api/admin/analytics/overview`, `GET /api/admin/reports/orders/export`
-- **Real-Time & Notifications:** `POST /api/sse/ticket`, `GET /api/sse/stream?ticket=...`, `GET /api/notifications`, `PATCH /api/notifications/{:id/read,read-all}`
+Halaman `/login` menyediakan tiga tombol **Quick Demo Login** yang terhubung langsung ke akun hasil seeder:
+
+| Peran | Nama | Email | Kata Sandi |
+| :--- | :--- | :--- | :--- |
+| `USER` (Warga) | Raka Pratama | `warga@ecodrop.id` | `EcoDrop123!` |
+| `COLLECTOR` (Kurir) | Dimas Santoso | `kurir@ecodrop.id` | `EcoDrop123!` |
+| `ADMIN` (Admin) | Nadia Kusuma | `admin@ecodrop.id` | `EcoDrop123!` |
+
+Contoh kode booking setor mandiri (`SELF_DROPOFF`) siap uji verifikasi petugas: `ECO-8492`.
 
 ---
 
-## Explicit Non-Goals (Out of Scope)
+## Dokumentasi Terkait
 
-1. Live GPS courier tracking (replaced by staged FSM statuses + Google Maps deep link).
-2. Real-time chat / WebSocket (uses unidirectional SSE only).
-3. Live payment gateway integration (replaced by Reward Catalog & Simulated Payout Hold/Refund workflow).
-4. Complex VRP/TSP route optimization (replaced by Weighted Smart Collector Scoring).
-5. AI / Computer Vision waste scanning.
-6. SMTP email or FCM mobile push notifications (uses DB in-app notifications + SSE).
-7. Multi-tenant B2B recycling factory invoicing.
+- [PRD.md](./PRD.md) - Spesifikasi produk, alur bisnis, FSM, dan daftar endpoint API.
+- [DESIGN.md](./DESIGN.md) & [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) - Sistem desain Material You Pure Botanical Mint (v6.2).
+- [SECURITY.md](./SECURITY.md) - Prosedur pelaporan celah dan rincian kontrol keamanan.
+- [AGENT_RULES.md](./AGENT_RULES.md) - Standar rekayasa kode dan gerbang verifikasi.

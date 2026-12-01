@@ -1,9 +1,9 @@
-# Product Requirements Document (PRD) — EcoDrop Suite
+# Product Requirements Document (PRD) - EcoDrop Suite
 
-> **Status Dokumen:** Draft Final (Menunggu Persetujuan Eksekusi)  
-> **Versi:** 1.0  
-> **Tanggal:** 2026-11-25  
-> **Posisi Dokumen:** Single Source of Truth untuk spesifikasi produk, arsitektur sistem, skema database, kontrak API, dan rencana implementasi bertahap.
+> **Status Dokumen:** Terimplementasi Penuh (Production-Ready Portfolio)  
+> **Versi:** 2.0  
+> **Tanggal:** 2026-12-01  
+> **Posisi Dokumen:** Single Source of Truth untuk spesifikasi produk, arsitektur sistem, skema database, kontrak API, dan fitur yang telah diimplementasikan.
 
 ---
 
@@ -34,8 +34,8 @@ ecodrop/
 
 | Layer | Teknologi | Peran Utama |
 | :--- | :--- | :--- |
-| **Frontend (`client/`)** | React.js (Vite), TypeScript, Tailwind CSS, shadcn/ui, React Router, Zustand, Axios, Leaflet (`react-leaflet`), Recharts, Lucide React | Antarmuka SPA responsif berbasis Bento Grid/Card, peta interaktif, manajemen state auth/UI, visualisasi grafik, dan konsumsi SSE. |
-| **Backend (`server/`)** | Node.js, Express.js, TypeScript, Prisma ORM, PostgreSQL, Zod, JWT (Access + HttpOnly Refresh), bcryptjs, Helmet, CORS, Multer (lokal maks 2 MB), Server-Sent Events (SSE) | REST API, validasi payload, autentikasi & RBAC, logika FSM & transaksi atomik, kalkulasi Haversine, unggah bukti foto, dan streaming SSE. |
+| **Frontend (`client/`)** | React.js (Vite + `React.lazy` + `manualChunks`), TypeScript, Tailwind CSS, React Router, Zustand, Axios, Leaflet (`react-leaflet`), Recharts, Lucide React, PWA Manifest | Antarmuka SPA Material You Pure Botanical Mint berbasis Bento Grid, peta interaktif & pelacakan kurir live, gamifikasi, manajemen state auth/UI, grafik analitik, dan konsumsi SSE. |
+| **Backend (`server/`)** | Node.js, Express.js, TypeScript, Prisma ORM, PostgreSQL, Zod, JWT (Access + HttpOnly Refresh), bcryptjs, Helmet, CORS, Express Rate Limit (3 lapis), Multer (lokal maks 2 MB), Disbursement Adapter + Webhook HMAC-SHA256, Server-Sent Events (SSE), Vitest | REST API, validasi payload, autentikasi & RBAC + suspensi akun, logika FSM & transaksi atomik, kalkulasi Haversine & ETA, unggah bukti foto, webhook payout terverifikasi, dan streaming SSE. |
 | **Infrastruktur Lokal** | Docker Compose — `postgres:16-alpine` dipetakan ke **`5433:5432`** | Database relasional terisolasi yang tidak bentrok dengan layanan PostgreSQL lain di port standar `5432`. |
 
 ---
@@ -579,6 +579,13 @@ Semua endpoint berada di bawah prefix `/api` dan mengembalikan amplop JSON konsi
 | `PATCH` | `/api/admin/payouts/:id/reject` | `ADMIN` | Tolak payout (`REJECTED`, `adminNotes` wajib) + refund atomik ke `PointLedger`. |
 | `GET` | `/api/admin/analytics/overview` | `ADMIN` | Data 4 KPI utama, tren tonase bulanan per kategori, rasio mode, & top okupansi drop-point. |
 | `GET` | `/api/admin/reports/export` | `ADMIN` | Unduh file `text/csv` rekap order `COMPLETED` (filter opsional `startDate`, `endDate`). |
+| `GET` | `/api/admin/users` | `ADMIN` | Daftar seluruh pengguna (`USER` & `COLLECTOR`) dengan filter peran, status aktif/nonaktif, pencarian, & paginasi. |
+| `PATCH` | `/api/admin/users/:id/status` | `ADMIN` | Suspend / reaktivasi akun pengguna (`isActive`, `suspendReason`) serta mencabut seluruh `RefreshToken` aktif saat suspensi. |
+| `POST` | `/api/admin/payouts/:id/dispatch-gateway` | `ADMIN` | Eksekusi pencairan poin via Disbursement Gateway Adapter (`SIMULATOR` / `XENDIT_SANDBOX`) dengan *idempotency key*. |
+| `POST` | `/api/webhooks/disbursement` | Webhook HMAC | Callback asinkron dari gateway disbursement dengan verifikasi signature HMAC-SHA256 (`crypto.timingSafeEqual`). |
+| `PATCH` | `/api/collector/orders/:id/location` | `COLLECTOR` | Pembaruan koordinat GPS kurir (otomatis via `watchPosition` 20 detik atau manual) + push SSE `courier:location` ke warga. |
+| `POST` | `/api/orders/:id/review` | `USER` | Ulasan & rating warga terhadap order yang telah `COMPLETED`. |
+| `GET` | `/api/wallet/achievements` & `/api/wallet/leaderboard` | `USER` | Progres tier, lencana pencapaian, misi bulanan, dan papan peringkat kontributor Bandung. |
 
 ### 7.6 Real-Time SSE
 
@@ -591,31 +598,34 @@ Semua endpoint berada di bawah prefix `/api` dan mengembalikan amplop JSON konsi
 
 ## 8. UI/UX High-Level Guidelines
 
-### 8.1 Prinsip Layout & Batasan Visual
-- **Pendekatan Layout:** Menggunakan sistem **Bento Grid / Card** yang modern, modular, memiliki hierarki informasi tegas, dan beradaptasi mulus di desktop, tablet, maupun mobile.
-- **Batasan Warna Mutlak:** **DILARANG** menggunakan warna dominan **hijau** atau **terakota** (keduanya telah dipakai pada proyek portofolio lain).
-- **Ruang Eksplorasi Desain:** Pemilihan palet warna spesifik (di luar hijau & terakota), sistem tipografi/font, radius, elevasi, serta detail token komponen **tidak dikunci** di dokumen ini dan akan dirumuskan secara khusus dalam `DESIGN_SYSTEM.md`.
+### 8.1 Prinsip Layout & Identitas Visual (v6.2 Material You Pure Botanical Mint)
+- **Pendekatan Layout:** Menggunakan sistem **Bento Grid / Card** yang modern, modular, dengan top navigation floating pill (tanpa sidebar) yang beradaptasi mulus di Desktop, Tablet, Mobile Portrait, dan Mobile Landscape.
+- **Palet & Tipografi:** Menggunakan tema **Material You Pure Botanical Mint** (`#FFFFFF` canvas, `#F4F7F5` Bento card, `#167956` Botanical Emerald, `#CBEEDD` Soft Mint-Jade, `#101A15` Deep Botanical Ink) dengan tipografi tunggal `Plus Jakarta Sans` (`tabular-nums`). Spesifikasi lengkap merujuk pada [DESIGN.md](./DESIGN.md) dan [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md).
 
 ### 8.2 Struktur Halaman Utama (Sitemap)
 - **Publik & Auth:**
-  - `/` — **Explore Map**: Peta Leaflet *full-viewport* atau *split Bento view* (daftar terdekat + peta + panel filter + Detail Drawer Drop-Point).
-  - `/login` & `/register` — Halaman autentikasi dengan panel **3 Tombol Quick Demo Login** (Warga, Kurir, Admin).
+  - `/` - **Landing Page**: Hero ilustrasi Pure Botanical Mint, kalkulator estimasi poin/$\text{CO}_2\text{e}$, statistik jaringan Bandung, dan FAQ.
+  - `/explore` - **Explore Map**: Peta Leaflet *split Bento view* (daftar hub terdekat + peta + filter multi-kriteria + Detail Drawer Drop-Point).
+  - `/login` & `/register` - Halaman autentikasi dengan panel **3 Tombol Quick Demo Login** (Warga, Kurir, Admin).
 - **Warga (`USER`):**
-  - `/dashboard` — Bento overview: Saldo Eco-Points, Dampak $\text{CO}_2\text{e}$ & total kg, Order Aktif terbaru (*live SSE*), akses cepat Booking.
-  - `/orders/new` — Form Booking 2 Mode (`PICKUP` / `SELF_DROPOFF`) + Kalkulator Estimasi Instan.
-  - `/orders` & `/orders/:id` — Riwayat pesanan, Timeline `OrderStatusHistory`, QR Code (`SELF_DROPOFF`), tombol batal (`PENDING`).
-  - `/wallet` — Eco-Wallet, mutasi `PointLedger`, Katalog Reward, dan form Simulated Payout.
-  - `/profile` — Edit profil, ganti password, dan pin alamat default rumah.
+  - `/dashboard` - Bento overview: Saldo Eco-Points, Dampak $\text{CO}_2\text{e}$, Misi Bulanan tersinkron dengan Pencapaian, Order Aktif (*live SSE*), akses cepat Booking.
+  - `/orders/new` - Form Booking 2 Mode (`PICKUP` / `SELF_DROPOFF`, batas maks 3 order aktif anti-spam) + Kalkulator Estimasi Instan.
+  - `/orders` & `/orders/:id` - Riwayat pesanan (filter URL-persisted), Timeline `OrderStatusHistory`, Live ETA & `CourierLiveMap` via SSE, QR Code (`SELF_DROPOFF`), ulasan order, tombol batal (`PENDING`).
+  - `/wallet` - Eco-Wallet, mutasi `PointLedger`, dan penarikan saldo (Payout).
+  - `/rewards` - Katalog Reward & riwayat klaim.
+  - `/achievements` - Tier kontributor, lencana publik, misi bulanan, dan leaderboard.
+  - `/profile` - Edit profil, ganti password, dan pin alamat default rumah.
 - **Kurir (`COLLECTOR`):**
-  - `/collector/manifest` — Daftar tugas `PICKUP` harian prioritas, tombol "Buka di Google Maps", tombol transisi status.
-  - `/collector/orders/:id/weigh` — Form verifikasi timbangan, peringatan otomatis selisih > 20%, dan unggah foto bukti.
-  - `/collector/dropoff` — Verifikasi cepat kode booking (`ECO-XXXX`) / QR Code untuk `SELF_DROPOFF`.
+  - `/collector` - Daily Task Manifest (mobile-first: daftar tugas di atas ringkasan), auto GPS `watchPosition` saat `ON_THE_WAY`, modal detail tugas + Google Maps, pembatalan lapangan dengan alasan wajib, dan verifikasi timbangan.
+  - `/collector/dropoff` - Verifikasi cepat kode booking (`ECO-XXXX`) / QR Code untuk `SELF_DROPOFF`.
 - **Admin (`ADMIN`):**
-  - `/admin/analytics` — Bento Dashboard KPI, grafik Recharts (tonase per kategori, rasio mode, top okupansi), tombol Ekspor CSV.
-  - `/admin/dispatch` — *Smart Dispatch Board* dengan panel rekomendasi kurir ber-skor (*weighted scoring*).
-  - `/admin/drop-points` — CRUD Drop-Point dengan pemilih koordinat peta & modal *Evacuation Log*.
-  - `/admin/categories` — Master Kategori Limbah & Tarif Poin/$\text{CO}_2$.
-  - `/admin/fulfillment` — Tab manajemen Katalog Reward, Klaim Reward, dan Verifikasi Payout.
+  - `/admin` - Bento Dashboard Analitik (KPI, grafik Recharts tonase & rasio mode, top okupansi, ekspor CSV).
+  - `/admin/dispatch` - *Smart Dispatch Board* dengan rekomendasi kurir ber-skor, **SLA Reassign** (`ASSIGNED` -> `ASSIGNED`), dan detail pesanan.
+  - `/admin/drop-points` - CRUD Drop-Point dengan pemilih koordinat peta & modal *Evacuation Log*.
+  - `/admin/categories` - Master Kategori Limbah & Tarif Poin/$\text{CO}_2$.
+  - `/admin/rewards` - Manajemen Katalog Reward & Fulfillment Klaim.
+  - `/admin/payouts` - Verifikasi Payout Manual maupun **Via Gateway** (`SIMULATOR` / `XENDIT_SANDBOX` + Webhook HMAC-SHA256).
+  - `/admin/users` - Manajemen Pengguna & Kurir (daftar terpaginasi, filter peran/status, suspend & reaktivasi akun dengan pencabutan sesi langsung).
 
 ---
 
@@ -654,13 +664,12 @@ Fitur-fitur berikut **sengaja tidak dikembangkan** pada EcoDrop Suite untuk menj
 
 | # | Fitur di Luar Cakupan | Pengganti / Pendekatan di EcoDrop Suite |
 | :-: | :--- | :--- |
-| 1 | **Live GPS Tracking** pergerakan kurir real-time | Transisi status bertahap (`ASSIGNED` → `ON_THE_WAY` → `COMPLETED`) + tautan langsung ke Google Maps. |
-| 2 | **Real-Time Chat & WebSocket / Socket.io** | Komunikasi real-time satu arah menggunakan **Server-Sent Events (SSE)** untuk pembaruan status, saldo, dan notifikasi. |
-| 3 | **Payment Gateway Uang Asli** (Midtrans/Xendit/Stripe) | Katalog Reward Redemption + **Simulated Payout Workflow** dengan mekanisme `HOLD` & `REFUND` atomik. |
-| 4 | **Optimasi Rute Kompleks (VRP / TSP)** | **Smart Collector Recommendation** menggunakan *weighted scoring* (beban tugas harian + jarak Haversine). |
-| 5 | **AI / Computer Vision** pendeteksi gambar limbah | Pemilihan kategori terstruktur + verifikasi timbangan aktual & foto bukti manual oleh kurir. |
-| 6 | **Email SMTP & Mobile Push Notification (FCM)** | Notifikasi in-app tersimpan di database + push *real-time* melalui SSE. |
-| 7 | **Multi-Tenant / Manajemen Invoice B2B Pabrik Daur Ulang** | Fokus pada satu entitas pengelola kota/komunitas lengkap dengan *Evacuation Log* dan ekspor CSV. |
+| 1 | **Real-Time Chat & WebSocket / Socket.io** | Komunikasi real-time satu arah menggunakan **Server-Sent Events (SSE)** untuk pembaruan status, saldo, notifikasi, dan koordinat GPS kurir (`courier:location`). |
+| 2 | **Transfer Uang Produksi Nyata** | **Disbursement Gateway Adapter** (`SIMULATOR` default + `XENDIT_SANDBOX` opsional) lengkap dengan *idempotency key*, webhook **HMAC-SHA256**, serta mekanisme `HOLD` & `REFUND` atomik. |
+| 3 | **Optimasi Rute Kompleks (VRP / TSP)** | **Smart Collector Recommendation** menggunakan *weighted scoring* (beban tugas harian + jarak Haversine) dan fitur **SLA Reassign**. |
+| 4 | **AI / Computer Vision** pendeteksi gambar limbah | Pemilihan kategori terstruktur + verifikasi timbangan aktual & foto bukti manual oleh kurir. |
+| 5 | **Email SMTP & Mobile Push Notification (FCM)** | Notifikasi in-app tersimpan di database + push *real-time* melalui SSE. |
+| 6 | **Multi-Tenant / Manajemen Invoice B2B Pabrik Daur Ulang** | Fokus pada satu entitas pengelola kota/komunitas lengkap dengan *Evacuation Log* dan ekspor CSV. |
 
 ---
 
