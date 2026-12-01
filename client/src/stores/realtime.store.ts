@@ -9,12 +9,23 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
 
 export type SseStatus = 'disconnected' | 'connecting' | 'connected';
 
+export interface CourierLiveLocation {
+  orderId: string;
+  bookingCode: string;
+  lat: number;
+  lng: number;
+  etaMinutes: number;
+  estimatedArrivalAt: string;
+  updatedAt: string;
+}
+
 interface RealtimeState {
   sseStatus: SseStatus;
   notifications: NotificationItem[];
   unreadCount: number;
   lastOrderEventAt: number;
   lastWalletEventAt: number;
+  courierLocations: Record<string, CourierLiveLocation>;
   fetchNotifications: () => Promise<void>;
   markAsRead: (id: string) => Promise<void>;
   markAllAsRead: () => Promise<void>;
@@ -32,6 +43,7 @@ export const useRealtimeStore = create<RealtimeState>((set, get) => ({
   unreadCount: 0,
   lastOrderEventAt: 0,
   lastWalletEventAt: 0,
+  courierLocations: {},
 
   fetchNotifications: async () => {
     try {
@@ -95,6 +107,22 @@ export const useRealtimeStore = create<RealtimeState>((set, get) => ({
 
       es.addEventListener('order:updated', () => {
         set({ lastOrderEventAt: Date.now() });
+      });
+
+      es.addEventListener('courier:location', (event) => {
+        try {
+          const payload = JSON.parse((event as MessageEvent).data) as CourierLiveLocation;
+          if (payload.orderId && typeof payload.lat === 'number' && typeof payload.lng === 'number') {
+            set((state) => ({
+              courierLocations: {
+                ...state.courierLocations,
+                [payload.orderId]: payload,
+              },
+            }));
+          }
+        } catch {
+          // Ignore malformed courier location payload.
+        }
       });
 
       es.addEventListener('wallet:updated', (event) => {

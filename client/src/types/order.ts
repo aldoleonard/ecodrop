@@ -171,6 +171,11 @@ export interface OrderDto {
   totalActualWeightKg: number | null;
   totalPointsEarned: number | null;
   totalCo2SavedKg: number | null;
+  estimatedArrivalAt?: string | null;
+  courierLastLat?: number | null;
+  courierLastLng?: number | null;
+  courierLocationUpdatedAt?: string | null;
+  isSlaDelayed?: boolean;
   completedAt: string | null;
   createdAt: string;
   updatedAt: string;

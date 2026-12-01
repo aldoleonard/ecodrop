@@ -73,6 +73,9 @@ export interface PayoutRequestDto {
   accountHolderName: string;
   status: PayoutStatus;
   adminNotes: string | null;
+  disbursementProvider?: string | null;
+  externalReference?: string | null;
+  gatewayStatus?: string | null;
   processedAt: string | null;
   createdAt: string;
   user?: {

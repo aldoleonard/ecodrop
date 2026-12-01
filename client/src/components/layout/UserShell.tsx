@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import {
   Award,
   ChevronDown,
@@ -124,6 +124,7 @@ export function UserShell() {
 
   return (
     <div
+      data-map-shell={isMapRoute ? 'true' : undefined}
       className={cn(
         'bg-background pt-[calc(4rem+env(safe-area-inset-top,0px))]',
         isMapRoute
@@ -217,7 +218,7 @@ export function UserShell() {
                     type="button"
                     role="menuitem"
                     onClick={() => void handleOpenSelfPreview()}
-                    className="flex w-full items-center gap-3 rounded-[14px] bg-surface-low p-3 text-left transition-colors hover:bg-muted"
+                    className="flex w-full items-center gap-3 rounded-[14px] bg-surface-low p-3 text-left transition-colors hover:bg-primary-soft"
                   >
                     <TierEmblem level={tierInfo?.level ?? 1} size={40} />
                     <div className="min-w-0 flex-1">
@@ -228,7 +229,7 @@ export function UserShell() {
                         {tierInfo ? `Lv.${tierInfo.level} · ${tierInfo.name}` : 'Warga Bandung'}
                       </p>
                       <p className="mt-0.5 text-[11px] text-muted-foreground">
-                        Lihat preview profil publik
+                        Lihat profil publik
                       </p>
                     </div>
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -251,7 +252,7 @@ export function UserShell() {
                       onClick={() => setMenuOpen(false)}
                       className="flex items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-surface-low"
                     >
-                      <User className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                      <User className="h-4 w-4 text-primary" aria-hidden="true" />
                       <span>Pengaturan Akun</span>
                     </Link>
                   </div>
@@ -286,7 +287,26 @@ export function UserShell() {
           key={location.pathname}
           className={cn('animate-page-enter', isMapRoute && 'flex min-h-0 flex-1 flex-col')}
         >
-          <Outlet />
+          <Suspense
+            fallback={
+              <div className="space-y-6" aria-busy="true">
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                  <div className="space-y-2">
+                    <div className="h-3.5 w-32 animate-pulse rounded-full bg-surface-low" />
+                    <div className="h-8 w-60 animate-pulse rounded-full bg-surface-low" />
+                  </div>
+                  <div className="h-10 w-36 animate-pulse rounded-full bg-surface-low" />
+                </div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  {[1, 2, 3, 4, 5, 6].map((n) => (
+                    <div key={n} className="ios-card h-56 animate-pulse bg-surface-low" />
+                  ))}
+                </div>
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </div>
       </main>
 

@@ -1,0 +1,18 @@
+{
+  "name": "EcoDrop Bandung",
+  "short_name": "EcoDrop",
+  "description": "Platform setor limbah daur ulang, penjemputan kurir, dan pencairan Eco-Points Kota Bandung.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#167956",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
