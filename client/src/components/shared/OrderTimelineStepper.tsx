@@ -115,7 +115,7 @@ export function OrderTimelineStepper({ mode, status, histories }: OrderTimelineS
                     isCurrent
                       ? 'bg-primary text-white'
                       : isCompleted
-                        ? 'bg-primary-soft text-foreground'
+                        ? 'bg-secondary/65 text-foreground'
                         : 'bg-card text-muted-foreground'
                   )}
                 >

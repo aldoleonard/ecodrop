@@ -551,7 +551,7 @@ export function CourierRadarChart({
   ];
 
   return (
-    <div className={cn('ios-subcard bg-surface-low p-3.5 sm:p-4', className)}>
+    <div className={cn('ios-subcard w-full bg-surface-low p-3.5 sm:p-4', className)}>
       <svg
         viewBox="0 0 420 232"
         className="mx-auto h-auto w-full max-w-[420px] select-none"

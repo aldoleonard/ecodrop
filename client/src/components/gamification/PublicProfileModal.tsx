@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { EyeOff, Info, Star, X } from 'lucide-react';
+import { EyeOff, Info, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   BadgeIllustration,
@@ -9,7 +9,7 @@ import {
   TierEmblem,
 } from '@/components/gamification/GamificationArtwork';
 import { Button } from '@/components/ui/button';
-import { Modal } from '@/components/ui/modal';
+import { Modal, ModalCloseButton } from '@/components/ui/modal';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getCitizenEcoTier, getCollectorShiftProgress } from '@/lib/gamification';
 import { cn, formatKg } from '@/lib/utils';
@@ -78,14 +78,7 @@ export function PublicProfileModal({
           <div className="space-y-4 p-5 sm:p-6">
             <div className="flex items-center justify-between">
               <Skeleton className="h-6 w-48 rounded-full" />
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Tutup"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-low text-muted-foreground transition-colors hover:bg-secondary hover:text-tertiary"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
+              <ModalCloseButton onClick={onClose} />
             </div>
             <Skeleton className="ios-subcard h-24 w-full" />
             <Skeleton className="ios-subcard h-56 w-full" />
@@ -125,14 +118,7 @@ export function PublicProfileModal({
                       </p>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label="Tutup"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-low text-muted-foreground transition-colors hover:bg-secondary hover:text-tertiary"
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                  </button>
+                  <ModalCloseButton onClick={onClose} />
                 </div>
 
                 {/* Scrollable Body */}
@@ -342,14 +328,7 @@ export function PublicProfileModal({
                       </p>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label="Tutup"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-low text-muted-foreground transition-colors hover:bg-secondary hover:text-tertiary"
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                  </button>
+                  <ModalCloseButton onClick={onClose} />
                 </div>
 
                 {/* Scrollable Body */}

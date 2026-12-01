@@ -108,7 +108,19 @@
     transition: background-color 150ms ease-out;
   }
 
-  *::-webkit-scrollbar-thumb:hover {
+  /* Hover-reveal scrollbars for inner scrollable containers on pointer devices (modals, lists, dropdowns) */
+  @media (hover: hover) and (pointer: fine) {
+    *:not(html):not(body)::-webkit-scrollbar-thumb {
+      background-color: transparent;
+    }
+
+    *:not(html):not(body):hover::-webkit-scrollbar-thumb {
+      background-color: hsla(159, 69%, 28%, 0.34);
+    }
+  }
+
+  *::-webkit-scrollbar-thumb:hover,
+  *:not(html):not(body):hover::-webkit-scrollbar-thumb:hover {
     background-color: hsla(159, 69%, 28%, 0.56);
   }
 
@@ -124,6 +136,8 @@
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
     overflow-x: clip;
+    /* Keep vertical scrollbar slot consistent across routes without blocking full-bleed modal overlays */
+    overflow-y: scroll;
   }
 
   body {
@@ -175,6 +189,10 @@
     appearance: textfield;
   }
 
+  textarea {
+    resize: none;
+  }
+
   h1,
   h2,
   h3,
@@ -200,6 +218,24 @@
       font-size: 16px;
     }
   }
+
+  /* Mobile landscape only: unlock map shell scroll so Leaflet map stays spacious instead of squashing to ~90px */
+  @media (max-height: 540px) and (orientation: landscape) {
+    [data-map-shell='true'] {
+      height: auto !important;
+      overflow: visible !important;
+    }
+
+    [data-map-shell='true'] main {
+      overflow: visible !important;
+      flex: none !important;
+    }
+
+    [data-map-canvas='true'] {
+      height: 70dvh !important;
+      min-height: 300px !important;
+    }
+  }
 }
 
 /* Keep big numbers in the EXACT same heading/body font (Manrope) with tabular alignment */
@@ -207,9 +243,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Reserve monospace strictly for short booking codes (ECO-XXXX) & coordinates */
+/* Keep booking codes & identifiers in the unified UI font with crisp tabular alignment */
 .code-mono {
-  @apply font-mono tabular-nums;
+  @apply font-sans tabular-nums tracking-[0.02em];
 }
 
 /* Crisp concentric Material You / iOS corner radii (strictly straight sides, smooth 4 corners only - zero squircle edge-bowing) */
@@ -307,11 +343,11 @@
 @keyframes modal-panel-out {
   from {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
   to {
     opacity: 0;
-    transform: translateY(4px) scale(0.96);
+    transform: translate3d(0, 6px, 0) scale(0.97);
   }
 }
 
@@ -342,7 +378,7 @@
 }
 
 .animate-modal-backdrop-out {
-  animation: modal-backdrop-out 150ms ease-in both;
+  animation: modal-backdrop-out 180ms cubic-bezier(0.32, 0, 0.67, 0) both;
 }
 
 .animate-modal-enter {
@@ -350,7 +386,7 @@
 }
 
 .animate-modal-exit {
-  animation: modal-panel-out 150ms ease-in both;
+  animation: modal-panel-out 180ms cubic-bezier(0.32, 0, 0.67, 0) both;
 }
 
 .animate-sheet-enter {
@@ -358,7 +394,7 @@
 }
 
 .animate-sheet-exit {
-  animation: sheet-panel-out 180ms ease-in both;
+  animation: sheet-panel-out 180ms cubic-bezier(0.32, 0, 0.67, 0) both;
 }
 
 @media (min-width: 640px) {
@@ -366,7 +402,7 @@
     animation: modal-panel-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .animate-sheet-exit {
-    animation: modal-panel-out 150ms ease-in both;
+    animation: modal-panel-out 180ms cubic-bezier(0.32, 0, 0.67, 0) both;
   }
 }
 

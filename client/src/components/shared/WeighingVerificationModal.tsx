@@ -177,13 +177,12 @@ export function WeighingVerificationModal({
       canClose={!submitting}
       ariaLabel={`Verifikasi Timbangan ${activeOrder?.bookingCode ?? ''}`}
       className="max-w-xl"
-    >
-      {activeOrder && (
-        <>
+      header={
+        activeOrder && (
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4]">
-                <Scale className="h-5 w-5 text-[#155E63]" aria-hidden="true" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
+                <Scale className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
                 <h2 className="font-display text-lg font-bold text-foreground">
@@ -200,13 +199,51 @@ export function WeighingVerificationModal({
               onClick={onClose}
               disabled={submitting}
               aria-label="Tutup modal timbangan"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-low text-muted-foreground transition-colors hover:bg-secondary hover:text-tertiary disabled:opacity-40"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
-
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        )
+      }
+      footer={
+        activeOrder && (
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="tonal"
+              size="default"
+              onClick={onClose}
+              disabled={submitting}
+              className="w-full sm:w-auto"
+            >
+              Batal
+            </Button>
+            <Button
+              type="submit"
+              form="weighing-verification-form"
+              size="default"
+              disabled={submitting || (summary.requiresNotes && collectorNotes.trim().length < 5)}
+              className="w-full sm:w-auto"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <span>Memproses Transaksi...</span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  <span>Selesaikan &amp; Kirim Poin</span>
+                </>
+              )}
+            </Button>
+          </div>
+        )
+      }
+    >
+      {activeOrder && (
+        <form id="weighing-verification-form" onSubmit={handleSubmit} className="space-y-4">
             {/* Item weight rows */}
             <div className="space-y-2.5">
               {activeOrder.items.map((item) => {
@@ -373,39 +410,7 @@ export function WeighingVerificationModal({
                 Bonus Eco-Tier warga (+5% hingga +15%) dihitung otomatis saat transaksi selesai.
               </p>
             </div>
-
-            <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:justify-end">
-              <Button
-                type="button"
-                variant="outline"
-                size="default"
-                onClick={onClose}
-                disabled={submitting}
-                className="w-full sm:w-auto"
-              >
-                Batal
-              </Button>
-              <Button
-                type="submit"
-                size="default"
-                disabled={submitting || (summary.requiresNotes && collectorNotes.trim().length < 5)}
-                className="w-full sm:w-auto"
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    <span>Memproses Transaksi...</span>
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                    <span>Selesaikan &amp; Kirim Poin</span>
-                  </>
-                )}
-              </Button>
-            </div>
           </form>
-        </>
       )}
     </Modal>
   );

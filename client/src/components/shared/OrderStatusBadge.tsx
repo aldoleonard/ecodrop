@@ -1,4 +1,5 @@
 import { BadgeCheck, Clock, Truck, UserCheck, XCircle } from 'lucide-react';
+import { Pill } from '@/components/ui/pill';
 import { cn } from '@/lib/utils';
 import { OrderStatus } from '@/types/order';
 
@@ -28,7 +29,7 @@ export const ORDER_STATUS_META: Record<
   },
   COMPLETED: {
     label: 'Selesai',
-    className: 'bg-primary-soft text-primary',
+    className: 'bg-secondary text-tertiary',
     icon: BadgeCheck,
   },
   CANCELLED: {
@@ -42,15 +43,9 @@ export function OrderStatusBadge({ status, className }: { status: OrderStatus; c
   const meta = ORDER_STATUS_META[status];
   const Icon = meta.icon;
   return (
-    <span
-      className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium',
-        meta.className,
-        className
-      )}
-    >
+    <Pill className={cn(meta.className, className)}>
       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span>{meta.label}</span>
-    </span>
+    </Pill>
   );
 }
