@@ -7,6 +7,7 @@ import { adminAnalyticsRouter, adminReportsRouter } from './adminAnalytics.route
 import adminOrderRoutes from './adminOrder.routes';
 import adminPayoutRoutes from './adminPayout.routes';
 import { adminRedemptionRouter, adminRewardRouter } from './adminReward.routes';
+import adminUserRoutes from './adminUser.routes';
 import authRoutes from './auth.routes';
 import collectorOrderRoutes from './collectorOrder.routes';
 import dropPointRoutes from './dropPoint.routes';
@@ -18,6 +19,7 @@ import sseRoutes from './sse.routes';
 import userRoutes from './user.routes';
 import walletRoutes from './wallet.routes';
 import wasteCategoryRoutes from './wasteCategory.routes';
+import webhookRoutes from './webhook.routes';
 
 const router = Router();
 
@@ -35,10 +37,12 @@ router.use('/admin/rewards', adminRewardRouter);
 router.use('/admin/redemptions', adminRedemptionRouter);
 router.use('/payouts', payoutRoutes);
 router.use('/admin/payouts', adminPayoutRoutes);
+router.use('/admin/users', adminUserRoutes);
 router.use('/admin/analytics', adminAnalyticsRouter);
 router.use('/admin/reports', adminReportsRouter);
 router.use('/notifications', notificationRoutes);
 router.use('/sse', sseRoutes);
+router.use('/webhooks', webhookRoutes);
 
 router.get('/admin/health', authenticate, authorize(Role.ADMIN), (_req, res) => {
   sendSuccess(res, {
