@@ -1,28 +1,34 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowUpRight,
   Banknote,
+  ClipboardList,
   Download,
   Gift,
+  Leaf,
   Loader2,
+  Route,
   Scale,
   Truck,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ModeRatioRadialChart, MonthlyTonnagePillChart } from '@/components/analytics/BentoCharts';
+import { PublicProfileModal } from '@/components/gamification/PublicProfileModal';
 import { CapacityProgressBar } from '@/components/shared/CapacityProgressBar';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
+import { Modal, ModalCloseButton } from '@/components/ui/modal';
 import { SelectDropdown } from '@/components/ui/select-dropdown';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { cn, formatKg } from '@/lib/utils';
 import { useRealtimeStore } from '@/stores/realtime.store';
 import { ApiSuccessResponse } from '@/types/auth';
+import { PublicUserProfileDto } from '@/types/order';
 import { CapacityStatus } from '@/types/spatial';
 
 interface AnalyticsOverview {
@@ -82,11 +88,30 @@ export function AdminAnalyticsPage() {
   const [months, setMonths] = useState(6);
   const lastOrderEventAt = useRealtimeStore((s) => s.lastOrderEventAt);
 
+  const [exportOpen, setExportOpen] = useState(false);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [exportStatus, setExportStatus] = useState('COMPLETED');
   const [exportMode, setExportMode] = useState('');
   const [exporting, setExporting] = useState(false);
+
+  const [selectedProfile, setSelectedProfile] = useState<PublicUserProfileDto | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+
+  async function openPublicProfile(userId: string) {
+    setProfileLoading(true);
+    setSelectedProfile(null);
+    try {
+      const res = await api.get<ApiSuccessResponse<PublicUserProfileDto>>(
+        `/users/${userId}/public-profile`
+      );
+      setSelectedProfile(res.data.data);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Gagal memuat profil kurir'));
+    } finally {
+      setProfileLoading(false);
+    }
+  }
 
   const loadAnalytics = useCallback(async () => {
     setLoading(true);
@@ -130,6 +155,7 @@ export function AdminAnalyticsPage() {
       link.remove();
       URL.revokeObjectURL(url);
       toast.success('Laporan CSV berhasil diunduh');
+      setExportOpen(false);
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Gagal mengekspor laporan CSV'));
     } finally {
@@ -140,21 +166,27 @@ export function AdminAnalyticsPage() {
   if (loading && !data) {
     return (
       <div className="space-y-6" aria-busy="true">
-        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="space-y-2">
-            <Skeleton className="h-4 w-44 rounded-full" />
+            <Skeleton className="h-3.5 w-44 rounded-full" />
             <Skeleton className="h-9 w-72 rounded-full" />
           </div>
-          <div className="grid grid-cols-2 gap-4 sm:flex sm:gap-8">
-            <Skeleton className="h-12 w-28 rounded-2xl" />
-            <Skeleton className="h-12 w-28 rounded-2xl" />
-            <Skeleton className="h-12 w-24 rounded-2xl" />
-            <Skeleton className="h-12 w-24 rounded-2xl" />
+          <div className="flex gap-2.5">
+            <Skeleton className="h-10 w-32 rounded-full" />
+            <Skeleton className="h-10 w-44 rounded-full" />
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <Skeleton className="h-[420px] rounded-[30px] lg:col-span-8" />
-          <Skeleton className="h-[420px] rounded-[30px] lg:col-span-4" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[1, 2, 3, 4].map((n) => (
+            <Skeleton key={n} className="ios-subcard h-24 w-full" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <Skeleton className="ios-card h-[440px] lg:col-span-8" />
+          <div className="flex flex-col gap-4 lg:col-span-4">
+            <Skeleton className="ios-card h-56" />
+            <Skeleton className="ios-card h-48" />
+          </div>
         </div>
       </div>
     );
@@ -162,73 +194,160 @@ export function AdminAnalyticsPage() {
 
   const kpi = data?.kpi;
   const maxCollectorKg = Math.max(...(data?.collectorActivity ?? []).map((c) => c.totalWeightKg), 1);
+  const hasCriticalHubs = (kpi?.criticalDropPointsCount ?? 0) > 0;
+  const totalPendingVerifications = (kpi?.pendingPayoutsCount ?? 0) + (kpi?.pendingRedemptionsCount ?? 0);
 
   return (
     <div className="space-y-6">
-      {/* Editorial Top Summary Row */}
-      <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+      {/* Editorial Command Header (CSV Export tucked cleanly into on-demand modal) */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-sm font-medium text-muted-foreground">
-            Pusat kendali · Kota Bandung
-          </p>
-          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[32px]">
+          <p className="text-xs font-bold text-primary">Pusat Kendali · Kota Bandung</p>
+          <h1 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-foreground sm:text-[32px]">
             Ringkasan Operasional
           </h1>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-6 gap-y-3 border-t border-border/80 pt-4 sm:flex sm:flex-wrap sm:items-center sm:gap-x-8 lg:border-t-0 lg:pt-0">
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">Tonase kumulatif</p>
-            <p className="tabular-data mt-0.5 font-display text-xl font-bold text-foreground sm:text-2xl">
-              {formatKg(kpi?.totalTonnageAllTimeKg ?? 0, 1)}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">CO₂e dicegah</p>
-            <p className="tabular-data mt-0.5 font-display text-xl font-bold text-[#155E63] sm:text-2xl">
-              {(kpi?.totalCo2PreventedKg ?? 0).toFixed(1)} kg
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">Order aktif</p>
-            <p className="tabular-data mt-0.5 font-display text-xl font-bold text-foreground sm:text-2xl">
-              {kpi?.activeOrdersCount ?? 0}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">Titik kritis (≥80%)</p>
-            <p
-              className={cn(
-                'tabular-data mt-0.5 font-display text-xl font-bold sm:text-2xl',
-                (kpi?.criticalDropPointsCount ?? 0) > 0 ? 'text-destructive' : 'text-foreground'
-              )}
-            >
-              {kpi?.criticalDropPointsCount ?? 0}
-            </p>
-          </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button
+            type="button"
+            variant="tonal"
+            size="default"
+            onClick={() => setExportOpen(true)}
+            className="flex-1 sm:flex-none"
+          >
+            <Download className="h-4 w-4 text-primary" aria-hidden="true" />
+            <span>Ekspor CSV</span>
+          </Button>
+          <Button asChild size="default" className="flex-1 sm:flex-none">
+            <Link to="/admin/dispatch">
+              <Route className="h-4 w-4" aria-hidden="true" />
+              <span>Buka Dispatch</span>
+            </Link>
+          </Button>
         </div>
       </div>
 
-      {/* Bento Row 1: Recharts Monthly Tonnage (8 cols) + Deep Charcoal Anchor Card (4 cols) */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      {/* Section 1: 4 Standalone Executive Summary Cards (zero outer wrapper card) */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="ios-card flex flex-col justify-between gap-2.5 bg-surface-low p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-muted-foreground">Tonase kumulatif</span>
+            <Scale className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          </div>
+          <div>
+            <p className="tabular-data font-display text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
+              {formatKg(kpi?.totalTonnageAllTimeKg ?? 0, 1)}
+            </p>
+            <p className="tabular-data mt-0.5 text-xs text-muted-foreground">
+              Bulan ini {formatKg(kpi?.totalTonnageThisMonthKg ?? 0, 1)}
+            </p>
+          </div>
+        </div>
+
+        <div className="ios-card flex flex-col justify-between gap-2.5 bg-surface-low p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-muted-foreground">CO₂e dicegah</span>
+            <Leaf className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          </div>
+          <div>
+            <p className="tabular-data font-display text-xl font-extrabold tracking-tight text-primary sm:text-2xl">
+              {(kpi?.totalCo2PreventedKg ?? 0).toFixed(1)} kg
+            </p>
+            <p className="tabular-data mt-0.5 text-xs text-muted-foreground">
+              {kpi?.completedOrdersThisMonth ?? 0} order selesai bulan ini
+            </p>
+          </div>
+        </div>
+
+        <Link
+          to="/admin/dispatch"
+          className="ios-card group flex flex-col justify-between gap-2.5 bg-surface-low p-5 transition-colors hover:bg-primary-soft/80"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-muted-foreground">Order aktif</span>
+            <ArrowUpRight
+              className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary"
+              aria-hidden="true"
+            />
+          </div>
+          <div>
+            <p className="tabular-data font-display text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
+              {kpi?.activeOrdersCount ?? 0}
+            </p>
+            <p className="mt-0.5 text-xs font-medium text-primary">Kelola di Dispatch</p>
+          </div>
+        </Link>
+
+        <Link
+          to={hasCriticalHubs ? '/admin/drop-points' : '/admin/payouts'}
+          className={cn(
+            'ios-card group flex flex-col justify-between gap-2.5 p-5 transition-colors',
+            hasCriticalHubs
+              ? 'bg-destructive-soft text-destructive-ink hover:opacity-95'
+              : 'bg-surface-low hover:bg-primary-soft/80'
+          )}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className={cn(
+                'text-xs font-semibold',
+                hasCriticalHubs ? 'text-destructive-ink' : 'text-muted-foreground'
+              )}
+            >
+              {hasCriticalHubs ? 'Titik kritis (≥80%)' : 'Antrean verifikasi'}
+            </span>
+            {hasCriticalHubs ? (
+              <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
+            ) : (
+              <ArrowUpRight
+                className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary"
+                aria-hidden="true"
+              />
+            )}
+          </div>
+          <div>
+            <p
+              className={cn(
+                'tabular-data font-display text-xl font-extrabold tracking-tight sm:text-2xl',
+                hasCriticalHubs ? 'text-destructive' : 'text-foreground'
+              )}
+            >
+              {hasCriticalHubs ? kpi?.criticalDropPointsCount ?? 0 : totalPendingVerifications}
+            </p>
+            <p
+              className={cn(
+                'mt-0.5 text-xs font-medium',
+                hasCriticalHubs ? 'text-destructive-ink/85' : 'text-primary'
+              )}
+            >
+              {hasCriticalHubs ? 'Perlu pengosongan hub' : 'Payout & klaim reward'}
+            </p>
+          </div>
+        </Link>
+      </div>
+
+      {/* Section 2: Primary Telemetry Canvas (8 cols Chart + 4 cols Tactical Queue & Mode Donut) */}
+      <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
+        {/* Left (8 cols): Flagship Monthly Tonnage Stacked Column / Area Canvas */}
         <Card className="flex flex-col lg:col-span-8">
-          <CardHeader className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <CardHeader className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle>Tonase Terkumpul per Kategori ({months} Bulan)</CardTitle>
-              <CardDescription>
-                Arahkan kursor ke grafik untuk rincian; klik kategori untuk menyaring tren.
+              <CardDescription className="mt-0.5">
+                Arahkan kursor untuk rincian bulanan atau pilih kategori di bawah grafik.
               </CardDescription>
             </div>
-            <div className="inline-flex self-start rounded-full border border-border bg-muted p-1">
+            <div className="grid h-10 w-full grid-cols-3 rounded-full bg-card p-1 sm:inline-flex sm:w-auto">
               {[3, 6, 12].map((m) => (
                 <button
                   key={m}
                   type="button"
                   onClick={() => setMonths(m)}
                   className={cn(
-                    'tabular-data rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors',
+                    'tabular-data inline-flex h-8 items-center justify-center rounded-full px-3.5 text-xs font-bold transition-colors',
                     months === m
-                      ? 'bg-primary text-primary-foreground'
+                      ? 'bg-primary text-white'
                       : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
@@ -237,117 +356,146 @@ export function AdminAnalyticsPage() {
               ))}
             </div>
           </CardHeader>
-          <CardContent className="flex-1">
-            <MonthlyTonnagePillChart
-              data={data?.monthlyTonnageTrend ?? []}
-              categoryNames={data?.categoryNames ?? []}
-            />
+          <CardContent className="flex flex-1 flex-col">
+            <div className={cn('flex flex-1 flex-col transition-opacity duration-200', loading && 'opacity-60')}>
+              <MonthlyTonnagePillChart
+                data={data?.monthlyTonnageTrend ?? []}
+                categoryNames={data?.categoryNames ?? []}
+              />
+            </div>
           </CardContent>
         </Card>
 
-        {/* Single Dark Anchor Card (Deep Charcoal #18181B with circular contour arcs) */}
-        <div className="ios-card dark-surface relative flex flex-col justify-between gap-6 overflow-hidden border border-[#27272A] bg-primary p-6 text-white lg:col-span-4">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 420 340"
-            fill="none"
-            className="pointer-events-none absolute inset-0 h-full w-full"
-            preserveAspectRatio="xMaxYMax slice"
-          >
-            <circle cx="380" cy="310" r="105" stroke="#27272A" strokeWidth="1" />
-            <circle cx="380" cy="310" r="170" stroke="#232327" strokeWidth="1" />
-            <circle cx="380" cy="310" r="240" stroke="#1F1F23" strokeWidth="1" />
-          </svg>
+        {/* Right (4 cols): Stacked Tactical Action Sidebar (Botanical Green Queue + Compact SVG Donut) */}
+        <div className="flex flex-col gap-4 lg:col-span-4">
+          {/* Botanical Emerald Tactical Action Queue */}
+          <div className="ios-card relative overflow-hidden bg-primary p-5 text-white">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 240 240"
+              fill="none"
+              className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 select-none"
+            >
+              <circle cx="170" cy="70" r="130" fill="#13694A" />
+              <circle cx="170" cy="70" r="88" stroke="#1E8A63" strokeWidth="12" />
+            </svg>
 
-          <div className="relative z-10">
-            <div className="flex items-start justify-between gap-3">
+            <div className="relative z-10 flex items-center justify-between gap-2">
               <div>
-                <p className="text-xs font-medium text-[#A1A1AA]">Tonase bulan berjalan</p>
-                <p className="tabular-data mt-1.5 font-display text-4xl font-bold tracking-tight text-white">
-                  {formatKg(kpi?.totalTonnageThisMonthKg ?? 0, 1)}
-                </p>
-                <p className="tabular-data mt-1 text-xs text-[#A1A1AA]">
-                  {kpi?.completedOrdersThisMonth ?? 0} order selesai bulan ini
-                </p>
+                <p className="text-xs font-bold text-secondary">Antrean Operasional</p>
+                <h2 className="mt-0.5 font-display text-lg font-extrabold text-white">
+                  Perlu Tindakan
+                </h2>
               </div>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#2E2E33] bg-[#222226] text-[#E4E4E7]">
-                <Scale className="h-[18px] w-[18px]" aria-hidden="true" />
+              <span className="tabular-data inline-flex h-8 min-w-[32px] items-center justify-center rounded-full bg-secondary px-2.5 font-display text-xs font-extrabold text-tertiary">
+                {(kpi?.criticalDropPointsCount ?? 0) + totalPendingVerifications}
               </span>
+            </div>
+
+            <div className="relative z-10 mt-4 space-y-2">
+              <Link
+                to="/admin/drop-points"
+                className="ios-chip flex items-center justify-between bg-card px-3.5 py-2.5 text-xs text-foreground transition-colors hover:bg-secondary hover:text-tertiary"
+              >
+                <span className="inline-flex items-center gap-2 font-bold">
+                  <AlertTriangle
+                    className={cn('h-3.5 w-3.5', hasCriticalHubs ? 'text-destructive' : 'text-primary')}
+                    aria-hidden="true"
+                  />
+                  <span>Drop-Point kritis (≥80%)</span>
+                </span>
+                <span
+                  className={cn(
+                    'tabular-data inline-flex items-center gap-1 font-display text-sm font-extrabold',
+                    hasCriticalHubs ? 'text-destructive' : 'text-primary'
+                  )}
+                >
+                  {kpi?.criticalDropPointsCount ?? 0}
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+              </Link>
+
+              <Link
+                to="/admin/payouts"
+                className="ios-chip flex items-center justify-between bg-card px-3.5 py-2.5 text-xs text-foreground transition-colors hover:bg-secondary hover:text-tertiary"
+              >
+                <span className="inline-flex items-center gap-2 font-bold">
+                  <Banknote className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>Payout menunggu</span>
+                </span>
+                <span className="tabular-data inline-flex items-center gap-1 font-display text-sm font-extrabold text-primary">
+                  {kpi?.pendingPayoutsCount ?? 0}
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+              </Link>
+
+              <Link
+                to="/admin/rewards"
+                className="ios-chip flex items-center justify-between bg-card px-3.5 py-2.5 text-xs text-foreground transition-colors hover:bg-secondary hover:text-tertiary"
+              >
+                <span className="inline-flex items-center gap-2 font-bold">
+                  <Gift className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>Klaim reward menunggu</span>
+                </span>
+                <span className="tabular-data inline-flex items-center gap-1 font-display text-sm font-extrabold text-primary">
+                  {kpi?.pendingRedemptionsCount ?? 0}
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+              </Link>
+
+              <Link
+                to="/admin/dispatch"
+                className="ios-chip flex items-center justify-between bg-card px-3.5 py-2.5 text-xs text-foreground transition-colors hover:bg-secondary hover:text-tertiary"
+              >
+                <span className="inline-flex items-center gap-2 font-bold">
+                  <ClipboardList className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>Order sedang berjalan</span>
+                </span>
+                <span className="tabular-data inline-flex items-center gap-1 font-display text-sm font-extrabold text-foreground">
+                  {kpi?.activeOrdersCount ?? 0}
+                  <ArrowUpRight className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                </span>
+              </Link>
             </div>
           </div>
 
-          <div className="relative z-10 space-y-2.5">
-            <p className="text-xs font-medium text-[#A1A1AA]">Antrean perlu tindakan</p>
-            <Link
-              to="/admin/payouts"
-              className="ios-subcard flex items-center justify-between border border-[#27272A] bg-[#202024] px-4 py-3 text-sm transition-colors hover:bg-[#27272A]"
-            >
-              <span className="inline-flex items-center gap-2.5 font-medium text-white">
-                <Banknote className="h-4 w-4 text-[#E4E4E7]" aria-hidden="true" />
-                <span>Payout pending</span>
-              </span>
-              <span className="tabular-data inline-flex items-center gap-1 font-bold text-white">
-                {kpi?.pendingPayoutsCount ?? 0}
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />
-              </span>
-            </Link>
-
-            <Link
-              to="/admin/rewards"
-              className="ios-subcard flex items-center justify-between border border-[#27272A] bg-[#202024] px-4 py-3 text-sm transition-colors hover:bg-[#27272A]"
-            >
-              <span className="inline-flex items-center gap-2.5 font-medium text-white">
-                <Gift className="h-4 w-4 text-[#E4E4E7]" aria-hidden="true" />
-                <span>Klaim reward pending</span>
-              </span>
-              <span className="tabular-data inline-flex items-center gap-1 font-bold text-white">
-                {kpi?.pendingRedemptionsCount ?? 0}
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />
-              </span>
-            </Link>
-
-            <Button
-              asChild
-              size="default"
-              className="mt-1 min-h-[48px] w-full justify-between rounded-full bg-white px-5 text-foreground hover:bg-white/90"
-            >
-              <Link to="/admin/dispatch">
-                <span>Buka Smart Dispatch Board</span>
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </Button>
-          </div>
+          {/* Compact Mode Ratio Telemetry Card */}
+          <Card className="flex flex-1 flex-col">
+            <CardHeader className="pb-2.5">
+              <CardTitle className="text-base">Rasio Mode Penyetoran</CardTitle>
+              <CardDescription>Jemput Rumah vs Setor Mandiri.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-1 flex-col">
+              <ModeRatioRadialChart items={data?.modeBreakdown ?? []} />
+            </CardContent>
+          </Card>
         </div>
       </div>
 
-      {/* Bento Row 2: Recharts Donut Mode Ratio (4 cols) + Top Occupancy Drop-Points (8 cols) */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-        <Card className="flex flex-col md:col-span-5 lg:col-span-4">
-          <CardHeader className="pb-4">
-            <CardTitle>Rasio Mode Penyetoran</CardTitle>
-            <CardDescription>Perbandingan Jemput Rumah vs Setor Mandiri.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ModeRatioRadialChart items={data?.modeBreakdown ?? []} />
-          </CardContent>
-        </Card>
-
-        <Card className="flex flex-col md:col-span-7 lg:col-span-8">
-          <CardHeader className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between">
+      {/* Section 3: Network Capacity Matrix (7 cols) + Courier Fleet Ranking (5 cols) */}
+      <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
+        <Card className="flex flex-col lg:col-span-7">
+          <CardHeader className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <CardTitle>Okupansi Drop-Point Tertinggi (Bandung)</CardTitle>
-              <CardDescription>Prioritaskan jadwal truk pengosongan untuk titik di atas 80%.</CardDescription>
+              <CardTitle>Okupansi Drop-Point Bandung</CardTitle>
+              <CardDescription className="mt-0.5">
+                Urutan titik dengan beban tertinggi untuk prioritas pengosongan.
+              </CardDescription>
             </div>
-            <Button asChild variant="outline" size="sm" className="shrink-0 rounded-full">
+            <Button asChild variant="inverse" size="sm" className="w-full shrink-0 sm:w-auto">
               <Link to="/admin/drop-points">Catat Pengosongan</Link>
             </Button>
           </CardHeader>
-          <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <CardContent className="grid flex-1 grid-cols-1 content-start gap-3.5 sm:grid-cols-2">
             {(data?.topDropPoints ?? []).slice(0, 6).map((dp) => (
-              <div key={dp.id} className="ios-subcard border border-border bg-muted/45 p-4">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="truncate text-sm font-semibold text-foreground">{dp.name}</span>
-                  {dp.occupancyPercent >= 80 && <Badge variant="danger">Kritis</Badge>}
+              <div key={dp.id} className="ios-subcard flex flex-col justify-between gap-2.5 bg-card p-4">
+                <div className="flex min-h-[26px] items-center justify-between gap-2">
+                  <span className="truncate text-sm font-bold text-foreground">{dp.name}</span>
+                  {dp.occupancyPercent >= 80 && (
+                    <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-destructive-soft px-3 py-1 text-xs font-medium text-destructive-ink">
+                      Kritis
+                    </span>
+                  )}
                 </div>
                 <CapacityProgressBar
                   currentLoadKg={dp.currentLoadKg}
@@ -359,104 +507,151 @@ export function AdminAnalyticsPage() {
             ))}
           </CardContent>
         </Card>
-      </div>
 
-      {/* Bento Row 3: Collector Activity (6 cols) + Secure CSV Export (6 cols) */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-        <Card className="flex flex-col md:col-span-6">
-          <CardHeader className="pb-4">
-            <div className="flex items-center justify-between gap-2">
+        <Card className="flex flex-col lg:col-span-5">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between gap-3">
               <div>
-                <CardTitle>Produktivitas Kurir Lapangan</CardTitle>
-                <CardDescription>Akumulasi order selesai dan tonase tertimbang per kurir.</CardDescription>
+                <CardTitle>Produktivitas Armada Kurir</CardTitle>
+                <CardDescription className="mt-0.5">
+                  Akumulasi order selesai dan tonase tertimbang.
+                </CardDescription>
               </div>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">
-                <Truck className="h-4 w-4" aria-hidden="true" />
+              <span className="ios-chip flex h-10 w-10 shrink-0 items-center justify-center bg-primary-soft text-primary">
+                <Truck className="h-5 w-5" aria-hidden="true" />
               </span>
             </div>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="flex flex-1 flex-col gap-3.5">
             {(data?.collectorActivity ?? []).length === 0 ? (
-              <p className="py-6 text-center text-xs text-muted-foreground">
+              <div className="ios-subcard bg-card p-6 text-center text-xs text-muted-foreground">
                 Belum ada data aktivitas kurir.
-              </p>
+              </div>
             ) : (
               (data?.collectorActivity ?? []).map((c, idx) => {
                 const barPct = Math.max((c.totalWeightKg / maxCollectorKg) * 100, 6);
                 return (
-                  <div key={c.collectorId} className="ios-subcard space-y-2 bg-muted/45 p-3.5">
-                    <div className="flex items-center justify-between gap-2 text-sm">
-                      <div className="flex items-center gap-2.5">
-                        <span className="tabular-data flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
+                  <button
+                    key={c.collectorId}
+                    type="button"
+                    onClick={() => void openPublicProfile(c.collectorId)}
+                    title="Lihat profil & radar performa kurir"
+                    className="ios-subcard flex w-full flex-1 flex-col justify-center gap-2.5 bg-card p-4 text-left transition-colors hover:bg-primary-soft/75"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2 text-sm">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className={cn(
+                            'tabular-data flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold',
+                            idx === 0
+                              ? 'bg-primary text-white'
+                              : 'bg-secondary text-tertiary'
+                          )}
+                        >
                           {idx + 1}
                         </span>
-                        <div>
-                          <span className="font-semibold text-foreground">{c.fullName}</span>
-                          <span className="tabular-data ml-2 text-xs text-muted-foreground">
-                            {c.completedOrders} order
-                          </span>
+                        <div className="min-w-0">
+                          <p className="truncate font-bold text-foreground">{c.fullName}</p>
+                          <p className="tabular-data text-xs text-muted-foreground">
+                            {c.completedOrders} order selesai
+                          </p>
                         </div>
                       </div>
-                      <span className="tabular-data font-display font-bold text-foreground">
+                      <span className="tabular-data shrink-0 font-display text-base font-extrabold text-primary">
                         {formatKg(c.totalWeightKg, 1)}
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-border/80">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-surface-low">
                       <div
-                        className="h-full rounded-full bg-[#155E63] transition-[width] duration-300"
+                        className="h-full rounded-full bg-primary transition-[width] duration-300"
                         style={{ width: `${barPct}%` }}
                       />
                     </div>
-                  </div>
+                  </button>
                 );
               })
             )}
           </CardContent>
         </Card>
+      </div>
 
-        <Card className="flex flex-col md:col-span-6">
-          <CardHeader className="pb-4">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <CardTitle>Ekspor Laporan Transaksi (CSV)</CardTitle>
-                <CardDescription>
-                  UTF-8 BOM + sanitasi formula otomatis (OWASP CWE-1236) siap buka di Excel &amp; Sheets.
-                </CardDescription>
-              </div>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9F4F4] text-[#155E63]">
+      {/* On-Demand CSV Export Modal */}
+      <Modal
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        canClose={!exporting}
+        ariaLabel="Ekspor Laporan Transaksi CSV"
+        className="max-w-lg"
+        header={
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg font-extrabold text-foreground">
+                Ekspor Laporan Transaksi (CSV)
+              </h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Format UTF-8 siap buka di Excel dan Google Sheets.
+              </p>
+            </div>
+            <ModalCloseButton disabled={exporting} onClick={() => setExportOpen(false)} ariaLabel="Tutup ekspor CSV" />
+          </div>
+        }
+        footer={
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="tonal"
+              size="default"
+              disabled={exporting}
+              onClick={() => setExportOpen(false)}
+              className="w-full sm:w-auto"
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              variant="default"
+              size="default"
+              disabled={exporting}
+              onClick={() => void handleExportCsv()}
+              className="w-full sm:w-auto"
+            >
+              {exporting ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
                 <Download className="h-4 w-4" aria-hidden="true" />
-              </span>
+              )}
+              <span>Unduh Laporan CSV</span>
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-3.5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="csv-start">Dari Tanggal</Label>
+              <DatePicker
+                id="csv-start"
+                value={startDate}
+                onChange={setStartDate}
+                placeholder="Semua tanggal"
+                clearable
+              />
             </div>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="csv-start" className="text-xs">
-                  Dari Tanggal
-                </Label>
-                <DatePicker
-                  id="csv-start"
-                  value={startDate}
-                  onChange={setStartDate}
-                  placeholder="Semua tanggal"
-                  clearable
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="csv-end" className="text-xs">
-                  Sampai Tanggal
-                </Label>
-                <DatePicker
-                  id="csv-end"
-                  value={endDate}
-                  onChange={setEndDate}
-                  placeholder="Semua tanggal"
-                  clearable
-                />
-              </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="csv-end">Sampai Tanggal</Label>
+              <DatePicker
+                id="csv-end"
+                value={endDate}
+                onChange={setEndDate}
+                placeholder="Semua tanggal"
+                clearable
+              />
             </div>
+          </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>Status Order</Label>
               <SelectDropdown
                 value={exportStatus}
                 onChange={setExportStatus}
@@ -465,6 +660,9 @@ export function AdminAnalyticsPage() {
                 shape="field"
                 className="w-full"
               />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Mode Layanan</Label>
               <SelectDropdown
                 value={exportMode}
                 onChange={setExportMode}
@@ -474,24 +672,19 @@ export function AdminAnalyticsPage() {
                 className="w-full"
               />
             </div>
+          </div>
+        </div>
+      </Modal>
 
-            <Button
-              variant="default"
-              size="default"
-              className="min-h-[48px] w-full rounded-full"
-              disabled={exporting}
-              onClick={() => void handleExportCsv()}
-            >
-              {exporting ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Download className="h-4 w-4" aria-hidden="true" />
-              )}
-              <span>Unduh Laporan CSV</span>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      {/* Courier Radar & Public Profile Modal */}
+      <PublicProfileModal
+        profile={selectedProfile}
+        loading={profileLoading}
+        onClose={() => {
+          setSelectedProfile(null);
+          setProfileLoading(false);
+        }}
+      />
     </div>
   );
 }

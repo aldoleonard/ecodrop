@@ -1,31 +1,36 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
   History,
   Loader2,
   MapPin,
   Pencil,
   Plus,
-  Search,
+  RotateCcw,
   Truck,
-  Weight,
-  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { CapacityProgressBar } from '@/components/shared/CapacityProgressBar';
+import { EmptyState } from '@/components/shared/EmptyState';
 import { CoordinatePickerMap } from '@/components/shared/CoordinatePickerMap';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Modal, ModalCloseButton } from '@/components/ui/modal';
+import { SearchInput } from '@/components/ui/search-input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
-import { formatDateTime, formatKg } from '@/lib/utils';
+import { cn, formatDateTime, formatKg } from '@/lib/utils';
 import { ApiSuccessResponse } from '@/types/auth';
 import { DropPoint, EvacuationLogItem, WasteCategory } from '@/types/spatial';
+
+type HubFilter = 'all' | 'critical' | 'active' | 'inactive';
+const PAGE_SIZE = 6;
 
 const dropPointFormSchema = z.object({
   name: z.string().trim().min(3, 'Nama minimal 3 karakter').max(120),
@@ -39,11 +44,42 @@ const dropPointFormSchema = z.object({
 });
 
 export function AdminDropPointsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [dropPoints, setDropPoints] = useState<DropPoint[]>([]);
   const [categories, setCategories] = useState<WasteCategory[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [onlyCritical, setOnlyCritical] = useState(false);
+
+  const filterParam = searchParams.get('filter');
+  const hubFilter: HubFilter =
+    filterParam === 'critical' || filterParam === 'active' || filterParam === 'inactive'
+      ? filterParam
+      : 'all';
+  const search = searchParams.get('q') ?? '';
+
+  const updateHubParams = useCallback(
+    (updates: { filter?: HubFilter; q?: string }) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (updates.filter !== undefined) {
+            if (updates.filter === 'all') next.delete('filter');
+            else next.set('filter', updates.filter);
+          }
+          if (updates.q !== undefined) {
+            if (!updates.q) next.delete('q');
+            else next.set('q', updates.q);
+          }
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
+
+  const setHubFilter = (next: HubFilter) => updateHubParams({ filter: next });
+  const setSearch = (next: string) => updateHubParams({ q: next });
+  const [page, setPage] = useState(1);
 
   // Form Modal State
   const [formOpen, setFormOpen] = useState(false);
@@ -67,7 +103,7 @@ export function AdminDropPointsPage() {
   const [evacNotes, setEvacNotes] = useState('');
   const [submittingEvac, setSubmittingEvac] = useState(false);
 
-  // Evacuation History Drawer State
+  // Evacuation History Modal State
   const [historyTarget, setHistoryTarget] = useState<DropPoint | null>(null);
   const [historyLogs, setHistoryLogs] = useState<EvacuationLogItem[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -91,6 +127,10 @@ export function AdminDropPointsPage() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [hubFilter, search]);
 
   function openCreateModal() {
     setEditing(null);
@@ -186,7 +226,7 @@ export function AdminDropPointsPage() {
     }
   }
 
-  async function openHistoryDrawer(dp: DropPoint) {
+  async function openHistoryModal(dp: DropPoint) {
     setHistoryTarget(dp);
     setLoadingHistory(true);
     setHistoryLogs([]);
@@ -204,179 +244,240 @@ export function AdminDropPointsPage() {
   }
 
   const activeCount = dropPoints.filter((dp) => dp.isActive).length;
+  const inactiveCount = dropPoints.length - activeCount;
   const totalLoadKg = dropPoints.reduce((sum, dp) => sum + dp.currentLoadKg, 0);
-  const criticalCount = dropPoints.filter((dp) => dp.isActive && dp.occupancyPercent >= 70).length;
-  const totalEvacuations = dropPoints.reduce((sum, dp) => sum + dp.evacuationCount, 0);
+  const criticalCount = dropPoints.filter((dp) => dp.isActive && dp.occupancyPercent >= 80).length;
 
-  const filtered = dropPoints.filter((dp) => {
-    if (onlyCritical && dp.occupancyPercent < 70) return false;
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      return dp.name.toLowerCase().includes(q) || dp.address.toLowerCase().includes(q);
-    }
-    return true;
-  });
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return [...dropPoints]
+      .filter((dp) => {
+        if (hubFilter === 'critical' && !(dp.isActive && dp.occupancyPercent >= 80)) return false;
+        if (hubFilter === 'active' && !dp.isActive) return false;
+        if (hubFilter === 'inactive' && dp.isActive) return false;
+        if (q) {
+          return dp.name.toLowerCase().includes(q) || dp.address.toLowerCase().includes(q);
+        }
+        return true;
+      })
+      .sort((a, b) => b.occupancyPercent - a.occupancyPercent);
+  }, [dropPoints, hubFilter, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedDropPoints = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filtered.slice(start, start + PAGE_SIZE);
+  }, [filtered, safePage]);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="space-y-6">
+      {/* Editorial Header + Inline Network Health Metrics + Primary Action */}
+      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
-            Manajemen Drop-Point & Evakuasi
+          <p className="text-xs font-bold text-primary">Jaringan Hub · Kota Bandung</p>
+          <h1 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-foreground sm:text-[32px]">
+            Manajemen Drop-Point
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Kelola titik setor, okupansi kapasitas real-time, dan catat pengangkutan truk mitra.
-          </p>
         </div>
-        <Button onClick={openCreateModal}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Tambah Drop-Point</span>
-        </Button>
-      </div>
 
-      {/* KPI Bento Row */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">Drop-Point Aktif</span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted text-primary">
-                <MapPin className="h-4 w-4" aria-hidden="true" />
-              </span>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:gap-7">
+          <div className="grid grid-cols-3 gap-4 border-t border-border/70 pt-3.5 sm:flex sm:items-center sm:gap-7 sm:border-t-0 sm:pt-0">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Hub aktif</p>
+              <p className="tabular-data mt-0.5 font-display text-lg font-extrabold text-foreground sm:text-xl">
+                {activeCount}/{dropPoints.length}
+              </p>
             </div>
-            <p className="tabular-data mt-2 text-2xl font-semibold text-foreground">{activeCount}</p>
-            <p className="mt-1 text-xs text-muted-foreground">dari {dropPoints.length} total titik terdaftar</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">Total Beban Tersimpan</span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted text-primary">
-                <Weight className="h-4 w-4" aria-hidden="true" />
-              </span>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Total beban</p>
+              <p className="tabular-data mt-0.5 font-display text-lg font-extrabold text-primary sm:text-xl">
+                {formatKg(totalLoadKg, 1)}
+              </p>
             </div>
-            <p className="tabular-data mt-2 text-2xl font-semibold text-foreground">
-              {formatKg(totalLoadKg, 1)}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">akumulasi seluruh drop-point</p>
-          </CardContent>
-        </Card>
-
-        <Card className={criticalCount > 0 ? 'border-rose-300' : undefined}>
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">Okupansi Kritis (≥70%)</span>
-              <span
-                className={`flex h-9 w-9 items-center justify-center rounded-lg ${
-                  criticalCount > 0 ? 'bg-destructive-soft text-destructive-ink' : 'bg-muted text-primary'
-                }`}
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Kritis (≥80%)</p>
+              <p
+                className={cn(
+                  'tabular-data mt-0.5 font-display text-lg font-extrabold sm:text-xl',
+                  criticalCount > 0 ? 'text-destructive' : 'text-foreground'
+                )}
               >
-                <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-              </span>
+                {criticalCount}
+              </p>
             </div>
-            <p className="tabular-data mt-2 text-2xl font-semibold text-foreground">{criticalCount}</p>
-            <p className="mt-1 text-xs text-muted-foreground">perlu jadwal pengosongan</p>
-          </CardContent>
-        </Card>
+          </div>
 
-        <Card>
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">Total Pengosongan</span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted text-primary">
-                <Truck className="h-4 w-4" aria-hidden="true" />
-              </span>
-            </div>
-            <p className="tabular-data mt-2 text-2xl font-semibold text-foreground">{totalEvacuations}</p>
-            <p className="mt-1 text-xs text-muted-foreground">tercatat pada EvacuationLog</p>
-          </CardContent>
-        </Card>
+          <Button onClick={openCreateModal} size="default" className="w-full shrink-0 sm:w-auto">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>Tambah Drop-Point</span>
+          </Button>
+        </div>
       </div>
 
-      {/* Filter & List */}
-      <Card>
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle>Daftar Titik Setor</CardTitle>
-            <CardDescription>Klik Catat Pengosongan untuk mereset beban ke 0 kg secara atomik.</CardDescription>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-full sm:w-64">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari nama atau alamat..."
-                className="pl-9"
-              />
-            </div>
+      {/* Unified Borderless Filter Toolbar (Full-width 4-col tabs on mobile, inline on sm+) */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="grid w-full grid-cols-2 gap-1 rounded-[22px] bg-surface-low p-1 sm:inline-flex sm:h-10 sm:w-fit sm:self-start sm:items-center sm:rounded-full">
+          {[
+            { key: 'all' as const, label: 'Semua', count: dropPoints.length },
+            { key: 'critical' as const, label: 'Kritis', count: criticalCount },
+            { key: 'active' as const, label: 'Aktif', count: activeCount },
+            { key: 'inactive' as const, label: 'Nonaktif', count: inactiveCount },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setHubFilter(tab.key)}
+              className={cn(
+                'tabular-data inline-flex h-8 select-none touch-manipulation items-center justify-center whitespace-nowrap rounded-full px-3 text-xs font-bold transition-colors sm:px-4 sm:text-sm',
+                hubFilter === tab.key
+                  ? tab.key === 'critical' && criticalCount > 0
+                    ? 'bg-destructive text-white'
+                    : 'bg-primary text-primary-foreground'
+                  : 'text-foreground hover:bg-muted'
+              )}
+            >
+              <span>{tab.label} ({tab.count})</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Cari nama hub atau alamat..."
+            ariaLabel="Cari drop-point"
+            className="flex-1 lg:w-72 lg:flex-none"
+          />
+
+          {(hubFilter !== 'all' || search.trim().length > 0) && (
             <Button
               type="button"
-              variant={onlyCritical ? 'destructive' : 'outline'}
+              variant="tonal"
               size="sm"
-              onClick={() => setOnlyCritical((v) => !v)}
+              onClick={() => updateHubParams({ filter: 'all', q: '' })}
+              className="shrink-0 text-destructive-ink hover:bg-destructive-soft hover:text-destructive-ink"
             >
-              <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Hanya Kritis (≥70%)</span>
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Reset</span>
             </Button>
-          </div>
-        </CardHeader>
+          )}
+        </div>
+      </div>
 
-        <CardContent>
-          {loading ? (
-            <div className="space-y-3" aria-busy="true">
-              {[1, 2, 3].map((n) => (
-                <Skeleton key={n} className="h-24 rounded-xl" />
-              ))}
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-              Tidak ada drop-point yang sesuai filter saat ini.
-            </div>
-          ) : (
-            <div className="divide-y divide-border rounded-xl border border-border">
-              {filtered.map((dp) => (
-                <div
+      {/* 3-Column Hub Capacity Card Grid (sorted by highest occupancy first) */}
+      {loading ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+          {[1, 2, 3, 4, 5, 6].map((n) => (
+            <Skeleton key={n} className="ios-card h-64" />
+          ))}
+        </div>
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon={<MapPin className="h-5 w-5" aria-hidden="true" />}
+          title="Tidak ada drop-point pada filter ini"
+          description="Ubah tab status atau kata kunci pencarian untuk melihat hub lainnya."
+          onReset={
+            hubFilter !== 'all' || search.trim().length > 0
+              ? () => updateHubParams({ filter: 'all', q: '' })
+              : undefined
+          }
+        />
+      ) : (
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {paginatedDropPoints.map((dp) => {
+              const isCritical = dp.isActive && dp.occupancyPercent >= 80;
+              return (
+                <article
                   key={dp.id}
-                  className="flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:justify-between"
+                  className={cn(
+                    'ios-card flex h-full flex-col justify-between gap-4 p-5 transition-colors duration-150',
+                    isCritical
+                      ? 'bg-destructive-soft/50 ring-1 ring-inset ring-destructive/20'
+                      : 'bg-surface-low hover:bg-primary-soft/65'
+                  )}
                 >
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-display text-sm font-semibold text-foreground">{dp.name}</h3>
-                      <Badge variant={dp.isActive ? 'primary' : 'neutral'}>
-                        {dp.isActive ? 'Aktif' : 'Nonaktif'}
-                      </Badge>
-                      {dp.occupancyPercent > 80 && <Badge variant="danger">Kritis &gt;80%</Badge>}
+                  <div className="space-y-3">
+                    {/* Top Row: Status Pills + Utility Icon Actions */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={cn(
+                            'inline-flex items-center rounded-full px-3 py-1 text-xs font-medium',
+                            dp.isActive
+                              ? 'bg-secondary text-tertiary'
+                              : 'bg-card text-muted-foreground'
+                          )}
+                        >
+                          {dp.isActive ? 'Aktif' : 'Nonaktif'}
+                        </span>
+                        {isCritical && (
+                          <span className="inline-flex items-center rounded-full bg-destructive-soft px-3 py-1 text-xs font-medium text-destructive-ink">
+                            Kritis
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <Button
+                          type="button"
+                          variant="inverse"
+                          size="sm"
+                          onClick={() => void openHistoryModal(dp)}
+                          aria-label={`Riwayat pengosongan ${dp.name}`}
+                          title="Riwayat pengosongan"
+                        >
+                          <History className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                          <span className="tabular-data">{dp.evacuationCount}</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="inverse"
+                          size="icon-sm"
+                          onClick={() => openEditModal(dp)}
+                          aria-label={`Edit ${dp.name}`}
+                          title="Edit drop-point"
+                        >
+                          <Pencil className="h-3.5 w-3.5 text-foreground" aria-hidden="true" />
+                        </Button>
+                      </div>
                     </div>
-                    <p className="text-xs text-muted-foreground">{dp.address}</p>
-                    <p className="tabular-data text-xs text-muted-foreground">
-                      {dp.operatingHours} · {dp.lat.toFixed(4)}, {dp.lng.toFixed(4)} ·{' '}
-                      {dp.categories.length} kategori
-                    </p>
+
+                    {/* Hub Identity & Operational Meta */}
+                    <div>
+                      <h2 className="line-clamp-1 font-display text-base font-extrabold text-foreground">
+                        {dp.name}
+                      </h2>
+                      <div className="mt-1.5 space-y-1 text-xs text-muted-foreground">
+                        <p className="flex items-center gap-1.5">
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                          <span className="truncate text-foreground/85">{dp.address}</span>
+                        </p>
+                        <p className="tabular-data flex items-center gap-1.5">
+                          <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span className="truncate">
+                            {dp.operatingHours} · {dp.categories.length} kategori limbah
+                          </span>
+                        </p>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="w-full lg:w-64">
+                  {/* Bottom Pure-White Capacity & Evacuation Control Box */}
+                  <div className="ios-subcard space-y-3 bg-card p-4">
                     <CapacityProgressBar
                       currentLoadKg={dp.currentLoadKg}
                       maxCapacityKg={dp.maxCapacityKg}
                       occupancyPercent={dp.occupancyPercent}
                       capacityStatus={dp.capacityStatus}
                     />
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={() => openEditModal(dp)}>
-                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Edit</span>
-                    </Button>
                     <Button
-                      variant="secondary"
+                      type="button"
+                      variant={isCritical ? 'default' : 'tonal'}
                       size="sm"
+                      className="w-full"
                       disabled={dp.currentLoadKg <= 0}
                       onClick={() => {
                         setEvacTarget(dp);
@@ -385,308 +486,347 @@ export function AdminDropPointsPage() {
                       }}
                     >
                       <Truck className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Pengosongan</span>
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => void openHistoryDrawer(dp)}
-                      aria-label={`Riwayat pengosongan ${dp.name}`}
-                    >
-                      <History className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span className="tabular-data">{dp.evacuationCount}</span>
+                      <span>
+                        {dp.currentLoadKg > 0 ? 'Catat Pengosongan' : 'Hub Kosong (0 kg)'}
+                      </span>
                     </Button>
                   </div>
-                </div>
-              ))}
+                </article>
+              );
+            })}
+          </div>
+
+          {totalPages > 1 && (
+            <div className="flex flex-col items-center justify-between gap-3 pt-1 sm:flex-row">
+              <p className="tabular-data text-xs font-medium text-muted-foreground">
+                Menampilkan {(safePage - 1) * PAGE_SIZE + 1}-
+                {Math.min(safePage * PAGE_SIZE, filtered.length)} dari {filtered.length} drop-point
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="tonal"
+                  size="sm"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Sebelumnya</span>
+                </Button>
+                <span className="tabular-data px-2 text-xs font-bold text-foreground">
+                  {safePage} / {totalPages}
+                </span>
+                <Button
+                  type="button"
+                  variant="tonal"
+                  size="sm"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  <span>Berikutnya</span>
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Button>
+              </div>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      )}
 
       {/* Modal Tambah / Edit Drop-Point */}
-      {formOpen &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-            role="dialog"
-            aria-modal="true"
-            aria-label={editing ? 'Edit Drop-Point' : 'Tambah Drop-Point'}
-          >
-            <div className="ios-card animate-popover-in max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-foreground">
-                {editing ? 'Edit Drop-Point' : 'Tambah Drop-Point Baru'}
-              </h2>
-              <Button variant="ghost" size="icon" onClick={() => setFormOpen(false)} aria-label="Tutup modal">
-                <X className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            </div>
-
-            <form onSubmit={handleSaveDropPoint} className="mt-4 space-y-4" noValidate>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="dp-name">Nama Drop-Point</Label>
-                  <Input
-                    id="dp-name"
-                    value={formState.name}
-                    onChange={(e) => setFormState({ ...formState, name: e.target.value })}
-                    aria-invalid={Boolean(formErrors.name)}
-                  />
-                  {formErrors.name && <p className="text-xs text-destructive-ink">{formErrors.name}</p>}
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="dp-hours">Jam Operasional</Label>
-                  <Input
-                    id="dp-hours"
-                    placeholder="08:00 - 17:00"
-                    value={formState.operatingHours}
-                    onChange={(e) => setFormState({ ...formState, operatingHours: e.target.value })}
-                    aria-invalid={Boolean(formErrors.operatingHours)}
-                  />
-                  {formErrors.operatingHours && (
-                    <p className="text-xs text-destructive-ink">{formErrors.operatingHours}</p>
-                  )}
-                </div>
+      <Modal
+        open={formOpen}
+        onClose={() => !savingForm && setFormOpen(false)}
+        canClose={!savingForm}
+        ariaLabel={editing ? 'Edit Drop-Point' : 'Tambah Drop-Point'}
+        className="max-w-2xl"
+        header={
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-extrabold text-foreground">
+              {editing ? 'Edit Drop-Point' : 'Tambah Drop-Point Baru'}
+            </h2>
+            <ModalCloseButton
+              disabled={savingForm}
+              onClick={() => setFormOpen(false)}
+              ariaLabel="Tutup modal drop-point"
+            />
+          </div>
+        }
+        footer={
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="tonal"
+              onClick={() => setFormOpen(false)}
+              disabled={savingForm}
+              className="w-full sm:w-auto"
+            >
+              Batal
+            </Button>
+            <Button type="submit" form="admin-droppoint-form" disabled={savingForm} className="w-full sm:w-auto">
+              {savingForm && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              <span>{editing ? 'Simpan Perubahan' : 'Tambah Drop-Point'}</span>
+            </Button>
+          </div>
+        }
+      >
+        <form id="admin-droppoint-form" onSubmit={handleSaveDropPoint} className="space-y-4" noValidate>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="dp-name">Nama Drop-Point</Label>
+                <Input
+                  id="dp-name"
+                  value={formState.name}
+                  onChange={(e) => setFormState({ ...formState, name: e.target.value })}
+                  aria-invalid={Boolean(formErrors.name)}
+                />
+                {formErrors.name && <p className="text-xs text-destructive-ink">{formErrors.name}</p>}
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="dp-address">Alamat Lengkap</Label>
+                <Label htmlFor="dp-hours">Jam Operasional</Label>
                 <Input
-                  id="dp-address"
-                  value={formState.address}
-                  onChange={(e) => setFormState({ ...formState, address: e.target.value })}
-                  aria-invalid={Boolean(formErrors.address)}
+                  id="dp-hours"
+                  placeholder="08:00 - 17:00"
+                  value={formState.operatingHours}
+                  onChange={(e) => setFormState({ ...formState, operatingHours: e.target.value })}
+                  aria-invalid={Boolean(formErrors.operatingHours)}
                 />
-                {formErrors.address && <p className="text-xs text-destructive-ink">{formErrors.address}</p>}
-              </div>
-
-              <div className="space-y-2 rounded-xl border border-border bg-muted/50 p-3.5">
-                <p className="text-xs font-medium text-foreground">
-                  Interactive Map Coordinate Picker (klik peta untuk mengisi koordinat)
-                </p>
-                <CoordinatePickerMap
-                  lat={!Number.isNaN(Number(formState.lat)) ? Number(formState.lat) : null}
-                  lng={!Number.isNaN(Number(formState.lng)) ? Number(formState.lng) : null}
-                  onChange={(lat, lng) => setFormState((p) => ({ ...p, lat: String(lat), lng: String(lng) }))}
-                  heightClass="h-48"
-                />
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div className="space-y-1">
-                    <Label htmlFor="dp-lat" className="text-xs">
-                      Latitude
-                    </Label>
-                    <Input
-                      id="dp-lat"
-                      className="tabular-data"
-                      value={formState.lat}
-                      onChange={(e) => setFormState({ ...formState, lat: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="dp-lng" className="text-xs">
-                      Longitude
-                    </Label>
-                    <Input
-                      id="dp-lng"
-                      className="tabular-data"
-                      value={formState.lng}
-                      onChange={(e) => setFormState({ ...formState, lng: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="dp-cap" className="text-xs">
-                      Kapasitas Maks (kg)
-                    </Label>
-                    <Input
-                      id="dp-cap"
-                      type="number"
-                      className="tabular-data"
-                      value={formState.maxCapacityKg}
-                      onChange={(e) => setFormState({ ...formState, maxCapacityKg: e.target.value })}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label>Kategori Limbah yang Diterima</Label>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {categories.map((cat) => {
-                    const checked = formState.wasteCategoryIds.includes(cat.id);
-                    return (
-                      <label
-                        key={cat.id}
-                        className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
-                          checked
-                            ? 'border-primary bg-primary-soft text-primary'
-                            : 'border-border bg-card text-foreground hover:bg-muted'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleCategoryId(cat.id)}
-                          className="accent-primary"
-                        />
-                        <span className="truncate">{cat.name}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-                {formErrors.wasteCategoryIds && (
-                  <p className="text-xs text-destructive-ink">{formErrors.wasteCategoryIds}</p>
+                {formErrors.operatingHours && (
+                  <p className="text-xs text-destructive-ink">{formErrors.operatingHours}</p>
                 )}
               </div>
+            </div>
 
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
-                <input
-                  type="checkbox"
-                  checked={formState.isActive}
-                  onChange={(e) => setFormState({ ...formState, isActive: e.target.checked })}
-                  className="accent-primary"
+            <div className="space-y-1.5">
+              <Label htmlFor="dp-address">Alamat Lengkap</Label>
+              <Input
+                id="dp-address"
+                value={formState.address}
+                onChange={(e) => setFormState({ ...formState, address: e.target.value })}
+                aria-invalid={Boolean(formErrors.address)}
+              />
+              {formErrors.address && <p className="text-xs text-destructive-ink">{formErrors.address}</p>}
+            </div>
+
+            <div className="ios-subcard space-y-2.5 bg-surface-low p-4">
+              <p className="text-xs font-bold text-foreground">
+                Pin Koordinat Peta (klik peta untuk mengisi lokasi)
+              </p>
+              <CoordinatePickerMap
+                lat={!Number.isNaN(Number(formState.lat)) ? Number(formState.lat) : null}
+                lng={!Number.isNaN(Number(formState.lng)) ? Number(formState.lng) : null}
+                onChange={(lat, lng) => setFormState((p) => ({ ...p, lat: String(lat), lng: String(lng) }))}
+                heightClass="h-48"
+              />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="space-y-1">
+                  <Label htmlFor="dp-lat" className="text-xs">Latitude</Label>
+                  <Input
+                    id="dp-lat"
+                    className="tabular-data"
+                    value={formState.lat}
+                    onChange={(e) => setFormState({ ...formState, lat: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="dp-lng" className="text-xs">Longitude</Label>
+                  <Input
+                    id="dp-lng"
+                    className="tabular-data"
+                    value={formState.lng}
+                    onChange={(e) => setFormState({ ...formState, lng: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="dp-cap" className="text-xs">Kapasitas Maks (kg)</Label>
+                  <Input
+                    id="dp-cap"
+                    type="number"
+                    className="tabular-data"
+                    value={formState.maxCapacityKg}
+                    onChange={(e) => setFormState({ ...formState, maxCapacityKg: e.target.value })}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Kategori Limbah yang Diterima</Label>
+              <div className="flex flex-wrap gap-2">
+                {categories.map((cat) => {
+                  const checked = formState.wasteCategoryIds.includes(cat.id);
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => toggleCategoryId(cat.id)}
+                      aria-pressed={checked}
+                      className={cn(
+                        'inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors',
+                        checked
+                          ? 'bg-primary text-white'
+                          : 'bg-surface-low text-muted-foreground hover:bg-secondary hover:text-tertiary'
+                      )}
+                    >
+                      {checked && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                      <span>{cat.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {formErrors.wasteCategoryIds && (
+                <p className="text-xs text-destructive-ink">{formErrors.wasteCategoryIds}</p>
+              )}
+            </div>
+
+            <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-foreground">
+              <input
+                type="checkbox"
+                checked={formState.isActive}
+                onChange={(e) => setFormState({ ...formState, isActive: e.target.checked })}
+                className="h-4 w-4 accent-primary"
+              />
+              <span>Drop-point aktif dan tampil di peta publik</span>
+            </label>
+        </form>
+      </Modal>
+
+      {/* Modal Catat Pengosongan */}
+      <Modal
+        open={Boolean(evacTarget)}
+        onClose={() => !submittingEvac && setEvacTarget(null)}
+        canClose={!submittingEvac}
+        ariaLabel="Catat Pengosongan Drop-Point"
+        className="max-w-md"
+        header={
+          evacTarget && (
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="font-display text-lg font-extrabold text-foreground">Catat Pengosongan</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">{evacTarget.name}</p>
+              </div>
+              <ModalCloseButton
+                disabled={submittingEvac}
+                onClick={() => setEvacTarget(null)}
+                ariaLabel="Tutup catat pengosongan"
+              />
+            </div>
+          )
+        }
+        footer={
+          evacTarget && (
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="tonal"
+                onClick={() => setEvacTarget(null)}
+                disabled={submittingEvac}
+                className="w-full sm:w-auto"
+              >
+                Batal
+              </Button>
+              <Button type="submit" form="admin-evac-form" disabled={submittingEvac} className="w-full sm:w-auto">
+                {submittingEvac && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                <span>Konfirmasi Pengosongan</span>
+              </Button>
+            </div>
+          )
+        }
+      >
+        {evacTarget && (
+          <>
+            <div className="ios-subcard bg-primary-soft p-4">
+              <p className="text-xs font-medium text-tertiary/80">
+                Volume yang akan diangkut dan direset ke 0 kg:
+              </p>
+              <p className="tabular-data mt-1 font-display text-2xl font-extrabold text-primary">
+                {formatKg(evacTarget.currentLoadKg, 2)}
+              </p>
+            </div>
+
+            <form id="admin-evac-form" onSubmit={handleEvacuateSubmit} className="mt-4 space-y-3.5">
+              <div className="space-y-1.5">
+                <Label htmlFor="evac-partner">Nama Mitra / Armada Truk (Opsional)</Label>
+                <Input
+                  id="evac-partner"
+                  placeholder="Contoh: PT Mitra Daur Ulang Nusantara"
+                  value={partnerName}
+                  onChange={(e) => setPartnerName(e.target.value)}
                 />
-                <span>Drop-point aktif dan tampil di peta publik</span>
-              </label>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
-                  Batal
-                </Button>
-                <Button type="submit" disabled={savingForm}>
-                  {savingForm && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                  <span>{editing ? 'Simpan Perubahan' : 'Tambah Drop-Point'}</span>
-                </Button>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="evac-notes">Catatan Pengangkutan (Opsional)</Label>
+                <Input
+                  id="evac-notes"
+                  placeholder="Nomor surat jalan atau catatan kondisi"
+                  value={evacNotes}
+                  onChange={(e) => setEvacNotes(e.target.value)}
+                />
               </div>
             </form>
-          </div>
-        </div>,
-        document.body
-      )}
-
-      {/* Modal Catat Pengosongan (Evacuation Log) */}
-      {evacTarget &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Catat Pengosongan Drop-Point"
-          >
-            <div className="ios-card animate-popover-in w-full max-w-md border border-border bg-card p-6 shadow-[0_20px_50px_rgba(24,24,27,0.2)]">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-lg font-bold text-foreground">Catat Pengosongan</h2>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 rounded-full"
-                  onClick={() => setEvacTarget(null)}
-                  aria-label="Tutup"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </Button>
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">{evacTarget.name}</p>
-
-              <div className="ios-subcard mt-4 border border-border bg-muted/60 p-3.5">
-                <p className="text-xs text-muted-foreground">Volume yang akan diangkut &amp; direset ke 0 kg:</p>
-                <p className="tabular-data mt-1 font-display text-2xl font-bold text-[#155E63]">
-                  {formatKg(evacTarget.currentLoadKg, 2)}
-                </p>
-              </div>
-
-              <form onSubmit={handleEvacuateSubmit} className="mt-4 space-y-3.5">
-                <div className="space-y-1.5">
-                  <Label htmlFor="evac-partner">Nama Mitra / Armada Truk (Opsional)</Label>
-                  <Input
-                    id="evac-partner"
-                    placeholder="Contoh: PT Mitra Daur Ulang Nusantara"
-                    value={partnerName}
-                    onChange={(e) => setPartnerName(e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="evac-notes">Catatan Pengangkutan (Opsional)</Label>
-                  <Input
-                    id="evac-notes"
-                    placeholder="Nomor surat jalan atau catatan kondisi"
-                    value={evacNotes}
-                    onChange={(e) => setEvacNotes(e.target.value)}
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-2.5 pt-2">
-                  <Button type="button" variant="outline" onClick={() => setEvacTarget(null)}>
-                    Batal
-                  </Button>
-                  <Button type="submit" disabled={submittingEvac}>
-                    {submittingEvac && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                    <span>Konfirmasi</span>
-                  </Button>
-                </div>
-              </form>
-            </div>
-          </div>,
-          document.body
+          </>
         )}
+      </Modal>
 
-      {/* Drawer Riwayat Pengosongan */}
-      {historyTarget &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[100] flex justify-end bg-black/50 backdrop-blur-[2px]"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Riwayat Pengosongan"
-          >
-            <div className="flex h-full w-full max-w-md flex-col rounded-l-[30px] border-l border-border bg-card p-6 shadow-2xl">
-              <div className="flex items-start justify-between border-b border-border pb-4">
-                <div>
-                  <h2 className="font-display text-lg font-bold text-foreground">Riwayat Pengosongan</h2>
-                  <p className="text-xs text-muted-foreground">{historyTarget.name}</p>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 rounded-full"
-                  onClick={() => setHistoryTarget(null)}
-                  aria-label="Tutup"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </Button>
+      {/* Modal Riwayat Pengosongan */}
+      <Modal
+        open={Boolean(historyTarget)}
+        onClose={() => setHistoryTarget(null)}
+        ariaLabel="Riwayat Pengosongan"
+        className="max-w-md"
+        header={
+          historyTarget && (
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="font-display text-lg font-extrabold text-foreground">Riwayat Pengosongan</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">{historyTarget.name}</p>
               </div>
-
-              <div className="mt-4 flex-1 space-y-3 overflow-y-auto">
-                {loadingHistory ? (
-                  <div className="space-y-2.5">
-                    <Skeleton className="ios-subcard h-20" />
-                    <Skeleton className="ios-subcard h-20" />
+              <ModalCloseButton onClick={() => setHistoryTarget(null)} ariaLabel="Tutup riwayat" />
+            </div>
+          )
+        }
+        footer={
+          historyTarget && (
+            <div className="flex justify-end">
+              <Button type="button" variant="tonal" onClick={() => setHistoryTarget(null)} className="w-full sm:w-auto">
+                Tutup
+              </Button>
+            </div>
+          )
+        }
+      >
+        {historyTarget && (
+          <div className="space-y-2.5">
+            {loadingHistory ? (
+              <div className="space-y-2.5">
+                <Skeleton className="ios-subcard h-20" />
+                <Skeleton className="ios-subcard h-20" />
+              </div>
+            ) : historyLogs.length === 0 ? (
+              <div className="ios-subcard bg-surface-low p-6 text-center text-sm text-muted-foreground">
+                Belum ada catatan pengosongan pada drop-point ini.
+              </div>
+            ) : (
+              historyLogs.map((log) => (
+                <div key={log.id} className="ios-subcard bg-surface-low p-4 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="tabular-data font-display text-sm font-extrabold text-primary">
+                      {formatKg(log.evacuatedWeightKg, 2)}
+                    </span>
+                    <span className="tabular-data text-muted-foreground">
+                      {formatDateTime(log.evacuatedAt)}
+                    </span>
                   </div>
-                ) : historyLogs.length === 0 ? (
-                  <p className="ios-subcard border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-                    Belum ada catatan pengosongan pada drop-point ini.
+                  <p className="mt-1 font-semibold text-foreground">
+                    Dicatat oleh: {log.performedBy.fullName}
                   </p>
-                ) : (
-                  historyLogs.map((log) => (
-                    <div key={log.id} className="ios-subcard border border-border bg-muted/45 p-3.5 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="tabular-data font-display text-sm font-bold text-[#155E63]">
-                          {formatKg(log.evacuatedWeightKg, 2)}
-                        </span>
-                        <span className="tabular-data text-muted-foreground">
-                          {formatDateTime(log.evacuatedAt)}
-                        </span>
-                      </div>
-                      <p className="mt-1 font-medium text-foreground">Dicatat oleh: {log.performedBy.fullName}</p>
-                      {log.notes && <p className="mt-1 text-muted-foreground">{log.notes}</p>}
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          </div>,
-          document.body
+                  {log.notes && <p className="mt-1 text-muted-foreground">{log.notes}</p>}
+                </div>
+              ))
+            )}
+          </div>
         )}
+      </Modal>
     </div>
   );
 }
