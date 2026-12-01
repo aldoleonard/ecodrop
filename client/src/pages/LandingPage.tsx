@@ -311,18 +311,18 @@ export function LandingPage() {
           scrolled ? 'border-b border-border' : 'border-b border-transparent'
         )}
       >
-        <div className="mx-auto flex h-full max-w-[1320px] items-center justify-between gap-4 px-5 lg:px-8">
+        <div className="mx-auto flex h-full max-w-[1320px] items-center justify-between gap-2 px-4 sm:px-5 lg:gap-4 lg:px-8">
           <Link
             to="/"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="inline-flex items-center"
+            className="inline-flex shrink-0 items-center"
           >
             <EcoDropLogo size="md" />
           </Link>
 
           <nav
             aria-label="Navigasi Utama"
-            className="hidden items-center gap-1 rounded-full bg-surface-low p-1 md:flex"
+            className="hidden shrink-0 items-center gap-0.5 rounded-full bg-surface-low p-1 md:flex lg:gap-1"
           >
             {NAV_SECTIONS.map((item) => {
               const isActive = activeSection === item.id;
@@ -332,7 +332,7 @@ export function LandingPage() {
                   href={`#${item.id}`}
                   onClick={() => setActiveSection(item.id)}
                   className={cn(
-                    'inline-flex h-9 items-center rounded-full px-4 text-sm transition-all duration-150',
+                    'inline-flex h-9 items-center whitespace-nowrap rounded-full px-2.5 text-[13px] transition-all duration-150 lg:px-4 lg:text-sm',
                     isActive
                       ? 'bg-card font-bold text-primary'
                       : 'font-medium text-muted-foreground hover:text-foreground'
@@ -344,7 +344,7 @@ export function LandingPage() {
             })}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {user ? (
               <Button asChild size="sm">
                 <Link to={dashboardHref}>

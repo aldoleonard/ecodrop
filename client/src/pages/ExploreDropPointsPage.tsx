@@ -183,6 +183,7 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
 
   return (
     <div
+      data-map-shell="true"
       className={cn(
         'flex flex-col overflow-hidden',
         embeddedInShell ? 'min-h-0 flex-1' : 'h-[100dvh] bg-background'
@@ -191,11 +192,8 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
       {!embeddedInShell && (
         <header className="shrink-0 border-b border-border/80 bg-background/90 backdrop-blur-md">
           <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between px-4 lg:px-8">
-            <Link to="/" className="flex items-center gap-2.5 text-foreground">
+            <Link to="/" className="flex items-center text-foreground">
               <EcoDropLogo size="md" />
-              <span className="hidden text-xs text-muted-foreground sm:inline">
-                · Peta Titik Setor Bandung
-              </span>
             </Link>
 
             <div className="flex items-center gap-2">
@@ -452,6 +450,7 @@ export function ExploreDropPointsPage({ embeddedInShell = false }: ExploreDropPo
 
           {/* Right Panel: Full-Height Material You Map Bento Card + Slide-Over Detail Sheet */}
           <div
+            data-map-canvas="true"
             className={cn(
               'ios-card relative min-h-0 overflow-hidden bg-surface-low p-2 lg:col-span-8',
               mobileView === 'list' ? 'hidden lg:block' : 'block flex-1'
