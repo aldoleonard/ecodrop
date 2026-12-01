@@ -5,6 +5,7 @@ import {
   NotificationType,
   Prisma,
   RedemptionStatus,
+  Role,
 } from '@prisma/client';
 import { prisma } from '../config/prisma';
 import { AppError } from '../utils/appError';
@@ -111,6 +112,7 @@ export async function redeemReward(userId: string, rewardId: string, quantity = 
     }
 
     const firstCode = redemptions[0].claimCode;
+    const firstRedemptionId = redemptions[0].id;
     const summaryTitle =
       safeQty > 1 ? `${safeQty}x Klaim Reward Berhasil` : `Klaim Reward ${firstCode} Berhasil`;
     const summaryMessage =
@@ -124,9 +126,27 @@ export async function redeemReward(userId: string, rewardId: string, quantity = 
         type: NotificationType.REWARD_REDEEMED,
         title: summaryTitle,
         message: summaryMessage,
-        referenceId: redemptions[0].id,
+        referenceId: firstRedemptionId,
       },
     });
+
+    const [requester, admins] = await Promise.all([
+      tx.user.findUnique({ where: { id: userId }, select: { fullName: true } }),
+      tx.user.findMany({ where: { role: Role.ADMIN }, select: { id: true } }),
+    ]);
+    const adminIds = admins.map((a) => a.id);
+    const adminMessage = `${requester?.fullName ?? 'Warga'} menukar ${totalCost} PTS untuk ${safeQty}x ${reward.name} (${firstCode}).`;
+    if (adminIds.length > 0) {
+      await tx.notification.createMany({
+        data: adminIds.map((adminId) => ({
+          userId: adminId,
+          type: NotificationType.REWARD_REDEEMED,
+          title: 'Klaim Reward Baru',
+          message: adminMessage,
+          referenceId: firstRedemptionId,
+        })),
+      });
+    }
 
     return {
       redemption: redemptions[0],
@@ -137,6 +157,8 @@ export async function redeemReward(userId: string, rewardId: string, quantity = 
       pointsSpent: totalCost,
       title: summaryTitle,
       message: summaryMessage,
+      adminIds,
+      adminMessage,
     };
   });
 
@@ -154,6 +176,16 @@ export async function redeemReward(userId: string, rewardId: string, quantity = 
     referenceId: result.redemption.id,
     createdAt: nowIso,
   });
+
+  for (const adminId of result.adminIds) {
+    emitToUser(adminId, 'notification:new', {
+      type: NotificationType.REWARD_REDEEMED,
+      title: 'Klaim Reward Baru',
+      message: result.adminMessage,
+      referenceId: result.redemption.id,
+      createdAt: nowIso,
+    });
+  }
 
   return {
     redemption: result.redemption,

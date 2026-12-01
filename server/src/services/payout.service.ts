@@ -4,6 +4,7 @@ import {
   NotificationType,
   PayoutStatus,
   Prisma,
+  Role,
 } from '@prisma/client';
 import { env } from '../config/env';
 import { prisma } from '../config/prisma';
@@ -67,7 +68,25 @@ export async function createPayoutRequest(userId: string, input: CreatePayoutInp
       },
     });
 
-    return { payout, newPointsBalance: nextBalance };
+    const [requester, admins] = await Promise.all([
+      tx.user.findUnique({ where: { id: userId }, select: { fullName: true } }),
+      tx.user.findMany({ where: { role: Role.ADMIN }, select: { id: true } }),
+    ]);
+    const adminIds = admins.map((a) => a.id);
+    const adminMessage = `${requester?.fullName ?? 'Warga'} mengajukan penarikan ${input.pointsAmount} PTS (Rp ${rupiahEquivalent.toLocaleString('id-ID')}) ke ${input.providerName}.`;
+    if (adminIds.length > 0) {
+      await tx.notification.createMany({
+        data: adminIds.map((adminId) => ({
+          userId: adminId,
+          type: NotificationType.PAYOUT_REQUESTED,
+          title: 'Pengajuan Payout Baru',
+          message: adminMessage,
+          referenceId: payout.id,
+        })),
+      });
+    }
+
+    return { payout, newPointsBalance: nextBalance, adminIds, adminMessage };
   });
 
   const nowIso = new Date().toISOString();
@@ -85,7 +104,17 @@ export async function createPayoutRequest(userId: string, input: CreatePayoutInp
     createdAt: nowIso,
   });
 
-  return result;
+  for (const adminId of result.adminIds) {
+    emitToUser(adminId, 'notification:new', {
+      type: NotificationType.PAYOUT_REQUESTED,
+      title: 'Pengajuan Payout Baru',
+      message: result.adminMessage,
+      referenceId: result.payout.id,
+      createdAt: nowIso,
+    });
+  }
+
+  return { payout: result.payout, newPointsBalance: result.newPointsBalance };
 }
 
 export async function listMyPayouts(userId: string) {
