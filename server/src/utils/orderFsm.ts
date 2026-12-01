@@ -16,11 +16,12 @@ interface TransitionRule {
 
 const VALID_TRANSITIONS: TransitionRule[] = [
   { from: OrderStatus.PENDING, to: OrderStatus.ASSIGNED, mode: OrderMode.PICKUP, allowedRoles: [Role.ADMIN] },
+  { from: OrderStatus.ASSIGNED, to: OrderStatus.ASSIGNED, mode: OrderMode.PICKUP, allowedRoles: [Role.ADMIN] },
   { from: OrderStatus.PENDING, to: OrderStatus.CANCELLED, mode: OrderMode.PICKUP, allowedRoles: [Role.USER, Role.ADMIN] },
   { from: OrderStatus.ASSIGNED, to: OrderStatus.ON_THE_WAY, mode: OrderMode.PICKUP, allowedRoles: [Role.COLLECTOR] },
   { from: OrderStatus.ASSIGNED, to: OrderStatus.CANCELLED, mode: OrderMode.PICKUP, allowedRoles: [Role.ADMIN] },
   { from: OrderStatus.ON_THE_WAY, to: OrderStatus.COMPLETED, mode: OrderMode.PICKUP, allowedRoles: [Role.COLLECTOR] },
-  { from: OrderStatus.ON_THE_WAY, to: OrderStatus.CANCELLED, mode: OrderMode.PICKUP, allowedRoles: [Role.ADMIN] },
+  { from: OrderStatus.ON_THE_WAY, to: OrderStatus.CANCELLED, mode: OrderMode.PICKUP, allowedRoles: [Role.ADMIN, Role.COLLECTOR] },
   { from: OrderStatus.PENDING, to: OrderStatus.COMPLETED, mode: OrderMode.SELF_DROPOFF, allowedRoles: [Role.COLLECTOR] },
   { from: OrderStatus.PENDING, to: OrderStatus.CANCELLED, mode: OrderMode.SELF_DROPOFF, allowedRoles: [Role.USER, Role.ADMIN] },
 ];

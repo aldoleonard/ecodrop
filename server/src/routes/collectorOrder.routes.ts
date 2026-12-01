@@ -6,6 +6,8 @@ import {
   getDropOffByCode,
   getMyCollectorReputation,
   patchClaimOrder,
+  patchCollectorCancelOrder,
+  patchCourierLocation,
   patchDeclineOrder,
   patchOrderOnTheWay,
   postVerifyOrder,
@@ -15,9 +17,11 @@ import { uploadProofImage } from '../middlewares/upload.middleware';
 import { validate } from '../middlewares/validate';
 import {
   bookingCodeParamSchema,
+  collectorCancelOrderSchema,
   declineOrderSchema,
   listCollectorOrdersSchema,
   orderIdParamSchema,
+  updateCourierLocationSchema,
 } from '../validators/order.validator';
 
 const router = Router();
@@ -68,6 +72,20 @@ router.patch(
   authorize(Role.COLLECTOR),
   validate(orderIdParamSchema),
   patchOrderOnTheWay
+);
+router.patch(
+  '/orders/:id/location',
+  authenticate,
+  authorize(Role.COLLECTOR),
+  validate(updateCourierLocationSchema),
+  patchCourierLocation
+);
+router.patch(
+  '/orders/:id/cancel',
+  authenticate,
+  authorize(Role.COLLECTOR),
+  validate(collectorCancelOrderSchema),
+  patchCollectorCancelOrder
 );
 router.post(
   '/orders/:id/verify',

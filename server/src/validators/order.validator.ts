@@ -131,6 +131,25 @@ export const declineOrderSchema = z.object({
   }),
 });
 
+export const updateCourierLocationSchema = z.object({
+  params: z.object({
+    id: z.string().uuid('ID order tidak valid'),
+  }),
+  body: z.object({
+    lat: z.coerce.number().min(-90).max(90),
+    lng: z.coerce.number().min(-180).max(180),
+  }),
+});
+
+export const collectorCancelOrderSchema = z.object({
+  params: z.object({
+    id: z.string().uuid('ID order tidak valid'),
+  }),
+  body: z.object({
+    reason: z.string().trim().min(8, 'Alasan pembatalan lapangan wajib diisi minimal 8 karakter').max(300),
+  }),
+});
+
 export const createReviewSchema = z.object({
   params: z.object({
     id: z.string().uuid('ID order tidak valid'),

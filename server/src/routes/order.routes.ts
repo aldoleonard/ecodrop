@@ -10,6 +10,7 @@ import {
   postOrderReview,
 } from '../controllers/order.controller';
 import { authenticate, authorize } from '../middlewares/auth';
+import { sensitiveActionLimiter } from '../middlewares/rateLimit';
 import { validate } from '../middlewares/validate';
 import {
   createOrderSchema,
@@ -21,7 +22,7 @@ import {
 
 const router = Router();
 
-router.post('/', authenticate, authorize(Role.USER), validate(createOrderSchema), postOrder);
+router.post('/', authenticate, authorize(Role.USER), sensitiveActionLimiter, validate(createOrderSchema), postOrder);
 router.get('/my', authenticate, authorize(Role.USER), validate(listMyOrdersSchema), getMyOrders);
 router.get('/leaderboard', authenticate, getBandungLeaderboard);
 router.get('/:id', authenticate, validate(orderIdParamSchema), getOrderById);

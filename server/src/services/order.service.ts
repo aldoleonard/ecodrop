@@ -40,7 +40,27 @@ const orderDetailInclude = {
 
 type OrderWithDetail = Prisma.OrderGetPayload<{ include: typeof orderDetailInclude }>;
 
+const MAX_ACTIVE_ORDERS_PER_USER = 3;
+const SLA_ASSIGNED_DELAY_MS = 30 * 60 * 1000;
+
+function computeEtaDate(fromLat?: number | null, fromLng?: number | null, toLat?: number | null, toLng?: number | null): { etaDate: Date; etaMinutes: number } {
+  let etaMinutes = 20;
+  if (fromLat != null && fromLng != null && toLat != null && toLng != null) {
+    const distanceKm = calculateHaversineKm(fromLat, fromLng, toLat, toLng);
+    // Urban Bandung average speed ~25 km/h + 5 min prep/traffic buffer
+    etaMinutes = Math.max(5, Math.min(90, Math.round((distanceKm / 25) * 60 + 5)));
+  }
+  return {
+    etaDate: new Date(Date.now() + etaMinutes * 60 * 1000),
+    etaMinutes,
+  };
+}
+
 function serializeOrder(order: OrderWithDetail) {
+  const isSlaDelayed =
+    order.status === OrderStatus.ASSIGNED &&
+    Date.now() - order.updatedAt.getTime() > SLA_ASSIGNED_DELAY_MS;
+
   return {
     id: order.id,
     bookingCode: order.bookingCode,
@@ -59,6 +79,11 @@ function serializeOrder(order: OrderWithDetail) {
     totalActualWeightKg: order.totalActualWeightKg !== null ? Number(order.totalActualWeightKg) : null,
     totalPointsEarned: order.totalPointsEarned,
     totalCo2SavedKg: order.totalCo2SavedKg !== null ? Number(order.totalCo2SavedKg) : null,
+    estimatedArrivalAt: order.estimatedArrivalAt,
+    courierLastLat: order.courierLastLat,
+    courierLastLng: order.courierLastLng,
+    courierLocationUpdatedAt: order.courierLocationUpdatedAt,
+    isSlaDelayed,
     completedAt: order.completedAt,
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
@@ -106,6 +131,20 @@ async function createUniqueBookingCode(tx: Prisma.TransactionClient): Promise<st
 }
 
 export async function createOrder(userId: string, input: CreateOrderInput) {
+  const activeOrdersCount = await prisma.order.count({
+    where: {
+      userId,
+      status: { in: [OrderStatus.PENDING, OrderStatus.ASSIGNED, OrderStatus.ON_THE_WAY] },
+    },
+  });
+  if (activeOrdersCount >= MAX_ACTIVE_ORDERS_PER_USER) {
+    throw new AppError(
+      409,
+      'ACTIVE_ORDER_LIMIT',
+      `Maksimal ${MAX_ACTIVE_ORDERS_PER_USER} pesanan aktif bersamaan. Selesaikan atau batalkan pesanan sebelumnya terlebih dahulu.`
+    );
+  }
+
   const categoryIds = input.items.map((i) => i.wasteCategoryId);
   const activeCategories = await prisma.wasteCategory.findMany({
     where: { id: { in: categoryIds }, isActive: true },
@@ -202,10 +241,49 @@ export async function createOrder(userId: string, input: CreateOrderInput) {
       },
     });
 
-    return order;
+    // Notify all active collectors when a new PICKUP order enters the open queue
+    let collectorIds: string[] = [];
+    if (input.mode === OrderMode.PICKUP) {
+      const collectors = await tx.user.findMany({
+        where: { role: Role.COLLECTOR, isActive: true },
+        select: { id: true },
+      });
+      collectorIds = collectors.map((c) => c.id);
+      if (collectorIds.length > 0) {
+        await tx.notification.createMany({
+          data: collectorIds.map((collectorId) => ({
+            userId: collectorId,
+            type: NotificationType.ORDER_CREATED,
+            title: `Pesanan Jemput Baru ${bookingCode}`,
+            message: `${order.user.fullName} meminta penjemputan (${totalEstimatedWeightKg} kg). Ambil tugas di Manifest Jemput.`,
+            referenceId: order.id,
+          })),
+        });
+      }
+    }
+
+    return { order, collectorIds };
   });
 
-  return serializeOrder(created);
+  if (created.collectorIds.length > 0) {
+    const nowIso = new Date().toISOString();
+    for (const collectorId of created.collectorIds) {
+      emitToUser(collectorId, 'notification:new', {
+        type: NotificationType.ORDER_CREATED,
+        title: `Pesanan Jemput Baru ${created.order.bookingCode}`,
+        message: `${created.order.user.fullName} meminta penjemputan (${totalEstimatedWeightKg} kg). Ambil tugas di Manifest Jemput.`,
+        referenceId: created.order.id,
+        createdAt: nowIso,
+      });
+      emitToUser(collectorId, 'order:updated', {
+        orderId: created.order.id,
+        bookingCode: created.order.bookingCode,
+        status: created.order.status,
+      });
+    }
+  }
+
+  return serializeOrder(created.order);
 }
 
 export async function listMyOrders(userId: string, query: ListMyOrdersQuery) {
@@ -449,15 +527,20 @@ export async function assignOrderToCollector(
     prisma.order.findUnique({ where: { id: orderId } }),
     prisma.user.findUnique({
       where: { id: payload.collectorId },
-      select: { id: true, fullName: true, role: true, baseDropPointId: true },
+      select: { id: true, fullName: true, role: true, isActive: true, baseDropPointId: true },
     }),
   ]);
 
   if (!order) {
     throw new AppError(404, 'ORDER_NOT_FOUND', 'Pesanan tidak ditemukan');
   }
-  if (!collector || collector.role !== Role.COLLECTOR) {
-    throw new AppError(400, 'INVALID_COLLECTOR', 'Kurir yang dipilih tidak valid');
+  if (!collector || collector.role !== Role.COLLECTOR || !collector.isActive) {
+    throw new AppError(400, 'INVALID_COLLECTOR', 'Kurir yang dipilih tidak valid atau sedang nonaktif');
+  }
+
+  const isReassign = order.status === OrderStatus.ASSIGNED;
+  if (isReassign && order.collectorId === collector.id) {
+    throw new AppError(400, 'SAME_COLLECTOR', 'Pesanan sudah ditugaskan ke kurir tersebut');
   }
 
   assertValidOrderTransition({
@@ -493,7 +576,9 @@ export async function assignOrderToCollector(
             fromStatus: order.status,
             toStatus: OrderStatus.ASSIGNED,
             changedById: adminId,
-            note: `Ditugaskan ke kurir ${collector.fullName} (tujuan ${dp.name})`,
+            note: isReassign
+              ? `Dialihkan ke kurir ${collector.fullName} (tujuan ${dp.name})`
+              : `Ditugaskan ke kurir ${collector.fullName} (tujuan ${dp.name})`,
           },
         },
       },
@@ -893,7 +978,17 @@ export async function lookupSelfDropOffByCode(bookingCode: string) {
 }
 
 export async function markOrderOnTheWay(orderId: string, collectorId: string) {
-  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  const [order, collector] = await Promise.all([
+    prisma.order.findUnique({ where: { id: orderId } }),
+    prisma.user.findUnique({
+      where: { id: collectorId },
+      select: {
+        id: true,
+        fullName: true,
+        baseDropPoint: { select: { lat: true, lng: true } },
+      },
+    }),
+  ]);
   if (!order) {
     throw new AppError(404, 'ORDER_NOT_FOUND', 'Pesanan tidak ditemukan');
   }
@@ -908,17 +1003,29 @@ export async function markOrderOnTheWay(orderId: string, collectorId: string) {
     actorRole: Role.COLLECTOR,
   });
 
+  const startLat = collector?.baseDropPoint?.lat ?? null;
+  const startLng = collector?.baseDropPoint?.lng ?? null;
+  const { etaDate, etaMinutes } = computeEtaDate(startLat, startLng, order.pickupLat, order.pickupLng);
+
   const updated = await prisma.$transaction(async (tx) => {
     const next = await tx.order.update({
       where: { id: orderId },
       data: {
         status: OrderStatus.ON_THE_WAY,
+        estimatedArrivalAt: etaDate,
+        ...(startLat != null && startLng != null
+          ? {
+              courierLastLat: startLat,
+              courierLastLng: startLng,
+              courierLocationUpdatedAt: new Date(),
+            }
+          : {}),
         statusHistory: {
           create: {
             fromStatus: order.status,
             toStatus: OrderStatus.ON_THE_WAY,
             changedById: collectorId,
-            note: 'Kurir sedang menuju lokasi penjemputan',
+            note: `Kurir sedang menuju lokasi penjemputan (estimasi ±${etaMinutes} menit)`,
           },
         },
       },
@@ -930,7 +1037,7 @@ export async function markOrderOnTheWay(orderId: string, collectorId: string) {
         userId: order.userId,
         type: NotificationType.ORDER_ON_THE_WAY,
         title: `Kurir Menuju Lokasi (${order.bookingCode})`,
-        message: 'Kurir sedang dalam perjalanan menuju alamat penjemputan Anda.',
+        message: `Kurir sedang dalam perjalanan menuju alamat Anda. Estimasi tiba ±${etaMinutes} menit.`,
         referenceId: order.id,
       },
     });
@@ -944,15 +1051,155 @@ export async function markOrderOnTheWay(orderId: string, collectorId: string) {
     orderId: order.id,
     bookingCode: order.bookingCode,
     status: OrderStatus.ON_THE_WAY,
+    estimatedArrivalAt: etaDate.toISOString(),
     updatedAt: nowIso,
   });
   emitToUser(order.userId, 'notification:new', {
     type: NotificationType.ORDER_ON_THE_WAY,
     title: `Kurir Menuju Lokasi (${order.bookingCode})`,
-    message: 'Kurir sedang dalam perjalanan menuju alamat penjemputan Anda.',
+    message: `Kurir sedang dalam perjalanan menuju alamat Anda. Estimasi tiba ±${etaMinutes} menit.`,
     referenceId: order.id,
     createdAt: nowIso,
   });
+
+  return serialized;
+}
+
+export async function updateCourierOrderLocation(
+  orderId: string,
+  collectorId: string,
+  lat: number,
+  lng: number
+) {
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order) {
+    throw new AppError(404, 'ORDER_NOT_FOUND', 'Pesanan tidak ditemukan');
+  }
+  if (order.collectorId !== collectorId) {
+    throw new AppError(403, 'FORBIDDEN', 'Anda tidak ditugaskan pada pesanan ini');
+  }
+  if (order.status !== OrderStatus.ON_THE_WAY) {
+    throw new AppError(400, 'INVALID_STATUS', 'Lokasi hanya dapat diperbarui saat status Dalam Perjalanan');
+  }
+
+  const { etaDate, etaMinutes } = computeEtaDate(lat, lng, order.pickupLat, order.pickupLng);
+  const now = new Date();
+
+  await prisma.order.update({
+    where: { id: orderId },
+    data: {
+      courierLastLat: lat,
+      courierLastLng: lng,
+      courierLocationUpdatedAt: now,
+      estimatedArrivalAt: etaDate,
+    },
+  });
+
+  const payload = {
+    orderId: order.id,
+    bookingCode: order.bookingCode,
+    lat,
+    lng,
+    etaMinutes,
+    estimatedArrivalAt: etaDate.toISOString(),
+    updatedAt: now.toISOString(),
+  };
+
+  emitToUser(order.userId, 'courier:location', payload);
+  return payload;
+}
+
+export async function cancelOrderByCollector(orderId: string, collectorId: string, reason: string) {
+  const [order, collector, admins] = await Promise.all([
+    prisma.order.findUnique({ where: { id: orderId } }),
+    prisma.user.findUnique({ where: { id: collectorId }, select: { fullName: true } }),
+    prisma.user.findMany({ where: { role: Role.ADMIN, isActive: true }, select: { id: true } }),
+  ]);
+
+  if (!order) {
+    throw new AppError(404, 'ORDER_NOT_FOUND', 'Pesanan tidak ditemukan');
+  }
+  if (order.collectorId !== collectorId) {
+    throw new AppError(403, 'FORBIDDEN', 'Anda tidak ditugaskan pada pesanan ini');
+  }
+
+  assertValidOrderTransition({
+    mode: order.mode,
+    from: order.status,
+    to: OrderStatus.CANCELLED,
+    actorRole: Role.COLLECTOR,
+  });
+
+  const cleanedReason = reason.trim();
+  const collectorName = collector?.fullName ?? 'Kurir';
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const next = await tx.order.update({
+      where: { id: orderId },
+      data: {
+        status: OrderStatus.CANCELLED,
+        cancellationReason: `Dilaporkan kurir (${collectorName}): ${cleanedReason}`,
+        statusHistory: {
+          create: {
+            fromStatus: order.status,
+            toStatus: OrderStatus.CANCELLED,
+            changedById: collectorId,
+            note: `Dibatalkan kurir di lapangan: ${cleanedReason}`,
+          },
+        },
+      },
+      include: orderDetailInclude,
+    });
+
+    await tx.notification.create({
+      data: {
+        userId: order.userId,
+        type: NotificationType.ORDER_CANCELLED,
+        title: `Pesanan ${order.bookingCode} Dibatalkan Kurir`,
+        message: `Alasan: ${cleanedReason}`,
+        referenceId: order.id,
+      },
+    });
+
+    if (admins.length > 0) {
+      await tx.notification.createMany({
+        data: admins.map((a) => ({
+          userId: a.id,
+          type: NotificationType.ORDER_CANCELLED,
+          title: `Laporan Order Fiktif/Batal (${order.bookingCode})`,
+          message: `${collectorName} membatalkan order di lapangan: ${cleanedReason}`,
+          referenceId: order.id,
+        })),
+      });
+    }
+
+    return next;
+  });
+
+  const serialized = serializeOrder(updated);
+  const nowIso = new Date().toISOString();
+  emitToUser(order.userId, 'order:updated', {
+    orderId: order.id,
+    bookingCode: order.bookingCode,
+    status: OrderStatus.CANCELLED,
+    updatedAt: nowIso,
+  });
+  emitToUser(order.userId, 'notification:new', {
+    type: NotificationType.ORDER_CANCELLED,
+    title: `Pesanan ${order.bookingCode} Dibatalkan Kurir`,
+    message: `Alasan: ${cleanedReason}`,
+    referenceId: order.id,
+    createdAt: nowIso,
+  });
+  for (const admin of admins) {
+    emitToUser(admin.id, 'notification:new', {
+      type: NotificationType.ORDER_CANCELLED,
+      title: `Laporan Order Fiktif/Batal (${order.bookingCode})`,
+      message: `${collectorName} membatalkan order di lapangan: ${cleanedReason}`,
+      referenceId: order.id,
+      createdAt: nowIso,
+    });
+  }
 
   return serialized;
 }

@@ -4,6 +4,7 @@ import { removeUploadedFileSafe } from '../middlewares/upload.middleware';
 import {
   assignOrderToCollector,
   cancelOrderByAdmin,
+  cancelOrderByCollector,
   cancelOrderByUser,
   claimPickupOrder,
   createOrder,
@@ -20,6 +21,7 @@ import {
   markOrderOnTheWay,
   rescheduleMyOrder,
   submitOrderReview,
+  updateCourierOrderLocation,
   verifyAndCompleteOrder,
 } from '../services/order.service';
 import { sendSuccess } from '../utils/apiResponse';
@@ -177,6 +179,31 @@ export async function patchDeclineOrder(req: Request, res: Response, next: NextF
     const order = await declineAssignedOrder(String(req.params.id), req.user!.id, req.body.reason);
     sendSuccess(res, {
       message: 'Tugas dikembalikan ke antrean penjemputan',
+      data: order,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function patchCourierLocation(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { lat, lng } = req.body as { lat: number; lng: number };
+    const result = await updateCourierOrderLocation(String(req.params.id), req.user!.id, lat, lng);
+    sendSuccess(res, {
+      message: 'Lokasi kurir berhasil diperbarui',
+      data: result,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function patchCollectorCancelOrder(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const order = await cancelOrderByCollector(String(req.params.id), req.user!.id, req.body.reason);
+    sendSuccess(res, {
+      message: 'Pesanan dibatalkan di lapangan dan dilaporkan ke admin',
       data: order,
     });
   } catch (err) {
