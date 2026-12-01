@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import {
   AlertOctagon,
   ArrowLeft,
@@ -8,6 +8,7 @@ import {
   Camera,
   Check,
   ChevronRight,
+  Clock,
   Copy,
   Leaf,
   Loader2,
@@ -16,11 +17,10 @@ import {
   Star,
   Truck,
   Wallet,
-  X,
   XCircle,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PublicProfileModal } from '@/components/gamification/PublicProfileModal';
 import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
@@ -29,7 +29,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
-import { Modal } from '@/components/ui/modal';
+import { Modal, ModalCloseButton } from '@/components/ui/modal';
 import { SelectDropdown } from '@/components/ui/select-dropdown';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
@@ -44,6 +44,10 @@ import {
   TimeSlot,
 } from '@/types/order';
 
+const CourierLiveMap = lazy(() =>
+  import('@/components/maps/CourierLiveMap').then((m) => ({ default: m.CourierLiveMap }))
+);
+
 const API_ORIGIN = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/api\/?$/, '');
 const REVIEW_QUICK_TAGS = [
   'Tepat Waktu',
@@ -56,6 +60,7 @@ const REVIEW_QUICK_TAGS = [
 
 export function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const [order, setOrder] = useState<OrderDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -73,6 +78,7 @@ export function OrderDetailPage() {
   const [collectorProfile, setCollectorProfile] = useState<PublicUserProfileDto | null>(null);
   const [collectorProfileLoading, setCollectorProfileLoading] = useState(false);
   const lastOrderEventAt = useRealtimeStore((s) => s.lastOrderEventAt);
+  const liveLocation = useRealtimeStore((s) => (id ? s.courierLocations[id] : undefined));
 
   const loadOrder = useCallback(async () => {
     if (!id) return;
@@ -267,10 +273,21 @@ export function OrderDetailPage() {
       {/* Header: Booking Code, Status, Schedule & Primary Order Actions */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex items-start gap-3">
-          <Button asChild variant="tonal" size="icon" aria-label="Kembali ke Pesanan" className="mt-1 shrink-0">
-            <Link to="/orders">
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            </Link>
+          <Button
+            type="button"
+            variant="tonal"
+            size="icon"
+            aria-label="Kembali ke Pesanan"
+            className="mt-1 shrink-0"
+            onClick={() => {
+              if (window.history.length > 1) {
+                navigate(-1);
+              } else {
+                navigate('/orders');
+              }
+            }}
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
           <div>
             <p className="text-xs font-bold text-primary">
@@ -289,8 +306,9 @@ export function OrderDetailPage() {
                   day: 'numeric',
                   month: 'short',
                   year: 'numeric',
-                })}{' '}
-                · {TIME_SLOT_LABELS[order.timeSlot]}
+                })}
+                {', '}
+                {TIME_SLOT_LABELS[order.timeSlot]}
               </span>
             </p>
           </div>
@@ -324,6 +342,86 @@ export function OrderDetailPage() {
         </div>
       </div>
 
+      {/* Live Courier ETA & Real-Time Map when ON_THE_WAY */}
+      {isPickup && order.status === 'ON_THE_WAY' && (
+        <div className="ios-card space-y-4 bg-secondary/70 p-4 sm:p-5 print:hidden">
+          <div className="flex items-center gap-3">
+            <span className="ios-chip flex h-10 w-10 shrink-0 items-center justify-center bg-primary text-white">
+              <Truck className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="font-display text-base font-extrabold leading-tight text-foreground">
+                Kurir Menuju Lokasi Anda
+              </p>
+              <p className="mt-0.5 truncate text-xs font-medium text-tertiary">
+                {order.collector ? `Kurir ${order.collector.fullName}` : 'Petugas penjemputan EcoDrop'}
+              </p>
+            </div>
+          </div>
+
+          {(() => {
+            const etaIso = liveLocation?.estimatedArrivalAt ?? order.estimatedArrivalAt;
+            const updatedIso = liveLocation?.updatedAt ?? order.courierLocationUpdatedAt;
+            const etaDate = etaIso ? new Date(etaIso) : null;
+            const diffMin = etaDate
+              ? Math.max(1, Math.round((etaDate.getTime() - Date.now()) / 60000))
+              : null;
+            const clockStr = etaDate
+              ? etaDate.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+              : null;
+            const updatedStr = updatedIso
+              ? new Date(updatedIso).toLocaleTimeString('id-ID', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  second: '2-digit',
+                })
+              : null;
+
+            return (
+              <div className="ios-chip grid grid-cols-2 divide-x divide-border/70 bg-card px-3.5 py-3">
+                <div className="min-w-0 pr-3">
+                  <p className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                    <Clock className="h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
+                    <span>Estimasi tiba</span>
+                  </p>
+                  <p className="tabular-data mt-0.5 font-display text-sm font-extrabold text-foreground sm:text-base">
+                    {diffMin !== null ? `±${diffMin} menit` : 'Dihitung...'}
+                  </p>
+                  {clockStr && (
+                    <p className="tabular-data text-[11px] text-muted-foreground">
+                      Sekitar {clockStr} WIB
+                    </p>
+                  )}
+                </div>
+
+                <div className="min-w-0 pl-3">
+                  <p className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                    <MapPin className="h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
+                    <span>Pembaruan GPS</span>
+                  </p>
+                  <p className="tabular-data mt-0.5 font-display text-sm font-extrabold text-primary sm:text-base">
+                    {updatedStr ?? 'Menunggu sinyal'}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">Otomatis via peta</p>
+                </div>
+              </div>
+            );
+          })()}
+
+          {order.pickupLat != null && order.pickupLng != null && (
+            <Suspense fallback={<Skeleton className="h-52 w-full rounded-[16px]" />}>
+              <CourierLiveMap
+                pickupLat={order.pickupLat}
+                pickupLng={order.pickupLng}
+                courierLat={liveLocation?.lat ?? order.courierLastLat ?? null}
+                courierLng={liveLocation?.lng ?? order.courierLastLng ?? null}
+                courierName={order.collector?.fullName}
+              />
+            </Suspense>
+          )}
+        </div>
+      )}
+
       {/* Priority Banner 1: Courier Rating CTA (Promoted to top when order is completed!) */}
       {needsReview && order.collector && (
         <div className="ios-card flex flex-col justify-between gap-4 bg-secondary p-5 text-tertiary sm:flex-row sm:items-center print:hidden">
@@ -355,7 +453,7 @@ export function OrderDetailPage() {
 
       {/* Priority Banner 2: Submitted Review Receipt (Compact & gratifying) */}
       {isCompleted && order.collector && order.review && (
-        <div className="ios-card flex flex-col justify-between gap-3 bg-surface-low p-4 sm:flex-row sm:items-center sm:px-5">
+        <div className="flex flex-col justify-between gap-3 rounded-[16px] bg-surface-low p-4 sm:flex-row sm:items-center sm:px-5">
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1" aria-label={`Rating ${order.review.rating} dari 5`}>
               {[1, 2, 3, 4, 5].map((star) => (
@@ -478,9 +576,9 @@ export function OrderDetailPage() {
               </div>
 
               {/* Desktop / Tablet Table with Total Footer */}
-              <div className="ios-subcard hidden overflow-hidden bg-card sm:block">
+              <div className="ios-subcard hidden overflow-hidden border border-border/70 bg-card sm:block">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border/70 bg-primary-soft/50 text-xs font-bold text-tertiary">
+                  <thead className="border-b border-border/70 bg-secondary/70 text-xs font-bold text-tertiary">
                     <tr>
                       <th className="px-4 py-3">Kategori</th>
                       <th className="px-4 py-3 text-right">Estimasi</th>
@@ -489,7 +587,7 @@ export function OrderDetailPage() {
                       <th className="px-4 py-3 text-right">Poin</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border/60">
+                  <tbody className="divide-y divide-border/70 bg-card">
                     {order.items.map((item) => (
                       <tr key={item.id}>
                         <td className="px-4 py-3.5 font-bold text-foreground">{item.wasteCategory.name}</td>
@@ -510,7 +608,7 @@ export function OrderDetailPage() {
                       </tr>
                     ))}
                   </tbody>
-                  <tfoot className="border-t border-border bg-surface-low/65 text-xs">
+                  <tfoot className="border-t border-border bg-primary-soft/80 text-xs">
                     <tr>
                       <td className="px-4 py-3 font-bold text-foreground">Total</td>
                       <td className="tabular-data px-4 py-3 text-right font-semibold text-muted-foreground">
@@ -823,9 +921,8 @@ export function OrderDetailPage() {
         canClose={!submittingReview}
         ariaLabel="Penilaian Layanan Kurir"
         className="max-w-md"
-      >
-        {order.collector && (
-          <>
+        header={
+          order.collector && (
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h2 className="font-display text-lg font-bold text-foreground">Penilaian Layanan Kurir</h2>
@@ -834,17 +931,32 @@ export function OrderDetailPage() {
                   <span className="code-mono">{order.bookingCode}</span>.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => !submittingReview && setReviewOpen(false)}
-                aria-label="Tutup"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-low text-muted-foreground transition-colors hover:bg-secondary hover:text-tertiary"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
+              <ModalCloseButton disabled={submittingReview} onClick={() => setReviewOpen(false)} />
             </div>
-
-            <form onSubmit={handleSubmitReview} className="mt-4 space-y-4">
+          )
+        }
+        footer={
+          order.collector && (
+            <div className="flex items-center justify-end gap-2.5">
+              <Button
+                type="button"
+                variant="tonal"
+                size="default"
+                onClick={() => setReviewOpen(false)}
+                disabled={submittingReview}
+              >
+                Batal
+              </Button>
+              <Button type="submit" form="order-review-form" size="default" disabled={submittingReview}>
+                {submittingReview && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                <span>Kirim Penilaian</span>
+              </Button>
+            </div>
+          )
+        }
+      >
+        {order.collector && (
+          <form id="order-review-form" onSubmit={handleSubmitReview} className="space-y-4">
               {/* Star Rating */}
               <div className="ios-chip flex items-center justify-between bg-surface-low px-4 py-3">
                 <div className="flex items-center gap-1">
@@ -918,24 +1030,7 @@ export function OrderDetailPage() {
                   className="w-full resize-none rounded-[18px] border border-input bg-white px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-[1.5px] focus:border-primary focus:outline-none"
                 />
               </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-1">
-                <Button
-                  type="button"
-                  variant="tonal"
-                  size="default"
-                  onClick={() => setReviewOpen(false)}
-                  disabled={submittingReview}
-                >
-                  Batal
-                </Button>
-                <Button type="submit" size="default" disabled={submittingReview}>
-                  {submittingReview && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                  <span>Kirim Penilaian</span>
-                </Button>
-              </div>
-            </form>
-          </>
+          </form>
         )}
       </Modal>
 
@@ -946,31 +1041,28 @@ export function OrderDetailPage() {
         canClose={!cancelling}
         ariaLabel="Konfirmasi Pembatalan Pesanan"
         className="max-w-md"
+        header={
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-bold text-foreground">Batalkan Pesanan?</h2>
+            <ModalCloseButton disabled={cancelling} onClick={() => setConfirmCancel(false)} />
+          </div>
+        }
+        footer={
+          <div className="flex items-center justify-end gap-2.5">
+            <Button variant="tonal" size="default" onClick={() => setConfirmCancel(false)} disabled={cancelling}>
+              Kembali
+            </Button>
+            <Button variant="destructive" size="default" onClick={() => void handleConfirmCancel()} disabled={cancelling}>
+              {cancelling && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              <span>Ya, Batalkan</span>
+            </Button>
+          </div>
+        }
       >
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-lg font-bold text-foreground">Batalkan Pesanan?</h2>
-          <button
-            type="button"
-            onClick={() => !cancelling && setConfirmCancel(false)}
-            aria-label="Tutup"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-low text-muted-foreground transition-colors hover:bg-secondary hover:text-tertiary"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Pesanan <strong className="code-mono text-foreground">{order.bookingCode}</strong> akan
           dibatalkan secara permanen dan tidak dapat diaktifkan kembali.
         </p>
-        <div className="mt-5 flex items-center justify-end gap-2.5">
-          <Button variant="tonal" size="default" onClick={() => setConfirmCancel(false)} disabled={cancelling}>
-            Kembali
-          </Button>
-          <Button variant="destructive" size="default" onClick={() => void handleConfirmCancel()} disabled={cancelling}>
-            {cancelling && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            <span>Ya, Batalkan</span>
-          </Button>
-        </div>
       </Modal>
 
       {/* Animated Reschedule Order Modal */}
@@ -980,24 +1072,36 @@ export function OrderDetailPage() {
         canClose={!rescheduling}
         ariaLabel="Ubah Jadwal Pesanan"
         className="max-w-md"
+        header={
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-bold text-foreground">Ubah Jadwal Pesanan</h2>
+            <ModalCloseButton disabled={rescheduling} onClick={() => setRescheduleOpen(false)} />
+          </div>
+        }
+        footer={
+          <div className="flex items-center justify-end gap-3">
+            <Button
+              type="button"
+              variant="tonal"
+              size="default"
+              onClick={() => setRescheduleOpen(false)}
+              disabled={rescheduling}
+            >
+              Batal
+            </Button>
+            <Button type="submit" form="order-reschedule-form" size="default" disabled={rescheduling}>
+              {rescheduling && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              <span>Simpan Jadwal</span>
+            </Button>
+          </div>
+        }
       >
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-lg font-bold text-foreground">Ubah Jadwal Pesanan</h2>
-          <button
-            type="button"
-            onClick={() => !rescheduling && setRescheduleOpen(false)}
-            aria-label="Tutup"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-low text-muted-foreground transition-colors hover:bg-secondary hover:text-tertiary"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-        <p className="mt-1.5 text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Pilih tanggal dan slot waktu baru untuk pesanan{' '}
           <strong className="code-mono text-foreground">{order.bookingCode}</strong>.
         </p>
 
-        <form onSubmit={handleRescheduleSubmit} className="mt-4 space-y-4">
+        <form id="order-reschedule-form" onSubmit={handleRescheduleSubmit} className="mt-4 space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="reschedule-date">Tanggal Baru</Label>
             <DatePicker
@@ -1021,22 +1125,6 @@ export function OrderDetailPage() {
                 label: TIME_SLOT_LABELS[slot],
               }))}
             />
-          </div>
-
-          <div className="flex items-center justify-end gap-3 pt-1">
-            <Button
-              type="button"
-              variant="tonal"
-              size="default"
-              onClick={() => setRescheduleOpen(false)}
-              disabled={rescheduling}
-            >
-              Batal
-            </Button>
-            <Button type="submit" size="default" disabled={rescheduling}>
-              {rescheduling && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              <span>Simpan Jadwal</span>
-            </Button>
           </div>
         </form>
       </Modal>

@@ -10,15 +10,16 @@ import {
   Plus,
   QrCode,
   RotateCcw,
-  Search,
   Truck,
   UserRound,
-  X,
 } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { EmptyState } from '@/components/shared/EmptyState';
 import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
 import { Button } from '@/components/ui/button';
+import { Pill } from '@/components/ui/pill';
+import { SearchInput } from '@/components/ui/search-input';
 import { SelectDropdown } from '@/components/ui/select-dropdown';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
@@ -37,11 +38,45 @@ const ORDERS_PAGE_SIZE = 6;
 
 export function UserOrdersPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [orders, setOrders] = useState<OrderDto[]>([]);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<OrderTab>('all');
-  const [search, setSearch] = useState('');
-  const [modeFilter, setModeFilter] = useState<'' | OrderMode>('');
+
+  const tabParam = searchParams.get('tab');
+  const tab: OrderTab = tabParam === 'active' || tabParam === 'history' ? tabParam : 'all';
+  const modeParam = searchParams.get('mode');
+  const modeFilter: '' | OrderMode = modeParam === 'PICKUP' || modeParam === 'SELF_DROPOFF' ? modeParam : '';
+  const search = searchParams.get('q') ?? '';
+
+  const updateFilterParams = useCallback(
+    (updates: { tab?: OrderTab; mode?: '' | OrderMode; q?: string }) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (updates.tab !== undefined) {
+            if (updates.tab === 'all') next.delete('tab');
+            else next.set('tab', updates.tab);
+          }
+          if (updates.mode !== undefined) {
+            if (!updates.mode) next.delete('mode');
+            else next.set('mode', updates.mode);
+          }
+          if (updates.q !== undefined) {
+            if (!updates.q) next.delete('q');
+            else next.set('q', updates.q);
+          }
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
+
+  const setTab = (nextTab: OrderTab) => updateFilterParams({ tab: nextTab });
+  const setModeFilter = (nextMode: '' | OrderMode) => updateFilterParams({ mode: nextMode });
+  const setSearch = (nextQ: string) => updateFilterParams({ q: nextQ });
+
   const [page, setPage] = useState(1);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const lastOrderEventAt = useRealtimeStore((s) => s.lastOrderEventAt);
@@ -110,9 +145,7 @@ export function UserOrdersPage() {
   const hasActiveFilters = Boolean(search.trim() || modeFilter || tab !== 'all');
 
   function handleResetFilters() {
-    setSearch('');
-    setModeFilter('');
-    setTab('all');
+    updateFilterParams({ tab: 'all', mode: '', q: '' });
   }
 
   function handleCopyCode(e: React.MouseEvent, code: string) {
@@ -159,18 +192,18 @@ export function UserOrdersPage() {
         )}
 
         <div className="relative z-10 space-y-3.5">
-          {/* Top Row: Locked h-7 height so copy button NEVER shifts card height */}
-          <div className="flex h-7 items-center justify-between gap-2">
+          {/* Top Row: Locked h-6 height so booking code, copy button, and status pill match pixel-for-pixel */}
+          <div className="flex h-6 items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-1.5">
-              <span className="code-mono inline-flex h-7 items-center truncate rounded-full bg-card px-3 text-xs font-bold text-foreground">
+              <Pill variant="neutral" className="code-mono font-bold">
                 {order.bookingCode}
-              </span>
+              </Pill>
               {isActive && !isPickup && (
                 <button
                   type="button"
                   onClick={(e) => handleCopyCode(e, order.bookingCode)}
                   aria-label={`Salin kode ${order.bookingCode}`}
-                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-card text-muted-foreground transition-colors hover:bg-primary hover:text-white"
+                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-card text-muted-foreground transition-colors hover:bg-primary hover:text-white"
                 >
                   {copiedCode === order.bookingCode ? (
                     <Check className="h-3.5 w-3.5 text-primary group-hover:text-white" aria-hidden="true" />
@@ -189,7 +222,7 @@ export function UserOrdersPage() {
               {locationText || 'Lokasi belum tersedia'}
             </h3>
             <div className="mt-1.5 space-y-1 text-xs text-muted-foreground">
-              <div className="flex items-center gap-1.5 overflow-hidden">
+              <div className="flex items-center gap-3 overflow-hidden">
                 <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-foreground/85">
                   {isPickup ? (
                     <>
@@ -204,13 +237,10 @@ export function UserOrdersPage() {
                   )}
                 </span>
                 {order.collector && (
-                  <>
-                    <span aria-hidden="true" className="leading-none text-muted-foreground/60">·</span>
-                    <span className="inline-flex min-w-0 items-center gap-1 font-medium text-foreground/80">
-                      <UserRound className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-                      <span className="truncate">{order.collector.fullName}</span>
-                    </span>
-                  </>
+                  <span className="inline-flex min-w-0 items-center gap-1 font-medium text-foreground/80">
+                    <UserRound className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                    <span className="truncate">{order.collector.fullName}</span>
+                  </span>
                 )}
               </div>
               <p className="flex items-center gap-1.5">
@@ -220,8 +250,9 @@ export function UserOrdersPage() {
                     day: 'numeric',
                     month: 'short',
                     year: 'numeric',
-                  })}{' '}
-                  · {TIME_SLOT_LABELS[order.timeSlot]}
+                  })}
+                  {', '}
+                  {TIME_SLOT_LABELS[order.timeSlot]}
                 </span>
               </p>
             </div>
@@ -267,10 +298,10 @@ export function UserOrdersPage() {
 
           <span
             className={cn(
-              'inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-bold transition-colors duration-150 sm:text-sm',
+              'inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold transition-colors duration-150 sm:text-sm',
               isActive && !isPickup
                 ? 'bg-primary text-white group-hover:bg-primary-hover'
-                : 'bg-surface-low text-foreground group-hover:bg-primary group-hover:text-white'
+                : 'bg-surface-low text-foreground group-hover:bg-secondary group-hover:text-tertiary'
             )}
           >
             <span>{isActive && !isPickup ? 'Buka QR' : 'Detail'}</span>
@@ -328,7 +359,7 @@ export function UserOrdersPage() {
         <div
           role="tablist"
           aria-label="Filter status pesanan"
-          className="grid h-10 shrink-0 grid-cols-3 gap-1 rounded-full bg-surface-low p-1 sm:inline-flex"
+          className="grid h-10 shrink-0 grid-cols-3 gap-1 rounded-full bg-surface-low p-1 sm:inline-flex sm:w-fit sm:self-start"
         >
           <button
             type="button"
@@ -375,30 +406,13 @@ export function UserOrdersPage() {
         </div>
 
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-          <div className="relative flex-1 sm:w-56 lg:w-64">
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari kode, alamat, limbah..."
-              aria-label="Cari pesanan"
-              className="flex h-10 w-full rounded-full border border-border bg-card pl-10 pr-8 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus-visible:border-[1.5px] focus-visible:border-primary focus-visible:outline-none"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                aria-label="Hapus pencarian"
-                className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-surface-low text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            )}
-          </div>
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Cari kode, alamat, limbah..."
+            ariaLabel="Cari pesanan"
+            className="flex-1 sm:w-56 lg:w-64"
+          />
 
           <div className="flex items-center gap-2">
             <SelectDropdown
@@ -457,30 +471,23 @@ export function UserOrdersPage() {
           ))}
         </div>
       ) : filteredOrders.length === 0 ? (
-        <div className="ios-card flex flex-col items-center bg-surface-low px-6 py-14 text-center">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-card text-primary">
-            <ClipboardList className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <h2 className="mt-4 font-display text-lg font-extrabold text-foreground">
-            {hasActiveFilters ? 'Tidak ada pesanan yang cocok' : 'Belum ada pesanan setor limbah'}
-          </h2>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            {hasActiveFilters
+        <EmptyState
+          icon={<ClipboardList className="h-5 w-5" aria-hidden="true" />}
+          title={hasActiveFilters ? 'Tidak ada pesanan yang cocok' : 'Belum ada pesanan setor limbah'}
+          description={
+            hasActiveFilters
               ? 'Ubah kata kunci pencarian atau reset filter untuk melihat semua pesanan.'
-              : 'Buat pesanan jemput rumah atau setor mandiri ke Drop-Point Bandung untuk mulai mengumpulkan Eco-Points.'}
-          </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-2.5">
-            {hasActiveFilters ? (
-              <Button variant="inverse" size="default" onClick={handleResetFilters}>
-                Reset Filter
-              </Button>
-            ) : (
+              : 'Buat pesanan jemput rumah atau setor mandiri ke Drop-Point Bandung untuk mulai mengumpulkan Eco-Points.'
+          }
+          onReset={hasActiveFilters ? handleResetFilters : undefined}
+          action={
+            !hasActiveFilters ? (
               <Button asChild size="default">
                 <Link to="/orders/new">Buat Pesanan Pertama</Link>
               </Button>
-            )}
-          </div>
-        </div>
+            ) : undefined
+          }
+        />
       ) : (
         <div className="space-y-5">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -488,7 +495,7 @@ export function UserOrdersPage() {
           </div>
 
           {totalPages > 1 && (
-            <div className="flex flex-col items-center justify-between gap-3 border-t border-border/70 pt-4 sm:flex-row">
+            <div className="flex flex-col items-center justify-between gap-3 pt-1 sm:flex-row">
               <p className="tabular-data text-xs text-muted-foreground">
                 Menampilkan {(safePage - 1) * ORDERS_PAGE_SIZE + 1}-
                 {Math.min(safePage * ORDERS_PAGE_SIZE, filteredOrders.length)} dari {filteredOrders.length} pesanan

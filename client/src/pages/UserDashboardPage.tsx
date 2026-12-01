@@ -13,7 +13,6 @@ import {
   Target,
   Users,
   Wallet,
-  X,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { TierEmblem } from '@/components/gamification/GamificationArtwork';
@@ -21,7 +20,8 @@ import { PublicProfileModal } from '@/components/gamification/PublicProfileModal
 import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Modal } from '@/components/ui/modal';
+import { Modal, ModalCloseButton } from '@/components/ui/modal';
+import { Pill } from '@/components/ui/pill';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
 import { CITIZEN_TIERS, getCitizenEcoTier } from '@/lib/gamification';
@@ -31,7 +31,7 @@ import { useRealtimeStore } from '@/stores/realtime.store';
 import { ApiSuccessResponse } from '@/types/auth';
 import { CommunityLeaderboardDto, OrderDto, PublicUserProfileDto, TIME_SLOT_LABELS } from '@/types/order';
 import { DropPoint } from '@/types/spatial';
-import { WalletSummary } from '@/types/wallet';
+import { WalletAchievementsDto, WalletSummary } from '@/types/wallet';
 
 export function UserDashboardPage() {
   const user = useAuthStore((s) => s.user);
@@ -40,6 +40,7 @@ export function UserDashboardPage() {
   const lastWalletEventAt = useRealtimeStore((s) => s.lastWalletEventAt);
 
   const [summary, setSummary] = useState<WalletSummary | null>(null);
+  const [achievements, setAchievements] = useState<WalletAchievementsDto | null>(null);
   const [recentOrders, setRecentOrders] = useState<OrderDto[]>([]);
   const [nearbyPoints, setNearbyPoints] = useState<DropPoint[]>([]);
   const [leaderboard, setLeaderboard] = useState<CommunityLeaderboardDto | null>(null);
@@ -71,16 +72,18 @@ export function UserDashboardPage() {
         dpParams.lng = String(user.defaultLng);
       }
 
-      const [sumRes, ordRes, dpRes, lbRes] = await Promise.all([
+      const [sumRes, ordRes, dpRes, lbRes, achRes] = await Promise.all([
         api.get<ApiSuccessResponse<WalletSummary>>('/wallet/summary'),
         api.get<ApiSuccessResponse<OrderDto[]>>('/orders/my', { params: { limit: 5 } }),
         api.get<ApiSuccessResponse<DropPoint[]>>('/drop-points', { params: dpParams }),
         api.get<ApiSuccessResponse<CommunityLeaderboardDto>>('/orders/leaderboard'),
+        api.get<ApiSuccessResponse<WalletAchievementsDto>>('/wallet/achievements'),
       ]);
       setSummary(sumRes.data.data);
       setRecentOrders(ordRes.data.data);
       setNearbyPoints(dpRes.data.data.slice(0, 3));
       setLeaderboard(lbRes.data.data);
+      setAchievements(achRes.data.data);
     } finally {
       setLoading(false);
     }
@@ -100,18 +103,25 @@ export function UserDashboardPage() {
   );
 
   const monthlyMission = useMemo(() => {
-    const monthName = new Date().toLocaleDateString('id-ID', { month: 'long' });
-    const targetOrders = 5;
-    const currentOrders = Math.min(summary?.completedOrdersCount ?? 0, targetOrders);
-    const pct = Math.min(100, Math.round((currentOrders / targetOrders) * 100));
+    const ch = achievements?.monthlyChallenge;
+    const monthName = ch?.monthLabel ?? new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+    const targetOrders = ch?.targetCategories ?? 3;
+    const currentOrders = Math.min(ch?.progressCount ?? 0, targetOrders);
+    const unitLabel = ch?.unitLabel ?? 'setoran';
+    const pct = targetOrders > 0 ? Math.min(100, Math.round((currentOrders / targetOrders) * 100)) : 0;
     return {
       monthName,
+      title: ch?.title ?? `Tantangan ${monthName}`,
       targetOrders,
       currentOrders,
+      unitLabel,
+      rewardPoints: ch?.rewardPoints ?? 175,
+      claimed: ch?.claimed ?? false,
+      canClaim: ch?.canClaim ?? false,
       pct,
       done: currentOrders >= targetOrders,
     };
-  }, [summary?.completedOrdersCount]);
+  }, [achievements?.monthlyChallenge]);
 
   return (
     <div className="space-y-6">
@@ -414,12 +424,14 @@ export function UserDashboardPage() {
               </span>
               <div className="min-w-0">
                 <p className="text-xs font-bold text-primary">
-                  Misi Bulan {monthlyMission.monthName}
+                  {monthlyMission.title} · +{monthlyMission.rewardPoints} PTS
                 </p>
                 <p className="mt-0.5 font-display text-base font-extrabold text-foreground">
-                  {monthlyMission.done
-                    ? `Target ${monthlyMission.targetOrders} setoran selesai tercapai!`
-                    : `Selesaikan ${monthlyMission.targetOrders} setoran terverifikasi bulan ini`}
+                  {monthlyMission.claimed
+                    ? `Bonus misi ${monthlyMission.monthName} sudah diklaim!`
+                    : monthlyMission.done
+                      ? `Target ${monthlyMission.targetOrders} ${monthlyMission.unitLabel} tercapai, siap klaim bonus!`
+                      : `Selesaikan ${monthlyMission.targetOrders} ${monthlyMission.unitLabel} terverifikasi bulan ini`}
                 </p>
               </div>
             </div>
@@ -427,9 +439,9 @@ export function UserDashboardPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:gap-5">
               <div className="min-w-[180px] space-y-1.5 sm:w-52">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-tertiary/80">Progres misi</span>
+                  <span className="font-semibold text-tertiary/80">Progres bulan ini</span>
                   <span className="tabular-data font-extrabold text-foreground">
-                    {monthlyMission.currentOrders}/{monthlyMission.targetOrders} setoran
+                    {monthlyMission.currentOrders}/{monthlyMission.targetOrders} {monthlyMission.unitLabel}
                   </span>
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-card">
@@ -441,8 +453,8 @@ export function UserDashboardPage() {
               </div>
 
               <Button asChild variant="inverse" size="sm" className="w-full shrink-0 sm:w-auto">
-                <Link to="/achievements">
-                  <span>Lihat Pencapaian</span>
+                <Link to="/achievements?tab=badges">
+                  <span>{monthlyMission.canClaim ? 'Klaim Bonus' : 'Lihat Pencapaian'}</span>
                   <ArrowUpRight className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                 </Link>
               </Button>
@@ -469,12 +481,10 @@ export function UserDashboardPage() {
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-white">
-                        Sedang Berjalan
-                      </span>
-                      <span className="code-mono rounded-full bg-card px-2.5 py-0.5 text-xs font-bold text-foreground">
+                      <Pill variant="primary">Sedang Berjalan</Pill>
+                      <Pill variant="neutral" className="code-mono font-bold">
                         {activeOrder.bookingCode}
-                      </span>
+                      </Pill>
                       <OrderStatusBadge status={activeOrder.status} />
                     </div>
                     <p className="truncate font-display text-sm font-bold text-foreground">
@@ -483,7 +493,7 @@ export function UserDashboardPage() {
                         : activeOrder.dropPoint?.name}
                     </p>
                     <p className="tabular-data text-xs font-medium text-tertiary/85">
-                      {new Date(activeOrder.scheduledDate).toLocaleDateString('id-ID')} ·{' '}
+                      {new Date(activeOrder.scheduledDate).toLocaleDateString('id-ID')},{' '}
                       {TIME_SLOT_LABELS[activeOrder.timeSlot]} · Est.{' '}
                       {formatKg(activeOrder.totalEstimatedWeightKg, 1)}
                     </p>
@@ -860,36 +870,48 @@ export function UserDashboardPage() {
         </div>
       )}
 
-      {/* Animated Eco-Tier Explanation Modal (Zero-scroll on desktop, Sticky Bottom Sheet on mobile) */}
+      {/* Animated Eco-Tier Explanation Modal */}
       <Modal
         open={tierModalOpen}
         onClose={() => setTierModalOpen(false)}
         ariaLabel="Detail Eco-Tier Warga"
-        className="flex flex-col overflow-hidden p-0 pb-0 sm:max-w-xl sm:p-0"
-      >
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border/70 px-5 py-4 sm:border-b-0 sm:px-6 sm:pb-2 sm:pt-5">
-          <div className="flex items-center gap-3">
-            <TierEmblem level={ecoTier.level} size={42} />
-            <div>
-              <h2 className="font-display text-lg font-extrabold text-foreground">
-                Sistem Eco-Tier Warga
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Bonus Eco-Points otomatis di setiap setoran selesai.
-              </p>
+        className="sm:max-w-xl"
+        header={
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <TierEmblem level={ecoTier.level} size={42} />
+              <div>
+                <h2 className="font-display text-lg font-extrabold text-foreground">
+                  Sistem Eco-Tier Warga
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Bonus Eco-Points otomatis di setiap setoran selesai.
+                </p>
+              </div>
             </div>
+            <ModalCloseButton onClick={() => setTierModalOpen(false)} />
           </div>
-          <button
-            type="button"
-            onClick={() => setTierModalOpen(false)}
-            aria-label="Tutup"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-low text-muted-foreground transition-colors hover:bg-secondary hover:text-tertiary"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="flex-1 space-y-2 overflow-y-auto overscroll-contain px-5 py-3.5 sm:px-6 sm:py-2">
+        }
+        footer={
+          <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <Button asChild variant="tonal" size="default" className="w-full sm:w-auto">
+              <Link to="/achievements" onClick={() => setTierModalOpen(false)}>
+                <span>Lihat Semua Pencapaian</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </Button>
+            <Button
+              type="button"
+              size="default"
+              onClick={() => setTierModalOpen(false)}
+              className="w-full px-6 sm:w-auto"
+            >
+              Mengerti
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-2">
           {CITIZEN_TIERS.map((tier, idx) => {
             const isCurrent = ecoTier.level === idx + 1;
             const isUnlocked = (summary?.totalWeightKg ?? 0) >= tier.minKg;
@@ -988,23 +1010,6 @@ export function UserDashboardPage() {
               </div>
             );
           })}
-        </div>
-
-        <div className="flex shrink-0 flex-col-reverse gap-2.5 border-t border-border/70 bg-card px-5 py-3.5 pb-[calc(14px+env(safe-area-inset-bottom,0px))] sm:flex-row sm:items-center sm:justify-between sm:border-t-0 sm:px-6 sm:pb-5 sm:pt-3">
-          <Button asChild variant="tonal" size="default" className="w-full sm:w-auto">
-            <Link to="/achievements" onClick={() => setTierModalOpen(false)}>
-              <span>Lihat Semua Pencapaian</span>
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </Button>
-          <Button
-            type="button"
-            size="default"
-            onClick={() => setTierModalOpen(false)}
-            className="w-full px-6 sm:w-auto"
-          >
-            Mengerti
-          </Button>
         </div>
       </Modal>
 

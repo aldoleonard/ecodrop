@@ -424,8 +424,8 @@ export function ProfilePage() {
             </div>
           )}
 
-          {/* Security: Change Kata Sandi */}
-          <Card>
+          {/* Security: Change Kata Sandi (stretches cleanly to flush-align with left card bottom) */}
+          <Card className="flex flex-1 flex-col">
             <CardHeader>
               <div className="flex items-start gap-3">
                 <span className="ios-chip flex h-10 w-10 shrink-0 items-center justify-center bg-primary-soft text-primary">
@@ -439,8 +439,8 @@ export function ProfilePage() {
                 </div>
               </div>
             </CardHeader>
-            <CardContent>
-              <form onSubmit={handlePasswordSubmit} className="space-y-4" noValidate>
+            <CardContent className="flex flex-1 flex-col">
+              <form onSubmit={handlePasswordSubmit} className="flex flex-1 flex-col justify-between gap-4" noValidate>
                 <div className="space-y-3.5">
                   <div className="space-y-1.5">
                     <Label htmlFor="pw-current">Kata Sandi Saat Ini</Label>
@@ -522,10 +522,13 @@ export function ProfilePage() {
                   </div>
                 </div>
 
-                <div className="space-y-3 pt-1">
-                  <div className="ios-chip flex items-start gap-2.5 bg-card px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+                <div className="space-y-5">
+                  <div className="ios-subcard flex items-start gap-2.5 bg-card p-4 text-xs leading-relaxed text-muted-foreground">
                     <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                    <p>Gunakan minimal 8 karakter. Anda perlu masuk ulang setelah kata sandi diubah.</p>
+                    <p>
+                      Gunakan minimal 8 karakter dengan kombinasi huruf dan angka. Anda perlu masuk ulang
+                      setelah kata sandi diubah.
+                    </p>
                   </div>
 
                   <Button type="submit" variant="secondary" size="default" disabled={savingPassword} className="w-full">

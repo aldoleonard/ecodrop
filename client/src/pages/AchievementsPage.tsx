@@ -214,7 +214,7 @@ export function AchievementsPage() {
         <div
           role="tablist"
           aria-label="Menu Pencapaian & Tier"
-          className="grid h-10 grid-cols-3 gap-1 rounded-full bg-surface-low p-1 sm:inline-flex"
+          className="grid h-10 grid-cols-3 gap-1 rounded-full bg-surface-low p-1 sm:inline-flex sm:w-fit sm:self-start"
         >
           <button
             type="button"

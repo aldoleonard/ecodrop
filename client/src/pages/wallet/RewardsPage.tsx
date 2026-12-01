@@ -290,7 +290,7 @@ export function RewardsPage() {
         <div
           role="tablist"
           aria-label="Menu Reward"
-          className="grid h-10 shrink-0 grid-cols-2 gap-1 rounded-full bg-surface-low p-1 sm:inline-flex"
+          className="grid h-10 shrink-0 grid-cols-2 gap-1 rounded-full bg-surface-low p-1 sm:inline-flex sm:w-fit sm:self-start"
         >
           <button
             type="button"
@@ -713,91 +713,55 @@ export function RewardsPage() {
         </div>
       )}
 
-      {/* Animated Detail, Cara Penggunaan, & Multi-Quantity Redeem Modal */}
-      <Modal
-        open={Boolean(selectedReward)}
-        onClose={() => !redeeming && setSelectedReward(null)}
-        canClose={!redeeming}
-        ariaLabel={`Detail hadiah ${cachedReward?.name ?? ''}`}
-      >
-        {(() => {
-          const modalReward = selectedReward ?? cachedReward;
-          if (!modalReward) return null;
-          const catMeta = getCategoryMeta(modalReward.category);
-          const CatIcon = catMeta.icon;
-          const isDarkBanner = modalReward.category === 'MERCHANDISE';
+      {/* Animated Detail, Cara Penggunaan, & Multi-Quantity Redeem Modal (Sticky Header + Footer) */}
+      {(() => {
+        const modalReward = selectedReward ?? cachedReward;
+        const catMeta = modalReward ? getCategoryMeta(modalReward.category) : null;
+        const CatIcon = catMeta?.icon;
+        const isDarkBanner = modalReward?.category === 'MERCHANDISE';
 
-          return (
-            <>
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span
-                    className={cn(
-                      'flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px]',
-                      isDarkBanner
-                        ? 'bg-primary text-white'
-                        : 'bg-primary-soft text-primary'
-                    )}
+        return (
+          <Modal
+            open={Boolean(selectedReward)}
+            onClose={() => !redeeming && setSelectedReward(null)}
+            canClose={!redeeming}
+            ariaLabel={`Detail hadiah ${cachedReward?.name ?? ''}`}
+            header={
+              modalReward && catMeta && CatIcon ? (
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className={cn(
+                        'flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px]',
+                        isDarkBanner ? 'bg-primary text-white' : 'bg-primary-soft text-primary'
+                      )}
+                    >
+                      <CatIcon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-primary">
+                        {catMeta.label} · Stok {modalReward.stock}
+                      </p>
+                      <h2 className="truncate font-display text-lg font-bold text-foreground">
+                        {modalReward.name}
+                      </h2>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => !redeeming && setSelectedReward(null)}
+                    aria-label="Tutup"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-low text-muted-foreground transition-colors hover:bg-secondary hover:text-tertiary"
                   >
-                    <CatIcon className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-primary">
-                      {catMeta.label} · Stok {modalReward.stock}
-                    </p>
-                    <h2 className="truncate font-display text-lg font-bold text-foreground">
-                      {modalReward.name}
-                    </h2>
-                  </div>
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => !redeeming && setSelectedReward(null)}
-                  aria-label="Tutup"
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-low text-muted-foreground transition-colors hover:bg-secondary hover:text-tertiary"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                {modalReward.description}
-              </p>
-
-              {modalMode === 'detail' ? (
-                <>
-                  <div className="ios-subcard mt-4 space-y-3 bg-surface-low p-4">
-                    <p className="font-display text-sm font-bold text-foreground">
-                      Cara penggunaan hadiah
-                    </p>
-                    <ol className="space-y-2.5 text-sm leading-relaxed text-muted-foreground">
-                      {catMeta.steps.map((step, idx) => (
-                        <li key={step} className="flex items-start gap-2.5">
-                          <span className="tabular-data mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-card text-xs font-bold text-primary">
-                            {idx + 1}
-                          </span>
-                          <span>{step}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-
-                  <div className="ios-subcard mt-3 flex items-center justify-between gap-3 bg-surface-low p-4 text-sm">
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground">Harga tukar</p>
-                      <p className="tabular-data mt-0.5 font-display text-base font-extrabold text-primary">
-                        {formatPoints(modalReward.pointsCost)}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-xs font-medium text-muted-foreground">Saldo Anda</p>
-                      <p className="tabular-data mt-0.5 font-display text-base font-extrabold text-foreground">
-                        {formatPoints(currentBalance)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-5 flex items-center justify-end gap-2.5">
+              ) : undefined
+            }
+            footer={
+              modalReward ? (
+                modalMode === 'detail' ? (
+                  <div className="flex items-center justify-end gap-2.5">
                     <Button
                       type="button"
                       variant="tonal"
@@ -818,77 +782,8 @@ export function RewardsPage() {
                       </Button>
                     )}
                   </div>
-                </>
-              ) : (
-                <>
-                  <div className="ios-subcard mt-4 space-y-3.5 bg-surface-low p-4 text-sm">
-                    <div className="flex items-center justify-between gap-3">
-                      <div>
-                        <p className="font-semibold text-foreground">Jumlah penukaran</p>
-                        <p className="tabular-data text-xs text-muted-foreground">
-                          {formatPoints(modalReward.pointsCost)} / item (maks. {maxRedeemQty})
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2 rounded-full bg-card p-1">
-                        <button
-                          type="button"
-                          onClick={() => setRedeemQty((q) => Math.max(1, q - 1))}
-                          disabled={redeemQty <= 1 || redeeming}
-                          aria-label="Kurangi jumlah"
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-low text-foreground transition-colors hover:bg-secondary hover:text-tertiary disabled:opacity-40"
-                        >
-                          <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                        <span className="tabular-data min-w-[24px] text-center font-display text-sm font-bold text-foreground">
-                          {redeemQty}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setRedeemQty((q) => Math.min(maxRedeemQty, q + 1))}
-                          disabled={redeemQty >= maxRedeemQty || modalOutOfStock || modalInsufficient || redeeming}
-                          aria-label="Tambah jumlah"
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white transition-colors hover:bg-primary-hover disabled:opacity-40"
-                        >
-                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2 border-t border-border/70 pt-3">
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Total tukar ({redeemQty} item)</span>
-                        <span className="tabular-data font-bold text-primary">
-                          {formatPoints(totalModalCost)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Saldo saat ini</span>
-                        <span className="tabular-data font-medium text-foreground">
-                          {formatPoints(currentBalance)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between border-t border-border/70 pt-2">
-                        <span className="text-muted-foreground">Sisa saldo setelah tukar</span>
-                        <span
-                          className={cn(
-                            'tabular-data font-bold',
-                            modalInsufficient ? 'text-destructive' : 'text-foreground'
-                          )}
-                        >
-                          {modalInsufficient
-                            ? `Kurang ${formatPoints(totalModalCost - currentBalance)}`
-                            : formatPoints(currentBalance - totalModalCost)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                    Kode klaim (RWD-XXXX) langsung muncul di tab{' '}
-                    <strong className="text-foreground">Riwayat Klaim</strong> setelah konfirmasi.
-                  </p>
-
-                  <div className="mt-5 flex items-center justify-end gap-2.5">
+                ) : (
+                  <div className="flex items-center justify-end gap-2.5">
                     <Button
                       type="button"
                       variant="tonal"
@@ -917,12 +812,124 @@ export function RewardsPage() {
                       </span>
                     </Button>
                   </div>
-                </>
-              )}
-            </>
-          );
-        })()}
-      </Modal>
+                )
+              ) : undefined
+            }
+          >
+            {modalReward && catMeta && (
+              <>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {modalReward.description}
+                </p>
+
+                {modalMode === 'detail' ? (
+                  <>
+                    <div className="ios-subcard mt-4 space-y-3 bg-surface-low p-4">
+                      <p className="font-display text-sm font-bold text-foreground">
+                        Cara penggunaan hadiah
+                      </p>
+                      <ol className="space-y-2.5 text-sm leading-relaxed text-muted-foreground">
+                        {catMeta.steps.map((step, idx) => (
+                          <li key={step} className="flex items-start gap-2.5">
+                            <span className="tabular-data mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-card text-xs font-bold text-primary">
+                              {idx + 1}
+                            </span>
+                            <span>{step}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+
+                    <div className="ios-subcard mt-3 flex items-center justify-between gap-3 bg-surface-low p-4 text-sm">
+                      <div>
+                        <p className="text-xs font-medium text-muted-foreground">Harga tukar</p>
+                        <p className="tabular-data mt-0.5 font-display text-base font-extrabold text-primary">
+                          {formatPoints(modalReward.pointsCost)}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xs font-medium text-muted-foreground">Saldo Anda</p>
+                        <p className="tabular-data mt-0.5 font-display text-base font-extrabold text-foreground">
+                          {formatPoints(currentBalance)}
+                        </p>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="ios-subcard mt-4 space-y-3.5 bg-surface-low p-4 text-sm">
+                      <div className="flex items-center justify-between gap-3">
+                        <div>
+                          <p className="font-semibold text-foreground">Jumlah penukaran</p>
+                          <p className="tabular-data text-xs text-muted-foreground">
+                            {formatPoints(modalReward.pointsCost)} / item (maks. {maxRedeemQty})
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 rounded-full bg-card p-1">
+                          <button
+                            type="button"
+                            onClick={() => setRedeemQty((q) => Math.max(1, q - 1))}
+                            disabled={redeemQty <= 1 || redeeming}
+                            aria-label="Kurangi jumlah"
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-low text-foreground transition-colors hover:bg-secondary hover:text-tertiary disabled:opacity-40"
+                          >
+                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                          <span className="tabular-data min-w-[24px] text-center font-display text-sm font-bold text-foreground">
+                            {redeemQty}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setRedeemQty((q) => Math.min(maxRedeemQty, q + 1))}
+                            disabled={redeemQty >= maxRedeemQty || modalOutOfStock || modalInsufficient || redeeming}
+                            aria-label="Tambah jumlah"
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white transition-colors hover:bg-primary-hover disabled:opacity-40"
+                          >
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2 border-t border-border/70 pt-3">
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Total tukar ({redeemQty} item)</span>
+                          <span className="tabular-data font-bold text-primary">
+                            {formatPoints(totalModalCost)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Saldo saat ini</span>
+                          <span className="tabular-data font-medium text-foreground">
+                            {formatPoints(currentBalance)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between border-t border-border/70 pt-2">
+                          <span className="text-muted-foreground">Sisa saldo setelah tukar</span>
+                          <span
+                            className={cn(
+                              'tabular-data font-bold',
+                              modalInsufficient ? 'text-destructive' : 'text-foreground'
+                            )}
+                          >
+                            {modalInsufficient
+                              ? `Kurang ${formatPoints(totalModalCost - currentBalance)}`
+                              : formatPoints(currentBalance - totalModalCost)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                      Kode klaim (RWD-XXXX) langsung muncul di tab{' '}
+                      <strong className="text-foreground">Riwayat Klaim</strong> setelah konfirmasi.
+                    </p>
+                  </>
+                )}
+              </>
+            )}
+          </Modal>
+        );
+      })()}
     </div>
   );
 }

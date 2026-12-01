@@ -453,21 +453,23 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
                   </div>
                 </div>
 
-                <p className="tabular-data font-display text-3xl font-extrabold leading-none tracking-tight text-foreground sm:text-[44px]">
-                  {formatPoints(pointsBalance)}
-                </p>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-start lg:gap-4">
+                  <p className="tabular-data font-display text-3xl font-extrabold leading-none tracking-tight text-foreground sm:text-[44px]">
+                    {formatPoints(pointsBalance)}
+                  </p>
 
-                <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
-                  <Button type="button" onClick={openPayoutModal} className="w-full sm:w-auto">
-                    <Banknote className="h-4 w-4" aria-hidden="true" />
-                    <span>Tarik Poin</span>
-                  </Button>
-                  <Button asChild variant="inverse" className="w-full sm:w-auto">
-                    <Link to="/rewards">
-                      <Gift className="h-4 w-4 text-primary" aria-hidden="true" />
-                      <span>Reward</span>
-                    </Link>
-                  </Button>
+                  <div className="grid grid-cols-2 gap-2.5 sm:flex sm:shrink-0 sm:items-center">
+                    <Button type="button" onClick={openPayoutModal} className="w-full sm:w-auto">
+                      <Banknote className="h-4 w-4" aria-hidden="true" />
+                      <span>Tarik Poin</span>
+                    </Button>
+                    <Button asChild variant="inverse" className="w-full sm:w-auto">
+                      <Link to="/rewards">
+                        <Gift className="h-4 w-4 text-primary" aria-hidden="true" />
+                        <span>Reward</span>
+                      </Link>
+                    </Button>
+                  </div>
                 </div>
               </div>
 
@@ -780,7 +782,7 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
                 })}
 
                 {totalLedgerPages > 1 && (
-                  <div className="flex flex-col items-center justify-between gap-3 border-t border-border/80 pt-4 sm:flex-row">
+                  <div className="flex flex-col items-center justify-between gap-3 pt-2 sm:flex-row">
                     <p className="tabular-data text-xs text-muted-foreground">
                       Menampilkan {(safeLedgerPage - 1) * LEDGER_PAGE_SIZE + 1}-
                       {Math.min(safeLedgerPage * LEDGER_PAGE_SIZE, filteredLedger.length)} dari{' '}
@@ -942,7 +944,7 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
                   const totalPayoutPages = Math.max(1, Math.ceil(filteredPayouts.length / PAYOUT_PAGE_SIZE));
                   const safePayoutPage = Math.min(payoutPage, totalPayoutPages);
                   return (
-                    <div className="flex flex-col items-center justify-between gap-3 border-t border-border/70 pt-4 sm:flex-row">
+                    <div className="flex flex-col items-center justify-between gap-3 pt-2 sm:flex-row">
                       <p className="tabular-data text-xs text-muted-foreground">
                         Menampilkan {(safePayoutPage - 1) * PAYOUT_PAGE_SIZE + 1}-
                         {Math.min(safePayoutPage * PAYOUT_PAGE_SIZE, filteredPayouts.length)} dari{' '}
@@ -982,7 +984,7 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
         </Card>
       )}
 
-      {/* Dedicated Tarik Poin Dialog: Full-Screen Sheet on Mobile Portrait, Zero-Scroll 2-Col Modal on Laptop */}
+      {/* Dedicated Tarik Poin Dialog: Full-Screen Sheet on Mobile Portrait, Sticky Scroll-Aware on All Viewports */}
       <Modal
         open={payoutModalOpen}
         onClose={() => setPayoutModalOpen(false)}
@@ -990,10 +992,8 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
         mobileFullScreen
         ariaLabel="Ajukan Tarik Poin"
         className="sm:max-w-2xl"
-      >
-        <form onSubmit={handlePayoutSubmit} className="flex h-full flex-col sm:block sm:space-y-3.5" noValidate>
-          {/* Sticky Header on Mobile */}
-          <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border/70 px-5 py-4 sm:border-0 sm:p-0">
+        header={
+          <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
               <span className="ios-chip flex h-10 w-10 shrink-0 items-center justify-center bg-primary-soft text-primary">
                 <Banknote className="h-5 w-5" aria-hidden="true" />
@@ -1016,9 +1016,39 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
-
-          {/* Scrollable Body on Mobile, Zero-Scroll Compact Grid on Laptop */}
-          <div className="flex-1 space-y-3.5 overflow-y-auto px-5 py-4 sm:overflow-visible sm:p-0">
+        }
+        footer={
+          <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="tonal"
+              size="default"
+              onClick={() => setPayoutModalOpen(false)}
+              disabled={submittingPayout}
+              className="w-full sm:w-auto"
+            >
+              Batal
+            </Button>
+            <Button
+              type="submit"
+              form="wallet-payout-form"
+              size="default"
+              className="w-full sm:w-auto"
+              disabled={submittingPayout || !canAffordMin || exceedsBalance}
+            >
+              {submittingPayout && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              <span>
+                {!canAffordMin
+                  ? `Saldo minimal ${minPoints} PTS`
+                  : exceedsBalance
+                    ? 'Melebihi saldo aktif'
+                    : 'Ajukan Penarikan'}
+              </span>
+            </Button>
+          </div>
+        }
+      >
+        <form id="wallet-payout-form" onSubmit={handlePayoutSubmit} className="space-y-3.5" noValidate>
             <div className="ios-chip flex items-center gap-2.5 bg-warning-soft px-3.5 py-2.5 text-xs leading-snug text-warning">
               <AlertTriangle className="h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
               <p>Poin dikunci sementara hingga admin memproses. Jika ditolak, poin kembali utuh ke saldo aktif.</p>
@@ -1217,36 +1247,6 @@ export function WalletPage({ defaultTab = 'ledger' }: { defaultTab?: 'ledger' | 
                 )}
               </div>
             </div>
-          </div>
-
-          {/* Sticky Footer on Mobile Portrait (Always reachable above safe-area) */}
-          <div className="flex shrink-0 flex-col-reverse gap-2.5 border-t border-border/70 bg-card px-5 py-3.5 pb-[calc(14px+env(safe-area-inset-bottom,0px))] sm:flex-row sm:justify-end sm:border-0 sm:p-0 sm:pt-1">
-            <Button
-              type="button"
-              variant="tonal"
-              size="default"
-              onClick={() => setPayoutModalOpen(false)}
-              disabled={submittingPayout}
-              className="w-full sm:w-auto"
-            >
-              Batal
-            </Button>
-            <Button
-              type="submit"
-              size="default"
-              className="w-full sm:w-auto"
-              disabled={submittingPayout || !canAffordMin || exceedsBalance}
-            >
-              {submittingPayout && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              <span>
-                {!canAffordMin
-                  ? `Saldo minimal ${minPoints} PTS`
-                  : exceedsBalance
-                    ? 'Saldo tidak mencukupi'
-                    : 'Ajukan Penarikan Poin'}
-              </span>
-            </Button>
-          </div>
         </form>
       </Modal>
     </div>

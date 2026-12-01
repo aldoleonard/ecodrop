@@ -726,16 +726,31 @@ export function CreateOrderPage() {
         onClose={() => setCreatedOrder(null)}
         canClose={false}
         ariaLabel="Pesanan berhasil dibuat"
-        className="max-w-md text-center"
+        className="max-w-md"
+        footer={
+          createdOrder && (
+            <div className="grid grid-cols-2 gap-3">
+              <Button asChild variant="tonal" size="default" className="w-full">
+                <Link to="/orders">Daftar Pesanan</Link>
+              </Button>
+              <Button asChild size="default" className="w-full">
+                <Link to={`/orders/${createdOrder.id}`}>
+                  <span>Lihat Detail</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
+          )
+        }
       >
         {createdOrder && (
-          <>
+          <div className="text-center">
             {/* Animated SVG Checkmark */}
             <div className="animate-success-pop mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary-soft text-primary">
               <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
                 <path
                   d="M6.5 14.5L11.5 19.5L21.5 9.5"
-                  stroke="#155E63"
+                  stroke="#167956"
                   strokeWidth="2.8"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -762,11 +777,11 @@ export function CreateOrderPage() {
 
             {createdOrder.mode === 'SELF_DROPOFF' && (
               <div className="ios-subcard mx-auto mt-4 w-fit border border-border bg-white p-4">
-                <QRCodeSVG value={createdOrder.bookingCode} size={168} fgColor="#18181B" />
+                <QRCodeSVG value={createdOrder.bookingCode} size={168} fgColor="#101A15" />
               </div>
             )}
 
-            <div className="ios-subcard mt-4 flex items-center justify-between gap-3 bg-background px-4 py-3 text-left">
+            <div className="ios-subcard mt-4 flex items-center justify-between gap-3 bg-surface-low px-4 py-3 text-left">
               <div>
                 <p className="text-[11px] text-muted-foreground">Kode booking</p>
                 <p className="code-mono text-sm font-bold tracking-wider text-foreground">
@@ -775,7 +790,7 @@ export function CreateOrderPage() {
               </div>
               <Button
                 type="button"
-                variant="outline"
+                variant="inverse"
                 size="sm"
                 onClick={() => handleCopyCreatedCode(createdOrder.bookingCode)}
               >
@@ -792,19 +807,7 @@ export function CreateOrderPage() {
                 )}
               </Button>
             </div>
-
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <Button asChild variant="outline" size="default" className="w-full">
-                <Link to="/orders">Daftar Pesanan</Link>
-              </Button>
-              <Button asChild size="default" className="w-full">
-                <Link to={`/orders/${createdOrder.id}`}>
-                  <span>Lihat Detail</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
-            </div>
-          </>
+          </div>
         )}
       </Modal>
     </div>
