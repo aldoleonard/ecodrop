@@ -1,6 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 242 80" width="242" height="80" role="img" aria-label="EcoDrop">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 272 84" width="272" height="84" role="img" aria-label="EcoDrop">
   <title>EcoDrop</title>
-  <g transform="translate(4, 8) scale(0.25)">
+  <defs>
+    <style>
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        font-style: normal;
+        font-weight: 800;
+        src: url(data:font/woff2;base64,d09GMgABAAAAAARcABAAAAAACJwAAAP/AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbgRQcKAZgP1NUQVREAFQRCAqEKINRCxIAATYCJAMgBCAFhTwHIAwHGx8HyAQe/t+5ui9NkGZcQhELbin0UIrLFPMKKzruX6si2Ipr/udyeqsoDXAKJxjZv2v+9ta5n/cCDSgsnJPWppACxRRgZ6KWjnwEsADBIyFYDHD3ASthJCMVO8rrWTTq9o8TVuQmql9F1kifd5ygkLVlZSSCED6J+FZDcJCJggVNNSP011p4SKFUkpBQkHIGy3qEEUTwlgGjWhMbS0nnWzSUOmm/1Ay4/A6ikyhRugricrFZyJZzT66vclXxGBpeeZFpA2WJ6NUQJxbosUlfUaitgdufD1a4RFjamQODfmEh5w753aNCRbACuZVdElgNwk4grBYNMwLFsGJX0BoLrwHGnSejUUIPk3h3lK1RTA8TqQXmF+bD5mXmKfPkaGojVyBMk8UUBrnkEu1CkrzG8HkTg0w1SogvRZZlWVUXaEuWrFyyuEssxi8WM668pSrqgZkZtk5PWxvVA3NzYtvsrNWqKgtZAFHl3j87K7bNzbX5SUj9JbPW/S9Ns3XmZfXA3OaGi6an62AMb+OBVznjK3RJg6Ky7taq7qz7Z+NjpTaNUom5+SrW/dNIOVc4ghyBDv/DvwXjq1/Ovr3Lfe3oqPu627vObtrd7hzKzh4udWYPDWU52zG++m1P6/WOPY4bW/dgqLXby8q31dS4tu5w1uYNRDvLft6WMW8k6JFP2+y6brM/HRlXlDC/LfMHp2sghhK1ZqezcmttXeWFO501NTuclRfW1VZu3eGs3h39tM2u6zbjmejoWZuh6zb7DOnPfn1w8OXr2vXcyvNdzq3VVaXbzndVZ3ZGPXuBvs+I+S3Uruuhxu8xUZ/Z7Lpus39Ghu3gjuNLi2sTs7TtCRl2Iy8CAASxS1oWd1XDabNrce5vQRbLl2XR927X19CzPrz2RLtZ/v9fyhHlJWDAvWLvmvIOd/eBWf5fiXLkrnwOQdJWcqVPMKQKDKmHEOkAIdLlZIjtZHDXrL0F0Usg7Sg0d2e9CzgdWuRgKvCU6FZFgnShiyQWiU0iC6XMNsr1IoVsLhIFkMwwsUhAqkVYKEMUJbKyjFUilQVYgdsGtUwwhptxnPi5b4wyRA8lnIUfL24MJhillyb6GGKAQfx2pZ9JfGSTwG3z0YOXISbx4yOe9AwxSj8ygZcBEqjCQTnVjDKFjzLcjJDonQvr5m3lI24+shG9I50+wTgaycSTSAZJ5DBAP34mWlX6aCOReLKo9hQS6SBHu54qXFSRMztZGxtgitGWqr7NNN6k8fK0XDsTTHI2HA4d7AIT7eFr1DNIH9q486rxMsEwffSM4Cti6iIAMdQ1j7oU3wBDamyKbuK/iL4xEpBpR/jh+DmbSfpIgGKM/icpNPuIyr5PmLtukw8BAAAA) format('woff2');
+      }
+    </style>
+  </defs>
+  <rect width="272" height="84" fill="#FFFFFF" />
+  <g transform="translate(22, 14) scale(0.22)">
     <path
       fill="#101A15"
       fill-rule="evenodd"
@@ -9,12 +20,12 @@
     <rect x="108" y="110" width="120" height="36" rx="18" fill="#167956" />
   </g>
   <text
-    x="76"
-    y="53"
-    font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
-    font-size="38"
+    x="88"
+    y="54"
+    font-family="'Plus Jakarta Sans', system-ui, -apple-system, sans-serif"
+    font-size="34"
     font-weight="800"
-    letter-spacing="-1.14"
+    letter-spacing="-1.02"
   >
     <tspan fill="#101A15">Eco</tspan><tspan fill="#167956">Drop</tspan>
   </text>

@@ -1,9 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/ecodrop-logo-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="./docs/ecodrop-logo.svg" />
-    <img src="./docs/ecodrop-logo.svg" alt="Logo EcoDrop" width="220" />
-  </picture>
+  <img src="./docs/ecodrop-logo.svg" alt="Logo EcoDrop" width="240" />
 </p>
 
 <p align="center">
