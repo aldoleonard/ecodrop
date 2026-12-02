@@ -145,6 +145,15 @@
     overflow-x: clip;
   }
 
+  /* Prevent mobile browser auto-zoom on focus (iOS Safari zooms inputs < 16px) */
+  @media (hover: none) and (pointer: coarse) {
+    input:not([type='checkbox']):not([type='radio']):not([type='range']),
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
+  }
+
   ::selection {
     background-color: #167956;
     color: #ffffff;
