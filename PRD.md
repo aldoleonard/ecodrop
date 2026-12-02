@@ -600,7 +600,7 @@ Semua endpoint berada di bawah prefix `/api` dan mengembalikan amplop JSON konsi
 
 ### 8.1 Prinsip Layout & Identitas Visual (v6.2 Material You Pure Botanical Mint)
 - **Pendekatan Layout:** Menggunakan sistem **Bento Grid / Card** yang modern, modular, dengan top navigation floating pill (tanpa sidebar) yang beradaptasi mulus di Desktop, Tablet, Mobile Portrait, dan Mobile Landscape.
-- **Palet & Tipografi:** Menggunakan tema **Material You Pure Botanical Mint** (`#FFFFFF` canvas, `#F4F7F5` Bento card, `#167956` Botanical Emerald, `#CBEEDD` Soft Mint-Jade, `#101A15` Deep Botanical Ink) dengan tipografi tunggal `Plus Jakarta Sans` (`tabular-nums`). Spesifikasi lengkap merujuk pada [DESIGN.md](./DESIGN.md) dan [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md).
+- **Palet & Tipografi:** Menggunakan tema **Material You Pure Botanical Mint** (`#FFFFFF` canvas, `#F4F7F5` Bento card, `#167956` Botanical Emerald, `#CBEEDD` Soft Mint-Jade, `#101A15` Deep Botanical Ink) dengan tipografi tunggal `Plus Jakarta Sans` (`tabular-nums`). Spesifikasi lengkap merujuk pada [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md).
 
 ### 8.2 Struktur Halaman Utama (Sitemap)
 - **Publik & Auth:**

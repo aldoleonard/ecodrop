@@ -3,7 +3,6 @@
 > **Status Dokumen:** Aktif - Selaras dengan Implementasi Produksi  
 > **Versi:** 6.2 (**Material You Pure Botanical Mint**)  
 > **Tanggal:** 2026-12-01  
-> **Ringkasan Singkat:** Lihat [DESIGN.md](./DESIGN.md)  
 > **Acuan Produk:** [PRD.md](./PRD.md)
 
 ---

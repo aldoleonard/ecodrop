@@ -3,7 +3,7 @@
 > **Status Dokumen:** Aktif sebagai Standar Rekayasa Wajib  
 > **Versi:** 2.0  
 > **Tanggal:** 2026-12-01  
-> **Dokumen Acuan Mutlak:** [PRD.md](./PRD.md), [DESIGN.md](./DESIGN.md), & [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md)
+> **Dokumen Acuan Mutlak:** [PRD.md](./PRD.md) & [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md)
 
 Dokumen ini mengikat seluruh pengembangan dan pemeliharaan **EcoDrop Suite**. Tidak ada aturan keamanan, integritas data, atau standar visual yang boleh dilangkahi.
 
@@ -136,7 +136,7 @@ Semua endpoint REST wajib menggunakan amplop JSON seragam:
 
 ## 4. Frontend Architecture & UI/UX Standards (`client/`)
 
-1. **Kepatuhan Penuh pada `DESIGN.md` & `DESIGN_SYSTEM.md` (v6.2):**
+1. **Kepatuhan Penuh pada `DESIGN_SYSTEM.md` (v6.2):**
    - Wajib menerapkan tema **Material You Pure Botanical Mint** (`#FFFFFF` canvas, `#F4F7F5` Bento card, `#167956` Botanical Emerald primary, `#CBEEDD` Soft Mint-Jade secondary, `#101A15` Deep Botanical Ink), tipografi tunggal `Plus Jakarta Sans` (`tabular-nums` untuk KPI dan kode booking), dan layout **Bento Grid / Card** dengan top navigation floating pill (tanpa sidebar).
    - **Larangan Warna & Anti-Slop:** Bebas warna kuning/oranye yang bertabrakan, tanpa gradasi biru-ungu, tanpa *glassmorphism* massal, tanpa *decorative pulse/glow*, tanpa emoji di UI, tanpa *em-dash*, dan selalu padukan warna status dengan ikon + label teks (WCAG AA+).
 2. **Komponen, Code-Splitting & Styling:**
@@ -188,4 +188,4 @@ Sebuah fase **belum boleh dinyatakan selesai** sebelum seluruh gerbang berikut l
 4. **Kebersihan Kode:**
    - Bebas *dead code*, *unused imports*, variabel tak terpakai, file sementara, serta `console.log` debugging yang tertinggal (gunakan logger terstruktur ringan di server bila diperlukan).
 5. **Verifikasi Visual & Responsivitas:**
-   - Pastikan tampilan memenuhi `DESIGN.md` & `DESIGN_SYSTEM.md` v6.2 (Material You Pure Botanical Mint, Bento Grid rapi, kontras WCAG AA+) di viewport Desktop, Tablet, Mobile Portrait, dan Mobile Landscape.
+   - Pastikan tampilan memenuhi `DESIGN_SYSTEM.md` v6.2 (Material You Pure Botanical Mint, Bento Grid rapi, kontras WCAG AA+) di viewport Desktop, Tablet, Mobile Portrait, dan Mobile Landscape.
