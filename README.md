@@ -1,8 +1,10 @@
 <p align="center">
-  <img src="./docs/ecodrop-logo.svg" alt="Logo EcoDrop Suite" width="280" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/ecodrop-logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/ecodrop-logo.svg" />
+    <img src="./docs/ecodrop-logo.svg" alt="Logo EcoDrop" width="220" />
+  </picture>
 </p>
-
-<h1 align="center">EcoDrop Suite</h1>
 
 <p align="center">
   Platform manajemen daur ulang dan <em>reverse logistics</em> hiper-lokal berbasis peta drop-point, penjadwalan jemput terstruktur, verifikasi timbangan lapangan, serta buku besar Eco-Points yang dapat diaudit.
@@ -21,7 +23,7 @@
 
 ## Ringkasan Proyek
 
-EcoDrop Suite menghubungkan warga penyetor limbah terpilah, kurir lapangan, dan tim operasional admin dalam satu alur transaksi yang tercatat dari awal hingga selesai. Warga bisa mencari titik setor terdekat berdasarkan jarak Haversine, memesan penjemputan rumah atau setor mandiri dengan kode QR, memantau posisi kurir secara langsung lewat Server-Sent Events (SSE), lalu menukar poin menjadi hadiah atau saldo pencairan.
+EcoDrop menghubungkan warga penyetor limbah terpilah, kurir lapangan, dan tim operasional admin dalam satu alur transaksi yang tercatat dari awal hingga selesai. Warga bisa mencari titik setor terdekat berdasarkan jarak Haversine, memesan penjemputan rumah atau setor mandiri dengan kode QR, memantau posisi kurir secara langsung lewat Server-Sent Events (SSE), lalu menukar poin menjadi hadiah atau saldo pencairan.
 
 Repositori ini dibangun sebagai monorepo terpisah antara frontend SPA (`client/`) dan backend REST/SSE API (`server/`), dengan PostgreSQL 16 di Docker Compose pada port host `5433`.
 
